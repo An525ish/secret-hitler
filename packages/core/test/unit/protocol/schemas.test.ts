@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  AVATAR_COUNT,
   gameActionSchema,
   nameSchema,
   roomCodeSchema,
+  roomCreateSchema,
   roomJoinSchema,
   seatTokenSchema,
   tableWatchSchema,
@@ -49,13 +51,32 @@ describe('room identifiers', () => {
   it('join payload: seat token optional, avatar bounded', () => {
     assert.equal(roomJoinSchema.safeParse({ code: 'abcd', name: 'Sam', avatar: 0 }).success, true);
     assert.equal(
-      roomJoinSchema.safeParse({ code: 'abcd', name: 'Sam', avatar: 16 }).success,
-      false,
-    );
-    assert.equal(
       roomJoinSchema.safeParse({ code: 'abcd', name: 'Sam', avatar: 1.5 }).success,
       false,
     );
+  });
+
+  it('there are 12 avatars', () => {
+    assert.equal(AVATAR_COUNT, 12);
+  });
+
+  it('avatar 0 to 11 accepted, 12 and up rejected', () => {
+    for (const [avatar, ok] of [
+      [11, true],
+      [12, false],
+      [16, false],
+    ] as const) {
+      assert.equal(
+        roomCreateSchema.safeParse({ name: 'Sam', avatar }).success,
+        ok,
+        `create ${avatar}`,
+      );
+      assert.equal(
+        roomJoinSchema.safeParse({ code: 'abcd', name: 'Sam', avatar }).success,
+        ok,
+        `join ${avatar}`,
+      );
+    }
   });
 
   it('table watch payload: only a room code, no seat', () => {

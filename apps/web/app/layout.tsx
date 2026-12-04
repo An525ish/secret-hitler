@@ -25,14 +25,17 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0e1016',
+  themeColor: '#0d0805',
   colorScheme: 'dark',
   viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geist.variable} ${bigShoulders.variable} ${typewriter.variable} antialiased`}>
+    <html
+      lang="en"
+      className={`${geist.variable} ${bigShoulders.variable} ${typewriter.variable} antialiased`}
+    >
       <body>
         <a
           href="#main"

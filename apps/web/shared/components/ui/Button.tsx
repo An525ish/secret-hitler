@@ -5,13 +5,18 @@ import { cn } from '../../utils/cn';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export const BUTTON_BASE =
-  'relative inline-flex cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-pill px-6 font-display font-bold uppercase tracking-wide transition-[transform,background-color,border-color] duration-150 active:scale-97 disabled:cursor-not-allowed disabled:opacity-60 disabled:active:scale-100';
+  'relative inline-flex cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-pill px-6 font-display font-bold uppercase tracking-wide disabled:cursor-not-allowed disabled:opacity-60';
+
+const PRINT_PRESS =
+  'shadow-print active:translate-y-1 active:shadow-none disabled:active:translate-y-0 disabled:active:shadow-print';
+
+const SOFT_PRESS = 'transition-transform duration-150 active:scale-97 disabled:active:scale-100';
 
 export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: 'bg-brass text-ink-950 hover:bg-brass-strong',
-  secondary: 'border-2 border-ink-600 bg-ink-800 text-paper hover:border-paper-muted',
-  ghost: 'text-paper hover:bg-ink-800',
-  danger: 'border-2 border-fascist bg-fascist-deep text-paper hover:bg-hitler',
+  primary: cn('bg-brass text-ink-950 hover:bg-brass-strong', PRINT_PRESS),
+  secondary: cn('border-2 border-paper/40 bg-ink-800 text-paper hover:border-paper', SOFT_PRESS),
+  ghost: cn('text-paper hover:text-brass', SOFT_PRESS),
+  danger: cn('bg-fascist-deep text-paper hover:bg-hitler', PRINT_PRESS),
 };
 
 export const BUTTON_SIZES = { md: 'min-h-12 text-lg', lg: 'min-h-14 text-xl' } as const;

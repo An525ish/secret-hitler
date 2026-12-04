@@ -2,14 +2,15 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { Crown, EyeOff, FileText, Gavel, Megaphone } from 'lucide-react';
+import { EyeOff, FileText, Gavel, Megaphone } from 'lucide-react';
+import { HitlerMark, type Glyph } from '@/shared/components/art';
 import { Button, Dialog } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 
-const STEPS = [
+const STEPS: readonly { title: string; icon: Glyph; body: string }[] = [
   {
     title: 'Find Hitler',
-    icon: Crown,
+    icon: HitlerMark,
     body: 'Liberals win with 5 Liberal policies or by executing Hitler. Fascists win with 6 Fascist policies or by electing Hitler Chancellor late in the game.',
   },
   {
@@ -32,7 +33,7 @@ const STEPS = [
     icon: Megaphone,
     body: 'After the session, tap what you got. You can lie. So can everyone else. Watch the votes and the claims.',
   },
-] as const;
+];
 
 /** First game only. Dismissing or finishing marks it seen (the caller persists that). */
 export function TutorialOverlay({ open, onDone }: { open: boolean; onDone: () => void }) {
@@ -52,7 +53,7 @@ export function TutorialOverlay({ open, onDone }: { open: boolean; onDone: () =>
           aria-hidden
           className="glow-brass mx-auto mb-5 grid size-16 place-items-center rounded-pill bg-ink-950 text-brass"
         >
-          <Icon className="size-8" strokeWidth={1.75} />
+          <Icon className="size-8 [stroke-width:1.75]" />
         </span>
       }
     >

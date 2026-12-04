@@ -101,12 +101,7 @@ export function PlayerGrid({
                   p.id === spotlight && 'glow-brass ring-0',
                 )}
               >
-                <Avatar
-                  name={p.name}
-                  avatar={seat?.avatar ?? 0}
-                  dead={!p.alive}
-                  size="fluid"
-                />
+                <Avatar avatar={seat?.avatar ?? 0} dead={!p.alive} size="fluid" />
                 <span className="absolute -top-1 left-[calc(100%-0.5rem)] flex flex-col gap-0.5">
                   {badges
                     .filter((b) => b !== role)

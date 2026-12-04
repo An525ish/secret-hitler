@@ -1,7 +1,8 @@
 'use client';
 
 import { useId } from 'react';
-import { AVATAR_COUNT, NAME_MAX } from '@secret-hitler/core';
+import { NAME_MAX } from '@secret-hitler/core';
+import { CHARACTERS } from '@/shared/components/art';
 import { Avatar, Input } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 
@@ -15,7 +16,6 @@ type Props = {
 export function ProfileFields({ name, avatar, onChange, nameError = null }: Props) {
   const nameId = useId();
   const errorId = useId();
-  const preview = name.trim() || '?';
 
   return (
     <div className="flex flex-col gap-4">
@@ -41,15 +41,12 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
         )}
       </div>
       <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium text-paper-muted">Your color</legend>
-        <div className="-mx-1 flex snap-x gap-1 overflow-x-auto px-1 pb-2">
-          {Array.from({ length: AVATAR_COUNT }, (_, i) => (
+        <legend className="mb-2 text-sm font-medium text-paper-muted">Your character</legend>
+        <div className="grid grid-cols-6 gap-2">
+          {CHARACTERS.map((character, i) => (
             <label
-              key={i}
-              className={cn(
-                'grid size-12 shrink-0 cursor-pointer snap-start place-items-center rounded-pill border-2 has-focus-visible:outline-3 has-focus-visible:outline-brass',
-                i === avatar ? 'border-brass' : 'border-transparent',
-              )}
+              key={character.id}
+              className="flex min-h-11 cursor-pointer items-center justify-center"
             >
               <input
                 type="radio"
@@ -57,10 +54,19 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
                 value={i}
                 checked={i === avatar}
                 onChange={() => onChange(name, i)}
-                aria-label={`Color ${i + 1}`}
-                className="sr-only"
+                aria-label={character.label}
+                className="peer sr-only"
               />
-              <Avatar name={preview} avatar={i} size="sm" className="size-10" />
+              <span
+                className={cn(
+                  'grid aspect-square w-full max-w-16 rounded-pill transition-[transform,opacity] duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brass active:scale-95',
+                  i === avatar
+                    ? '-translate-y-0.5 ring-2 ring-brass ring-offset-2 ring-offset-ink-950'
+                    : 'opacity-60 hover:opacity-90',
+                )}
+              >
+                <Avatar avatar={i} size="sm" className="size-full!" />
+              </span>
             </label>
           ))}
         </div>

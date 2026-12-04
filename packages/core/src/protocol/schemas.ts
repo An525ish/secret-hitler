@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { HAND_SIZE } from '../engine/constants.ts';
 
 export const NAME_MAX = 16;
-export const AVATAR_COUNT = 16;
+export const AVATAR_COUNT = 12;
 export const ROOM_CODE_LENGTH = 4;
 
 // Control and format chars (zero-width, bidi overrides) are stripped before length checks.

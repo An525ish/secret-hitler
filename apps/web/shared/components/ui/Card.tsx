@@ -5,6 +5,7 @@ import { ROLE_META } from '../../constants/game';
 import { cn } from '../../utils/cn';
 
 const SIZES = {
+  xs: 'w-7 text-[0.5rem] [--icon:0.75rem]',
   sm: 'w-14 text-xs [--icon:1.25rem]',
   md: 'w-24 text-sm [--icon:2rem]',
   lg: 'w-40 text-lg [--icon:3.5rem]',
@@ -12,18 +13,31 @@ const SIZES = {
 
 export type CardSize = keyof typeof SIZES;
 
+const PRINT: Record<CardSize, string> = {
+  xs: 'rounded-sm border shadow-card',
+  sm: 'rounded-card border-2 shadow-card',
+  md: 'rounded-card border-2 shadow-print',
+  lg: 'rounded-card border-2 shadow-print',
+};
+
+/** Small cards show only the emblem and label: no captions, no stamp. */
+function isCompact(size: CardSize) {
+  return size === 'xs' || size === 'sm';
+}
+
 type FrameProps = {
   size: CardSize;
   surface: string;
   className?: string | undefined;
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 function Frame({ size, surface, className, children }: FrameProps) {
   return (
     <div
       className={cn(
-        'flex aspect-5/7 flex-col items-center justify-center gap-[8%] rounded-card border-2 p-[8%] text-paper shadow-card',
+        'flex aspect-5/7 flex-col items-center justify-center gap-[8%] p-[8%] text-paper',
+        PRINT[size],
         surface,
         SIZES[size],
         className,
@@ -34,14 +48,41 @@ function Frame({ size, surface, className, children }: FrameProps) {
   );
 }
 
-function Face({ role, caption }: { role: Role; caption: string }) {
+function Face({ role, size, caption }: { role: Role; size: CardSize; caption: string }) {
   const { label, icon: Icon } = ROLE_META[role];
   return (
     <>
-      <Icon aria-hidden strokeWidth={1.75} className="size-(--icon)" />
-      <span className="font-display leading-none font-black tracking-wider uppercase">{label}</span>
+      <Icon className="size-(--icon)" />
+      <span
+        className={cn(
+          'font-display leading-none font-black uppercase',
+          size === 'xs' ? 'tracking-normal' : 'tracking-wider',
+        )}
+      >
+        {label}
+      </span>
       <span className="sr-only">{caption}</span>
     </>
+  );
+}
+
+function Caption({ children }: { children: ReactNode }) {
+  return (
+    <span className="text-center font-typewriter text-[0.7em] leading-tight tracking-[0.2em] uppercase opacity-85">
+      {children}
+    </span>
+  );
+}
+
+function Back({ size, className }: { size: CardSize; className?: string }) {
+  return (
+    <Frame size={size} surface="surface-back" className={className}>
+      {!isCompact(size) && (
+        <span aria-hidden className="stamp text-[0.75em] text-fascist-deep">
+          Secret
+        </span>
+      )}
+    </Frame>
   );
 }
 
@@ -69,13 +110,14 @@ export function PolicyCard({ policy, size = 'md', faceDown = false, className }:
         )}
       >
         <Frame size={size} surface={policy ? ROLE_META[policy].surface : 'surface-back'}>
-          {policy && <Face role={policy} caption="policy" />}
+          {policy && (
+            <>
+              <Face role={policy} size={size} caption="policy" />
+              {!isCompact(size) && <Caption>Policy</Caption>}
+            </>
+          )}
         </Frame>
-        <Frame size={size} surface="surface-back" className="rotate-y-180">
-          <span aria-hidden className="font-display text-(length:--icon) font-black text-brass">
-            ?
-          </span>
-        </Frame>
+        <Back size={size} className="rotate-y-180" />
       </div>
     </div>
   );
@@ -101,11 +143,7 @@ export function FlipIn({
         className="grid transition-transform duration-700 ease-spring transform-3d *:col-start-1 *:row-start-1 *:backface-hidden starting:rotate-y-180"
       >
         {children}
-        <Frame size={size} surface="surface-back" className="rotate-y-180">
-          <span aria-hidden className="font-display text-(length:--icon) font-black text-brass">
-            ?
-          </span>
-        </Frame>
+        <Back size={size} className="rotate-y-180" />
       </div>
     </div>
   );
@@ -116,12 +154,8 @@ export function RoleCard({ role, size = 'lg' }: { role: Role; size?: CardSize })
   return (
     <div role="img" aria-label={`Your role: ${ROLE_META[role].label}`}>
       <Frame size={size} surface={ROLE_META[role].surface}>
-        <Face role={role} caption="role" />
-        {role === 'hitler' && (
-          <span className="text-center text-[0.8em] font-medium opacity-90">
-            {ROLE_META[party].label} party
-          </span>
-        )}
+        <Face role={role} size={size} caption="role" />
+        {role === 'hitler' && !isCompact(size) && <Caption>{ROLE_META[party].label} party</Caption>}
       </Frame>
     </div>
   );
@@ -132,8 +166,8 @@ export function PartyCard({ party, size = 'md' }: { party: Party; size?: CardSiz
   return (
     <div role="img" aria-label={`Party membership: ${ROLE_META[party].label}`}>
       <Frame size={size} surface={ROLE_META[party].surface}>
-        <Face role={party} caption="party membership" />
-        <span className="text-[0.8em] font-medium opacity-90">Party</span>
+        <Face role={party} size={size} caption="party membership" />
+        {!isCompact(size) && <Caption>Party</Caption>}
       </Frame>
     </div>
   );
@@ -146,12 +180,19 @@ export function VoteCard({ vote, size = 'md' }: { vote: Vote; size?: CardSize })
     <div role="img" aria-label={ja ? 'Ja' : 'Nein'}>
       <Frame
         size={size}
-        surface={ja ? 'border-ink-950 bg-paper text-ink-950!' : 'border-paper-muted bg-ink-950'}
+        surface={ja ? 'border-ink-950 bg-paper text-ink-950!' : 'border-paper bg-ink-950'}
       >
         <Icon aria-hidden strokeWidth={3} className="size-(--icon)" />
-        <span aria-hidden className="font-display leading-none font-black tracking-wider">
+        <span
+          aria-hidden
+          className={cn(
+            'font-display leading-none font-black',
+            size === 'xs' ? 'tracking-normal' : 'tracking-wider',
+          )}
+        >
           {ja ? 'JA!' : 'NEIN'}
         </span>
+        {!isCompact(size) && <Caption>Ballot</Caption>}
       </Frame>
     </div>
   );

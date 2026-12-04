@@ -31,11 +31,16 @@ export function Track({
   return (
     <section
       aria-label={`${label} track: ${enacted} of ${total} policies`}
-      className={cn('rounded-card border p-2', BOARD[party], className)}
+      className={cn(
+        'relative isolate overflow-hidden rounded-card border p-2',
+        BOARD[party],
+        className,
+      )}
     >
+      <Icon className="pointer-events-none absolute top-1/2 left-1/2 -z-10 aspect-square h-[150%] -translate-x-1/2 -translate-y-1/2 text-paper/8" />
       <p className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
         <span className="flex items-center gap-1.5 font-display text-sm font-black tracking-[0.18em] text-paper uppercase">
-          <Icon aria-hidden className="size-4" strokeWidth={2} />
+          <Icon className="size-4" />
           {label}
         </span>
         <span className="text-badge text-paper-muted">
@@ -61,6 +66,7 @@ export function Track({
               title={slotLabel ?? undefined}
               className={cn(
                 'slot-recess relative flex items-center justify-center rounded-md',
+                !filled && 'border border-dashed border-paper/25',
                 isWin && 'ring-1 ring-brass/60',
                 compact ? 'h-9 @5xl:aspect-5/7 @5xl:h-auto' : 'aspect-5/7',
               )}
@@ -73,22 +79,15 @@ export function Track({
                     'transition-[scale,rotate,opacity] duration-500 ease-spring starting:scale-175 starting:-rotate-12 starting:opacity-0',
                   )}
                 >
-                  <Icon aria-hidden className="size-1/2 max-h-6 @5xl:max-h-none" strokeWidth={1.75} />
+                  <span aria-hidden className="absolute inset-1 rounded-sm border border-paper/30" />
+                  <Icon className="size-3/5 max-h-7 @5xl:max-h-none" />
                 </span>
               ) : (
                 PowerIcon && (
-                  <PowerIcon
-                    aria-hidden
-                    className={cn(compact ? 'size-5' : 'size-2/5', isWin ? 'text-brass' : 'text-paper/55')}
-                  />
+                  <PowerIcon className={cn('text-paper/55', compact ? 'size-5' : 'size-2/5')} />
                 )
               )}
               {slotLabel && !filled && <span className="sr-only">{slotLabel}</span>}
-              {!filled && !PowerIcon && (
-                <span aria-hidden className="font-display text-lg font-black text-paper/20">
-                  {i + 1}
-                </span>
-              )}
             </li>
           );
         })}

@@ -38,7 +38,7 @@ export function TableLobby({ table }: { table: TableView }) {
             key={s.id}
             className="flex items-center gap-3 rounded-pill border border-ink-700 bg-ink-900 py-2 pr-5 pl-2"
           >
-            <Avatar name={s.name} avatar={s.avatar} />
+            <Avatar avatar={s.avatar} />
             <span className="text-xl font-medium">{s.name}</span>
           </li>
         ))}

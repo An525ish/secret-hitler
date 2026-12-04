@@ -1,28 +1,35 @@
 @import 'tailwindcss';
+@import '../shared/styles/surfaces.css';
+@import '../shared/styles/table.css';
 
 /*
- * Paper Noir tokens. The default Tailwind palette is removed so only these colors exist.
- * Contrast (vs ink-950): paper 17:1, paper-muted 10:1, liberal 7:1, fascist 6:1, ink-600 3.3:1 (strokes).
+ * Poster Noir tokens. The default Tailwind palette is removed so only these colors exist.
+ * Measured WCAG contrast vs ink-950: paper 16.2:1, paper-muted 9.6:1, liberal 8.1:1,
+ * fascist 6.4:1, ink-600 3.3:1 (strokes). Paper on liberal-deep 8.8:1, on fascist-deep 8.7:1.
  */
 @theme {
   --color-*: initial;
-  --color-ink-950: oklch(0.15 0.012 265);
-  --color-ink-900: oklch(0.19 0.014 265);
-  --color-ink-800: oklch(0.24 0.016 265);
-  --color-ink-700: oklch(0.33 0.018 265);
-  --color-ink-600: oklch(0.52 0.018 265);
-  --color-paper: oklch(0.95 0.018 85);
-  --color-paper-muted: oklch(0.78 0.02 85);
+  --color-ink-950: oklch(0.14 0.012 50);
+  --color-ink-900: oklch(0.18 0.014 50);
+  --color-ink-800: oklch(0.23 0.016 50);
+  --color-ink-700: oklch(0.32 0.018 50);
+  --color-ink-600: oklch(0.5 0.018 50);
+  --color-paper: oklch(0.93 0.03 85);
+  --color-paper-muted: oklch(0.77 0.03 80);
   --color-brass: oklch(0.82 0.13 85);
   --color-brass-strong: oklch(0.74 0.14 80);
-  --color-liberal: oklch(0.7 0.12 235);
-  --color-liberal-deep: oklch(0.38 0.09 240);
-  --color-fascist: oklch(0.66 0.19 32);
-  --color-fascist-deep: oklch(0.36 0.12 28);
-  --color-hitler: oklch(0.52 0.2 25);
+  --color-liberal: oklch(0.72 0.08 240);
+  --color-liberal-deep: oklch(0.36 0.07 248);
+  --color-fascist: oklch(0.68 0.17 30);
+  --color-fascist-deep: oklch(0.38 0.13 27);
+  --color-hitler: oklch(0.5 0.19 26);
   --color-success: oklch(0.76 0.14 155);
   --color-felt: oklch(0.36 0.07 165);
   --color-felt-deep: oklch(0.2 0.04 170);
+  --color-wood: oklch(0.42 0.07 50);
+  --color-wood-deep: oklch(0.26 0.05 45);
+  --color-lamp-shade: oklch(0.48 0.1 160);
+  --color-kraft: oklch(0.62 0.06 70);
 
   --radius-card: 0.75rem;
   --radius-sheet: 1.75rem;
@@ -33,6 +40,7 @@
 
   --shadow-card: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 12px 24px -10px oklch(0 0 0 / 0.7);
   --shadow-sheet: 0 -16px 40px -12px oklch(0 0 0 / 0.6);
+  --shadow-print: 0 4px 0 oklch(0 0 0 / 0.55);
 
   /* Spring overshoot as a CSS easing curve: physical feel without a JS animation library. */
   --ease-spring: linear(
@@ -73,14 +81,28 @@
 @layer base {
   html {
     --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --grain-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 -0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* Warm room with faint navy and crimson in the top corners: a tint, never a faction split. */
   body {
     min-height: 100dvh;
-    background: radial-gradient(120% 80% at 50% 0%, var(--color-ink-900), var(--color-ink-950) 70%)
-      fixed;
+    background-color: var(--color-ink-950);
+    background-image:
+      radial-gradient(
+        60% 45% at 0% 0%,
+        color-mix(in oklch, var(--color-liberal-deep) 8%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        60% 45% at 100% 0%,
+        color-mix(in oklch, var(--color-fascist-deep) 8%, transparent),
+        transparent
+      ),
+      radial-gradient(120% 80% at 50% 0%, var(--color-ink-900), var(--color-ink-950) 70%);
+    background-attachment: fixed;
     color: var(--color-paper);
     font-family: var(--font-sans);
   }
@@ -164,148 +186,4 @@
 @utility no-callout {
   -webkit-touch-callout: none;
   user-select: none;
-}
-
-/* Faction surfaces: color + a distinct pattern, so factions never rely on color alone. */
-@utility surface-liberal {
-  background-color: var(--color-liberal-deep);
-  background-image: repeating-linear-gradient(
-    135deg,
-    oklch(1 0 0 / 0.07) 0 6px,
-    transparent 6px 14px
-  );
-  border-color: var(--color-liberal);
-}
-
-@utility surface-fascist {
-  background-color: var(--color-fascist-deep);
-  background-image: radial-gradient(oklch(0 0 0 / 0.25) 1.5px, transparent 1.6px);
-  background-size: 10px 10px;
-  border-color: var(--color-fascist);
-}
-
-@utility surface-hitler {
-  background-color: var(--color-hitler);
-  background-image:
-    radial-gradient(oklch(0 0 0 / 0.3) 1.5px, transparent 1.6px),
-    linear-gradient(180deg, oklch(0 0 0 / 0.1), oklch(0 0 0 / 0.35));
-  background-size:
-    10px 10px,
-    100% 100%;
-  border-color: var(--color-fascist);
-}
-
-@utility surface-back {
-  background-color: var(--color-ink-800);
-  background-image:
-    repeating-linear-gradient(45deg, oklch(0.82 0.13 85 / 0.12) 0 1px, transparent 1px 12px),
-    repeating-linear-gradient(-45deg, oklch(0.82 0.13 85 / 0.12) 0 1px, transparent 1px 12px);
-  border-color: var(--color-ink-600);
-}
-
-/* Oval table. The parent is a size container; `--a` is the seat angle (90deg = bottom). */
-@utility seat-at {
-  position: absolute;
-  left: calc(50% + cos(var(--a)) * 40%);
-  top: calc(50% + sin(var(--a)) * 37%);
-  translate: -50% -50%;
-}
-
-/* Objects that travel across the table (placards, the lamp): moved with `translate` only. */
-@utility on-table {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  translate: calc(cos(var(--a)) * var(--rx) * 1cqw - 50%) calc(sin(var(--a)) * var(--ry) * 1cqh - 50%);
-  transition:
-    translate 900ms var(--ease-spring),
-    scale 300ms var(--ease-spring),
-    opacity 200ms ease-out;
-}
-
-@utility table-wood {
-  background:
-    var(--noise),
-    linear-gradient(150deg, oklch(0.46 0.07 55), oklch(0.26 0.05 45) 50%, oklch(0.36 0.06 50));
-  background-blend-mode: soft-light, normal;
-  box-shadow:
-    inset 0 2px 0 oklch(1 0 0 / 0.2),
-    inset 0 -4px 8px oklch(0 0 0 / 0.55),
-    0 0 0 1px oklch(0 0 0 / 0.7),
-    0 36px 50px -18px oklch(0 0 0 / 0.9);
-}
-
-@utility table-felt {
-  background:
-    var(--noise),
-    radial-gradient(ellipse at 50% 30%, oklch(1 0 0 / 0.1), transparent 65%),
-    radial-gradient(ellipse at 50% 50%, var(--color-felt), var(--color-felt-deep) 95%);
-  background-blend-mode: soft-light, normal, normal;
-  box-shadow:
-    inset 0 0 0 1px oklch(0 0 0 / 0.5),
-    inset 0 6px 18px oklch(0 0 0 / 0.55),
-    inset 0 -2px 0 oklch(1 0 0 / 0.06);
-}
-
-/* The pool of light the table sits in, and the warm spot on whoever must act. */
-@utility floor-pool {
-  background: radial-gradient(closest-side, oklch(0.82 0.13 85 / 0.09), transparent);
-}
-
-@utility lamp {
-  background: radial-gradient(
-    closest-side,
-    oklch(0.9 0.12 85 / 0.38),
-    oklch(0.82 0.13 85 / 0.1) 55%,
-    transparent
-  );
-  mix-blend-mode: screen;
-}
-
-@utility glow-brass {
-  box-shadow:
-    0 0 0 2px var(--color-brass),
-    0 0 22px 2px oklch(0.82 0.13 85 / 0.55);
-}
-
-/* Printed policy boards: a gradient card with a pattern, an inner bevel and a drop shadow. */
-@utility board-liberal {
-  background:
-    repeating-linear-gradient(135deg, oklch(1 0 0 / 0.035) 0 6px, transparent 6px 14px),
-    linear-gradient(180deg, oklch(0.34 0.08 240), oklch(0.2 0.05 248));
-  border-color: oklch(0.7 0.12 235 / 0.55);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.16),
-    inset 0 0 0 3px oklch(0 0 0 / 0.2),
-    0 14px 22px -12px oklch(0 0 0 / 0.8);
-}
-
-@utility board-fascist {
-  background:
-    radial-gradient(oklch(0 0 0 / 0.22) 1.2px, transparent 1.3px) 0 0 / 9px 9px,
-    linear-gradient(180deg, oklch(0.36 0.13 28), oklch(0.2 0.07 25));
-  border-color: oklch(0.66 0.19 32 / 0.55);
-  box-shadow:
-    inset 0 1px 0 oklch(1 0 0 / 0.16),
-    inset 0 0 0 3px oklch(0 0 0 / 0.2),
-    0 14px 22px -12px oklch(0 0 0 / 0.8);
-}
-
-/* An empty, pressed-in slot waiting for a card. */
-@utility slot-recess {
-  background: oklch(0 0 0 / 0.32);
-  box-shadow:
-    inset 0 2px 5px oklch(0 0 0 / 0.65),
-    0 1px 0 oklch(1 0 0 / 0.08);
-}
-
-@utility surface-paper {
-  background-color: var(--color-paper);
-  color: var(--color-ink-950);
-  box-shadow: var(--shadow-card);
-}
-
-/* Avatar fill from a per-player hue (--avatar-hue), same lightness for all so text contrast holds. */
-@utility avatar-fill {
-  background-color: oklch(0.5 0.11 var(--avatar-hue, 85));
 }

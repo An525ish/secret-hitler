@@ -74,7 +74,7 @@ export function MomentBody({ moment, game }: { moment: Moment; game: PlayerView 
             surface,
           )}
         >
-          <Icon aria-hidden className="size-16 @3xl:size-24" strokeWidth={1.75} />
+          <Icon className="size-16 @3xl:size-24" />
           <span className={TITLE}>{moment.winner === 'liberal' ? 'Liberals' : 'Fascists'} win</span>
           <span className="text-lg">{WIN_REASON[moment.reason]}</span>
         </span>

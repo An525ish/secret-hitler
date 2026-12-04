@@ -18,12 +18,12 @@ export function ReplayTimeline({ game }: { game: PlayerView }) {
     <article className="surface-paper overflow-hidden rounded-sm text-left font-typewriter">
       <header
         className={cn(
-          'flex items-center justify-between gap-2 px-3 py-1.5 text-paper',
-          meta?.surface ?? 'surface-back',
+          'flex items-center justify-between gap-2 px-3 py-1.5',
+          meta ? `${meta.surface} text-paper` : 'surface-back text-ink-950',
         )}
       >
         <span className="flex min-w-0 items-center gap-2 font-display text-lg font-black tracking-[0.2em] uppercase">
-          {Icon && <Icon aria-hidden className="size-5 shrink-0" strokeWidth={2} />}
+          {Icon && <Icon className="size-5 shrink-0" />}
           <span className="truncate">The Table Tribune</span>
         </span>
         <span className="shrink-0 text-xs tracking-widest uppercase">Final edition</span>

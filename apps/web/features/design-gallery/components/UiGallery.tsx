@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
-import { powerTrack, type Role } from '@secret-hitler/core';
+import { useState } from 'react';
+import { powerTrack } from '@secret-hitler/core';
 import {
   Avatar,
   Badge,
@@ -10,17 +10,17 @@ import {
   ElectionTracker,
   HoldButton,
   Input,
-  PartyCard,
   PeekGuard,
-  PolicyCard,
   RoleCard,
   Sheet,
   Track,
   VoteCard,
   type BadgeKind,
 } from '@/shared/components/ui';
+import { ArtGallery } from './ArtGallery';
+import { CardGallery } from './CardGallery';
+import { Section } from './Section';
 
-const ROLES: Role[] = ['liberal', 'fascist', 'hitler'];
 const BADGES: BadgeKind[] = [
   'president',
   'chancellor',
@@ -33,26 +33,15 @@ const BADGES: BadgeKind[] = [
 ];
 const NAMES = ['Ada', 'Grace Hopper', 'Linus', 'Zoë', '🦊 Fox', 'Ming Na'];
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4">
-      <h2 className="font-display text-2xl font-bold tracking-wide text-brass uppercase">
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
 export function UiGallery() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [executed, setExecuted] = useState(0);
-  const [faceDown, setFaceDown] = useState(true);
 
   return (
     <main id="main" className="mx-auto flex max-w-md flex-col gap-10 px-4 pt-safe pb-48">
-      <h1 className="font-display text-5xl font-black tracking-tight uppercase">Paper Noir</h1>
+      <h1 className="font-display text-5xl font-black tracking-tight uppercase">Poster Noir</h1>
 
+      <ArtGallery />
       <Section title="Fields">
         <div className="flex flex-col gap-3">
           <Input placeholder="Your name" aria-label="Demo name" />
@@ -85,28 +74,7 @@ export function UiGallery() {
         </PeekGuard>
       </Section>
 
-      <Section title="Cards">
-        <div className="flex flex-wrap gap-3">
-          {ROLES.map((r) => (
-            <RoleCard key={r} role={r} size="md" />
-          ))}
-          <PartyCard party="liberal" />
-          <PartyCard party="fascist" />
-        </div>
-        <div className="flex flex-wrap items-end gap-3">
-          <PolicyCard policy="liberal" />
-          <PolicyCard policy="fascist" />
-          <PolicyCard policy={null} />
-          <PolicyCard policy="fascist" size="sm" />
-          <button type="button" onClick={() => setFaceDown((v) => !v)} aria-label="Flip card">
-            <PolicyCard policy="liberal" faceDown={faceDown} />
-          </button>
-        </div>
-        <div className="flex gap-3">
-          <VoteCard vote="ja" />
-          <VoteCard vote="nein" />
-        </div>
-      </Section>
+      <CardGallery />
 
       <Section title="Players">
         <ul className="grid grid-cols-2 gap-3">
@@ -115,7 +83,7 @@ export function UiGallery() {
               key={name}
               className="flex items-center gap-3 rounded-card border border-ink-700 bg-ink-900 p-2"
             >
-              <Avatar name={name} avatar={i * 3} dead={i === 4} />
+              <Avatar avatar={i * 3} dead={i === 4} />
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <span className="max-w-full truncate font-medium">{name}</span>
                 <Badge kind={BADGES[i] ?? 'voted'} />

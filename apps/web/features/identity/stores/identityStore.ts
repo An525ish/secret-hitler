@@ -1,21 +1,13 @@
 import { useSyncExternalStore } from 'react';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { PlayerId } from '@secret-hitler/core';
+import { AVATAR_COUNT } from '@secret-hitler/core';
+import type { PersistedIdentity, SavedSeat } from '../types';
+import { migrateIdentity } from '../utils/migrateIdentity';
 
-export type SavedSeat = { playerId: PlayerId; token: string };
-
-type IdentityState = {
-  name: string;
-  avatar: number;
-  /** Seat tokens by room code: a capability to reclaim that seat after a refresh. */
-  seats: Record<string, SavedSeat>;
+type IdentityState = PersistedIdentity & {
   /** Room the player confirmed their name for in this tab. Not persisted. */
   confirmedFor: string | null;
-  /** Sound effects. Off until the player switches them on. */
-  sound: boolean;
-  /** The first-game tutorial was finished or skipped. */
-  tutorialSeen: boolean;
   setProfile: (name: string, avatar: number) => void;
   setSound: (on: boolean) => void;
   markTutorialSeen: () => void;
@@ -28,7 +20,7 @@ export const useIdentity = create<IdentityState>()(
   persist(
     (set) => ({
       name: '',
-      avatar: 0,
+      avatar: Math.floor(Math.random() * AVATAR_COUNT),
       seats: {},
       confirmedFor: null,
       sound: false,
@@ -45,8 +37,9 @@ export const useIdentity = create<IdentityState>()(
     }),
     {
       name: 'secret-hitler:identity',
-      version: 1,
-      partialize: ({ name, avatar, seats, sound, tutorialSeen }) => ({
+      version: 2,
+      migrate: migrateIdentity,
+      partialize: ({ name, avatar, seats, sound, tutorialSeen }): PersistedIdentity => ({
         name,
         avatar,
         seats,

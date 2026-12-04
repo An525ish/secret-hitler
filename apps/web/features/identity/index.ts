@@ -1,4 +1,5 @@
 export { ProfileFields } from './components/ProfileFields';
 export { SoundToggle } from './components/SoundToggle';
-export { useIdentity, useIdentityHydrated, type SavedSeat } from './stores/identityStore';
+export { useIdentity, useIdentityHydrated } from './stores/identityStore';
+export type { SavedSeat } from './types';
 export { validateName } from './utils/validateName';

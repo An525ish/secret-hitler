@@ -62,7 +62,7 @@ export function PeekGuard({ subject, children, className }: Props) {
           'no-callout absolute inset-0 flex touch-none flex-col items-center justify-center gap-2 rounded-card',
           revealed
             ? 'bg-transparent'
-            : 'surface-back border-2 text-paper-muted transition-colors active:text-paper',
+            : 'surface-back border-2 text-ink-900 transition-colors active:text-ink-950',
         )}
       >
         {revealed ? (
