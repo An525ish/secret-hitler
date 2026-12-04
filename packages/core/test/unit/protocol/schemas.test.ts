@@ -6,6 +6,7 @@ import {
   roomCodeSchema,
   roomJoinSchema,
   seatTokenSchema,
+  tableWatchSchema,
 } from '@secret-hitler/core';
 
 describe('nameSchema', () => {
@@ -55,6 +56,16 @@ describe('room identifiers', () => {
       roomJoinSchema.safeParse({ code: 'abcd', name: 'Sam', avatar: 1.5 }).success,
       false,
     );
+  });
+
+  it('table watch payload: only a room code, no seat', () => {
+    assert.deepEqual(tableWatchSchema.parse({ code: 'abcd' }), { code: 'ABCD' });
+    assert.deepEqual(tableWatchSchema.parse({ code: 'abcd', seatToken: 'a'.repeat(32) }), {
+      code: 'ABCD',
+    });
+    for (const bad of [{}, { code: 'AB' }, { code: 42 }, null]) {
+      assert.equal(tableWatchSchema.safeParse(bad).success, false, JSON.stringify(bad));
+    }
   });
 });
 

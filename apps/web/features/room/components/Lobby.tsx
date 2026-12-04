@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Share2, UserX } from 'lucide-react';
+import { MonitorUp, Share2, UserX } from 'lucide-react';
 import {
   CLIENT_EVENTS,
   MAX_PLAYERS,
@@ -10,9 +11,21 @@ import {
   type LobbySeat,
   type RoomView,
 } from '@secret-hitler/core';
-import { Avatar, Badge, Button, Dialog, Sheet } from '@/shared/components/ui';
+import {
+  Avatar,
+  BUTTON_BASE,
+  BUTTON_SIZES,
+  BUTTON_VARIANTS,
+  Badge,
+  Button,
+  Dialog,
+  QrCode,
+  Sheet,
+} from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
 import { toast } from '@/shared/lib/toast';
+import { cn } from '@/shared/utils/cn';
+import { joinUrl } from '@/shared/utils/urls';
 import { useIdentity } from '@/features/identity';
 import { shareRoom } from '../utils/shareRoom';
 
@@ -57,6 +70,21 @@ export function Lobby({ room }: { room: RoomView }) {
           >
             Invite players
           </Button>
+          <QrCode
+            value={joinUrl(location.origin, room.code)}
+            label={`QR code to join room ${room.code}`}
+            className="mt-2 size-40"
+          />
+          <p className="text-sm text-paper-muted">Scan to join</p>
+          <Link
+            href={`/table/${room.code}`}
+            target="_blank"
+            rel="noopener"
+            className={cn(BUTTON_BASE, BUTTON_VARIANTS.ghost, BUTTON_SIZES.md)}
+          >
+            <MonitorUp aria-hidden className="size-5" />
+            Open table view
+          </Link>
         </header>
 
         <section aria-labelledby="players-heading" className="flex flex-col gap-3">

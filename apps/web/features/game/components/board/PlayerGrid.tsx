@@ -3,17 +3,21 @@ import { Avatar, Badge, type BadgeKind } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { lastVotes } from '../../utils/view';
 
+/** The table has seats but no `youId`. */
+type Seats = Pick<RoomView, 'seats'> & { youId?: PlayerId };
+
 type Props = {
-  room: RoomView;
+  room: Seats;
   game: PlayerView;
-  /** Players the viewer can tap right now. Empty means the grid is read-only. */
-  targets: readonly PlayerId[];
-  selected: PlayerId | null;
-  onSelect: (id: PlayerId) => void;
+  /** Players the viewer can tap right now. Empty (the default) means the grid is read-only. */
+  targets?: readonly PlayerId[];
+  selected?: PlayerId | null;
+  onSelect?: (id: PlayerId) => void;
+  className?: string;
 };
 
 /** Public info only. Roles appear here only once the game is over and everyone can see them. */
-function badgesFor(p: PublicPlayer, game: PlayerView, room: RoomView): BadgeKind[] {
+function badgesFor(p: PublicPlayer, game: PlayerView, room: Seats): BadgeKind[] {
   const badges: BadgeKind[] = [];
   const over = game.phase === 'gameOver';
   if (over && p.role) badges.push(p.role);
@@ -28,11 +32,18 @@ function badgesFor(p: PublicPlayer, game: PlayerView, room: RoomView): BadgeKind
   return badges;
 }
 
-export function PlayerGrid({ room, game, targets, selected, onSelect }: Props) {
+export function PlayerGrid({
+  room,
+  game,
+  targets = [],
+  selected = null,
+  onSelect,
+  className,
+}: Props) {
   const picking = targets.length > 0;
 
   return (
-    <ul aria-label="Players" className="grid grid-cols-2 gap-2">
+    <ul aria-label="Players" className={cn('grid grid-cols-2 gap-2', className)}>
       {game.players.map((p) => {
         const seat = room.seats.find((s) => s.id === p.id);
         const canPick = targets.includes(p.id);
@@ -63,7 +74,7 @@ export function PlayerGrid({ room, game, targets, selected, onSelect }: Props) {
               <button
                 type="button"
                 aria-pressed={selected === p.id}
-                onClick={() => onSelect(p.id)}
+                onClick={() => onSelect?.(p.id)}
                 className={cn(
                   tile,
                   'active:scale-97',

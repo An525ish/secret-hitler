@@ -1,5 +1,6 @@
 const PATTERNS = {
   tap: [10],
+  turn: [30, 60, 30],
   confirm: [15, 40, 25],
   alert: [40, 60, 40, 60, 80],
 } as const;

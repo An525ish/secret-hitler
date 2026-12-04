@@ -58,7 +58,7 @@ apps/web/
 | Concern | Where |
 |---|---|
 | Latest `PlayerView` from server | `features/room/stores/roomStore.ts` (Zustand), replaced whole on each `room:view` if `version` is newer |
-| Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts` (the only `useEffect` that touches the socket) |
+| Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts` for seats, `features/table/hooks/useTableConnection.ts` for table mode. The only `useEffect`s that touch the socket |
 | Sending intents | `shared/hooks/useIntent.ts` (pending state + error toast) → `shared/lib/socket.ts` `request()`. Game moves via `features/game/hooks/useGameActions.ts` |
 | Derived UI ("is it my turn", "what can I tap") | selector hooks in `features/game/hooks/` |
 | Ephemeral UI (sheet open, selected card) | local `useState` |

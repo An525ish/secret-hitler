@@ -81,6 +81,36 @@ export function PolicyCard({ policy, size = 'md', faceDown = false, className }:
   );
 }
 
+/**
+ * Mounts face down, then flips face up once via `@starting-style`: no JS timers. Cards
+ * sharing a `delayMs` flip together. Reduced motion shows the face immediately.
+ */
+export function FlipIn({
+  children,
+  size = 'md',
+  delayMs = 0,
+}: {
+  children: ReactNode;
+  size?: CardSize;
+  delayMs?: number;
+}) {
+  return (
+    <div className="perspective-normal">
+      <div
+        style={{ transitionDelay: `${delayMs}ms` }}
+        className="grid transition-transform duration-700 ease-spring transform-3d *:col-start-1 *:row-start-1 *:backface-hidden starting:rotate-y-180"
+      >
+        {children}
+        <Frame size={size} surface="surface-back" className="rotate-y-180">
+          <span aria-hidden className="font-display text-(length:--icon) font-black text-brass">
+            ?
+          </span>
+        </Frame>
+      </div>
+    </div>
+  );
+}
+
 export function RoleCard({ role, size = 'lg' }: { role: Role; size?: CardSize }) {
   const party: Party = role === 'liberal' ? 'liberal' : 'fascist';
   return (

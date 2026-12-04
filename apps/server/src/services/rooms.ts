@@ -65,6 +65,13 @@ export function joinRoom(ctx: Ctx, payload: RoomJoinPayload, connectionId: strin
   return { code: room.code, playerId: seat.id, seatToken: seat.token };
 }
 
+/** Table mode: public board only. No seat, no activity bump, so it never keeps a room alive. */
+export function watchRoom(ctx: Ctx, code: string, connectionId: string): void {
+  const room = ctx.store.get(code);
+  if (!room) throw new ServiceError('roomNotFound');
+  ctx.notify.watch(connectionId, room);
+}
+
 /** Lobby: seat is freed. Mid-game: same as a disconnect, so the game can still finish. */
 export function leaveRoom(ctx: Ctx, identity: Identity, connectionId: string): void {
   const room = roomFor(ctx, identity);

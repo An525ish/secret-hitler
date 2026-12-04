@@ -6,8 +6,9 @@ import type {
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
+  tableWatchSchema,
 } from './schemas.ts';
-import type { RoomView } from './view.ts';
+import type { RoomView, TableView } from './view.ts';
 
 export const CLIENT_EVENTS = {
   roomCreate: 'room:create',
@@ -17,11 +18,13 @@ export const CLIENT_EVENTS = {
   gameStart: 'game:start',
   gameAction: 'game:action',
   gameEnd: 'game:end',
+  tableWatch: 'table:watch',
 } as const;
 
 export const SERVER_EVENTS = {
   roomView: 'room:view',
   roomClosed: 'room:closed',
+  tableView: 'table:view',
 } as const;
 
 export type ClientEvent = (typeof CLIENT_EVENTS)[keyof typeof CLIENT_EVENTS];
@@ -67,6 +70,7 @@ export interface ClientToServerEvents {
   [CLIENT_EVENTS.gameStart]: Intent<typeof emptySchema>;
   [CLIENT_EVENTS.gameAction]: Intent<typeof gameActionSchema>;
   [CLIENT_EVENTS.gameEnd]: Intent<typeof emptySchema>;
+  [CLIENT_EVENTS.tableWatch]: Intent<typeof tableWatchSchema>;
 }
 
 /** Payload and ack type per intent, for typed request helpers on the client. */
@@ -78,4 +82,5 @@ export type IntentResult<E extends ClientEvent> = Parameters<
 export interface ServerToClientEvents {
   [SERVER_EVENTS.roomView]: (view: RoomView) => void;
   [SERVER_EVENTS.roomClosed]: (payload: { reason: RoomClosedReason }) => void;
+  [SERVER_EVENTS.tableView]: (view: TableView) => void;
 }

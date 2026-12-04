@@ -40,6 +40,16 @@ export function voteAll(state: GameState, vote: 'ja' | 'nein' = 'ja'): GameState
   return SEATS.reduce((s, { id }) => play(s, { type: 'vote', actorId: id, vote }), state);
 }
 
+/** Elect, then President and Chancellor each discard index 0. */
+export function legislate(state: GameState, chancellorId: string): GameState {
+  const afterVote = voteAll(
+    play(state, { type: 'nominate', actorId: presidentOf(state), chancellorId }),
+  );
+  const presidentId = presidentOf(afterVote);
+  const afterPresident = play(afterVote, { type: 'discard', actorId: presidentId, index: 0 });
+  return play(afterPresident, { type: 'discard', actorId: chancellorId, index: 0 });
+}
+
 export const view = (state: GameState, viewer: string): PlayerView => project(state, viewer);
 
 export function roomView(overrides: Partial<RoomView> = {}): RoomView {

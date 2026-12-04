@@ -92,6 +92,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 - `socket.io-client` + **Zustand** store holding the latest `PlayerView`. No TanStack Query in v1 (state is pushed, not fetched).
 - **CSS first** for transitions, card flips and entrances. **Motion** (`motion/react`) is added only when gestures, drag or shared-element transitions need it (milestone 5).
 - Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game), `/table/[code]`.
+- Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
 - Hosting: web on Vercel (free, non-commercial). Server on Fly.io / Render free or Oracle Always Free VM. Cost: $0.
 
 ## 4. Protocol (v1 events)
@@ -107,8 +108,9 @@ Client → server (all with ack):
 | `game:start`  | `{}` (host, 5–10 players)                                                                                                                                           |
 | `game:action` | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`. |
 | `game:end`    | `{}` (host)                                                                                                                                                         |
+| `table:watch` | `{ code }`. Table mode: no seat, no intents afterwards, never counts as a player or keeps a room alive.                                                             |
 
-Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`).
+Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`), `table:view` (`TableView`: public seats + `project(state, 'table')`, sent to watchers only).
 
 ## 5. UX and visual direction
 

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { HomeActions } from '@/features/room';
 
 export default function Home() {
@@ -15,6 +16,12 @@ export default function Home() {
           </p>
         </header>
         <HomeActions />
+        <Link
+          href="/how-to-play"
+          className="self-center text-paper-muted underline underline-offset-2 hover:text-paper"
+        >
+          How to play
+        </Link>
       </main>
       <footer className="py-4 text-center text-xs text-paper-muted">
         Based on{' '}

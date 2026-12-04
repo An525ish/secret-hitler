@@ -1,0 +1,60 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { momentsSince } from '../../../../../features/game/utils/moments.ts';
+import {
+  legislate,
+  newGame,
+  nominateNext,
+  presidentOf,
+  SEATS,
+  view,
+  voteAll,
+} from '../../../../helpers/views.ts';
+
+test('momentsSince: nothing big at the start of a game', () => {
+  assert.deepEqual(momentsSince(view(newGame(), 'a').log, 0), []);
+});
+
+test('momentsSince: a failed vote is one moment with every ballot', () => {
+  const { state } = nominateNext(newGame());
+  const after = view(voteAll(state, 'nein'), 'a');
+  const moments = momentsSince(after.log, view(state, 'a').log.length);
+  assert.equal(moments.length, 1);
+  const [vote] = moments;
+  assert.equal(vote?.kind, 'vote');
+  assert.ok(vote?.kind === 'vote' && !vote.passed);
+  assert.equal(Object.keys(vote.kind === 'vote' ? vote.votes : {}).length, SEATS.length);
+});
+
+test('momentsSince: a full session yields the vote, then the enactment, in log order', () => {
+  const fresh = newGame();
+  const chancellor = SEATS.find((s) => s.id !== presidentOf(fresh))!.id;
+  const after = view(legislate(fresh, chancellor), 'a');
+  const moments = momentsSince(after.log, 0);
+  assert.deepEqual(
+    moments.map((m) => m.kind),
+    ['vote', 'enact'],
+  );
+  assert.ok(moments[0]!.at < moments[1]!.at);
+});
+
+test('momentsSince: only entries from `from` on, so a moment never plays twice', () => {
+  const fresh = newGame();
+  const chancellor = SEATS.find((s) => s.id !== presidentOf(fresh))!.id;
+  const log = view(legislate(fresh, chancellor), 'a').log;
+  const [, enact] = momentsSince(log, 0);
+  assert.deepEqual(momentsSince(log, enact!.at), [enact]);
+  assert.deepEqual(momentsSince(log, enact!.at + 1), []);
+});
+
+test('momentsSince: a shorter log than what was seen means a new game, read from the top', () => {
+  const log = view(newGame(), 'a').log;
+  assert.deepEqual(momentsSince(log, 99), []);
+  const ended = [
+    ...log,
+    { type: 'gameOver' as const, winner: 'liberal' as const, reason: 'hitlerExecuted' as const },
+  ];
+  assert.deepEqual(momentsSince(ended, 99), [
+    { kind: 'win', at: 1, winner: 'liberal', reason: 'hitlerExecuted' },
+  ]);
+});

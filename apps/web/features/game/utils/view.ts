@@ -1,4 +1,12 @@
-import type { Action, PlayerId, PlayerView, Power, Vote, WinReason } from '@secret-hitler/core';
+import type {
+  Action,
+  LogEntry,
+  PlayerId,
+  PlayerView,
+  Power,
+  Vote,
+  WinReason,
+} from '@secret-hitler/core';
 
 /** Actions that move the game forward. Claims are optional extras, handled separately. */
 export type TurnAction = Exclude<Action, { type: 'claim' }>;
@@ -25,15 +33,21 @@ export function votesIn(game: PlayerView): { cast: number; total: number } {
   return { cast: alive.filter((p) => p.hasVoted).length, total: alive.length };
 }
 
-/** Ballots from the most recent election, shown on the grid until the next vote opens. */
-export function lastVotes(game: PlayerView): Record<PlayerId, Vote> | null {
+type Election = Extract<LogEntry, { type: 'election' }>;
+
+/** The most recent election, shown until the next vote opens. */
+export function lastElection(game: PlayerView): Election | null {
   if (game.phase === 'voting') return null;
   for (let i = game.log.length - 1; i >= 0; i--) {
     const entry = game.log[i];
-    if (entry?.type === 'election') return entry.votes;
+    if (entry?.type === 'election') return entry;
     if (entry?.type === 'gameStarted') return null;
   }
   return null;
+}
+
+export function lastVotes(game: PlayerView): Record<PlayerId, Vote> | null {
+  return lastElection(game)?.votes ?? null;
 }
 
 const POWER_TITLE: Record<Power, string> = {
@@ -57,11 +71,14 @@ export const WIN_REASON: Record<WinReason, string> = {
   hitlerElected: 'Hitler was elected Chancellor.',
 };
 
-/** One line saying what's happening, from this viewer's seat. Used as sheet title and announcement. */
-export function headline(game: PlayerView, youId: PlayerId): string {
+/**
+ * One line saying what's happening, from this viewer's seat (`null` = the table, which
+ * always gets the bystander line). Used as sheet title and announcement.
+ */
+export function headline(game: PlayerView, youId: PlayerId | null): string {
   const president = nameOf(game, game.presidentId);
   const chancellor = nameOf(game, game.chancellorId);
-  const isPresident = game.presidentId === youId;
+  const isPresident = youId !== null && game.presidentId === youId;
 
   switch (game.phase) {
     case 'nominating':
@@ -76,7 +93,7 @@ export function headline(game: PlayerView, youId: PlayerId): string {
     case 'legislativePresident':
       return isPresident ? 'Discard one policy' : `${president} is discarding a policy`;
     case 'legislativeChancellor':
-      return game.chancellorId === youId
+      return youId !== null && game.chancellorId === youId
         ? 'Enact one policy'
         : `${chancellor} is choosing a policy to enact`;
     case 'vetoPending':

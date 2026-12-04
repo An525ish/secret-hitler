@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Vote as Ballot } from '@secret-hitler/core';
 import { Button, VoteCard } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
+import { haptic } from '@/shared/utils/haptics';
 import { useGameActions } from '../../hooks/useGameActions';
 
 const BALLOTS: Ballot[] = ['ja', 'nein'];
@@ -39,7 +40,7 @@ export function Vote() {
         size="lg"
         disabled={!choice}
         loading={pending}
-        onClick={() => choice && act({ type: 'vote', vote: choice })}
+        onClick={() => choice && act({ type: 'vote', vote: choice }, () => haptic('confirm'))}
       >
         {choice ? `Vote ${LABEL[choice]}` : 'Pick a card'}
       </Button>

@@ -1,22 +1,15 @@
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import {
-  HITLER_KNOWS_FASCISTS_MAX,
-  createSeededRng,
-  type Role,
-  type RoomView,
-} from '@secret-hitler/core';
+import { HITLER_KNOWS_FASCISTS_MAX, type Role } from '@secret-hitler/core';
 import {
   disconnectAll,
+  playToEnd,
   request,
   seatPlayers,
   startServer,
   unwrap,
-  type Player,
   type TestServer,
 } from '../helpers/sockets.ts';
-
-const MAX_STEPS = 600;
 
 function mayKnow(
   viewerRole: Role,
@@ -28,26 +21,6 @@ function mayKnow(
   if (targetRole === 'liberal') return false;
   if (viewerRole === 'fascist') return true;
   return viewerRole === 'hitler' && playerCount <= HITLER_KNOWS_FASCISTS_MAX;
-}
-
-/** Plays random legal moves until the game ends, waiting for every client to catch up each step. */
-async function playToEnd(players: Player[], seed: number): Promise<RoomView> {
-  const rng = createSeededRng(seed);
-  for (let step = 0; step < MAX_STEPS; step++) {
-    const game = players[0]!.latest().game!;
-    if (game.phase === 'gameOver') return players[0]!.latest();
-
-    const movers = players.filter((p) => p.latest().game!.actions.some((a) => a.type !== 'claim'));
-    assert.ok(movers.length > 0, `step ${step}: nobody can move in ${game.phase}`);
-    const mover = movers[rng.int(movers.length)]!;
-    const options = mover.latest().game!.actions.filter((a) => a.type !== 'claim');
-    const { actorId: _actor, ...payload } = options[rng.int(options.length)]!;
-
-    unwrap(await request(mover.client, 'game:action', payload));
-    const version = mover.latest().version;
-    await Promise.all(players.map((p) => p.waitFor((v) => v.version >= version)));
-  }
-  throw new Error('Game did not finish');
 }
 
 describe('full game over real sockets', () => {

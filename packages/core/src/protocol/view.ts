@@ -65,6 +65,9 @@ export interface RoomView {
   game: PlayerView | null;
 }
 
+/** The public big-screen board: no seat, and `game` is projected for `'table'`. */
+export type TableView = Omit<RoomView, 'youId'>;
+
 export interface PlayerView {
   viewerId: PlayerId | null;
   phase: Phase;

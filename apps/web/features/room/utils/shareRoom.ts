@@ -1,8 +1,10 @@
+import { joinUrl } from '@/shared/utils/urls';
+
 export type ShareOutcome = 'shared' | 'copied' | 'failed';
 
 /** Native share sheet where available (phones), clipboard otherwise. */
 export async function shareRoom(code: string): Promise<ShareOutcome> {
-  const url = `${location.origin}/r/${code}`;
+  const url = joinUrl(location.origin, code);
   const data = { title: 'Secret Hitler', text: `Join my Secret Hitler room: ${code}`, url };
   if (navigator.share && navigator.canShare?.(data) !== false) {
     try {

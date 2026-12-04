@@ -12,7 +12,13 @@ type IdentityState = {
   seats: Record<string, SavedSeat>;
   /** Room the player confirmed their name for in this tab. Not persisted. */
   confirmedFor: string | null;
+  /** Sound effects. Off until the player switches them on. */
+  sound: boolean;
+  /** The first-game tutorial was finished or skipped. */
+  tutorialSeen: boolean;
   setProfile: (name: string, avatar: number) => void;
+  setSound: (on: boolean) => void;
+  markTutorialSeen: () => void;
   confirmFor: (code: string | null) => void;
   saveSeat: (code: string, seat: SavedSeat) => void;
   forgetSeat: (code: string) => void;
@@ -25,7 +31,11 @@ export const useIdentity = create<IdentityState>()(
       avatar: 0,
       seats: {},
       confirmedFor: null,
+      sound: false,
+      tutorialSeen: false,
       setProfile: (name, avatar) => set({ name, avatar }),
+      setSound: (sound) => set({ sound }),
+      markTutorialSeen: () => set({ tutorialSeen: true }),
       confirmFor: (confirmedFor) => set({ confirmedFor }),
       saveSeat: (code, seat) => set((s) => ({ seats: { ...s.seats, [code]: seat } })),
       forgetSeat: (code) =>
@@ -36,7 +46,13 @@ export const useIdentity = create<IdentityState>()(
     {
       name: 'secret-hitler:identity',
       version: 1,
-      partialize: ({ name, avatar, seats }) => ({ name, avatar, seats }),
+      partialize: ({ name, avatar, seats, sound, tutorialSeen }) => ({
+        name,
+        avatar,
+        seats,
+        sound,
+        tutorialSeen,
+      }),
     },
   ),
 );

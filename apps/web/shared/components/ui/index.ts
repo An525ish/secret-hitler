@@ -1,10 +1,11 @@
 export { Avatar } from './Avatar';
 export { Badge, type BadgeKind } from './Badge';
-export { Button, type ButtonVariant } from './Button';
-export { PartyCard, PolicyCard, RoleCard, VoteCard, type CardSize } from './Card';
+export { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, type ButtonVariant } from './Button';
+export { FlipIn, PartyCard, PolicyCard, RoleCard, VoteCard, type CardSize } from './Card';
 export { Dialog } from './Dialog';
 export { HoldButton } from './HoldButton';
 export { PeekGuard } from './PeekGuard';
+export { QrCode } from './QrCode';
 export { Sheet } from './Sheet';
 export { Toaster } from './Toaster';
 export { ElectionTracker, Track } from './Track';

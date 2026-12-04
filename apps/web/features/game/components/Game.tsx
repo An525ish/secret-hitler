@@ -5,10 +5,14 @@ import { Eye, Flag } from 'lucide-react';
 import { CLIENT_EVENTS, type PlayerId, type PlayerView, type RoomView } from '@secret-hitler/core';
 import { Button, Dialog, HoldButton, PartyCard, PeekGuard } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
+import { SoundToggle, useIdentity, useIdentityHydrated } from '@/features/identity';
+import { TutorialOverlay } from '@/features/tutorial';
 import { headline, nameOf, targetIds, turnActions } from '../utils/view';
 import { ActionSheet } from './ActionSheet';
+import { BigMoments } from './moments/BigMoments';
 import { BoardSummary } from './board/BoardSummary';
 import { PlayerGrid } from './board/PlayerGrid';
+import { LogList } from './log/LogList';
 import { RoleDialog } from './RoleDialog';
 
 function lastInvestigationIndex(game: PlayerView, youId: PlayerId): number {
@@ -23,6 +27,10 @@ export function Game({ room, game }: { room: RoomView; game: PlayerView }) {
   const investigationAt = lastInvestigationIndex(game, room.youId);
   const [seenInvestigation, setSeenInvestigation] = useState(investigationAt);
   const { send, pending } = useIntent();
+  const hydrated = useIdentityHydrated();
+  const tutorialSeen = useIdentity((s) => s.tutorialSeen);
+  const markTutorialSeen = useIdentity((s) => s.markTutorialSeen);
+  const showTutorial = hydrated && !tutorialSeen && game.phase !== 'gameOver';
 
   const targets = targetIds(turnActions(game));
   const selected =
@@ -37,10 +45,11 @@ export function Game({ room, game }: { room: RoomView; game: PlayerView }) {
   return (
     <div className="mx-auto flex h-dvh max-w-md flex-col">
       <header className="flex items-center gap-2 px-4 pt-safe pb-2">
-        <p className="flex-1 font-display text-lg font-bold tracking-widest text-paper-muted">
+        <p className="min-w-0 flex-1 font-display text-lg font-bold tracking-widest text-paper-muted">
           <span className="sr-only">Room </span>
           {room.code}
         </p>
+        <SoundToggle />
         {isHost && game.phase !== 'gameOver' && (
           <Button
             variant="ghost"
@@ -59,7 +68,7 @@ export function Game({ room, game }: { room: RoomView; game: PlayerView }) {
         </Button>
       </header>
 
-      <main id="main" className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-4">
+      <main id="main" className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
         <BoardSummary board={game.board} />
         <PlayerGrid
           room={room}
@@ -68,6 +77,9 @@ export function Game({ room, game }: { room: RoomView; game: PlayerView }) {
           selected={selected}
           onSelect={(id) => setSelection({ key: turnKey, id })}
         />
+        {game.phase !== 'gameOver' && (
+          <LogList game={game} label="Game log" follow className="min-h-24 flex-1" />
+        )}
       </main>
 
       <ActionSheet key={turnKey} room={room} game={game} title={title} selected={selected} />
@@ -75,10 +87,14 @@ export function Game({ room, game }: { room: RoomView; game: PlayerView }) {
         {title}
       </p>
 
+      <BigMoments game={game} />
+
+      <TutorialOverlay open={showTutorial} onDone={markTutorialSeen} />
+
       <RoleDialog
         game={game}
         youId={room.youId}
-        open={roleOpen}
+        open={roleOpen && !showTutorial}
         onClose={() => setRoleOpen(false)}
       />
 
