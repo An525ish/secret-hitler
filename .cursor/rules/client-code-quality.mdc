@@ -1,0 +1,62 @@
+---
+description: Client stack idioms, errors, env, a11y and quality bar for apps/web
+globs: apps/web/**/*.{ts,tsx,css}
+alwaysApply: false
+---
+
+# Client Code Quality
+
+## Stack idioms
+
+Next 16 App Router · React 19 · TS strict · Tailwind 4 · Zustand 5 · socket.io-client 4 · `motion/react`.
+
+- Function components + hooks only. No `any`, no class components.
+- `useEffect` only for external systems (socket, DOM, timers); always clean up.
+- React 19: use `useOptimistic`/`useTransition` for pending intent UI; no manual `isLoading` flags when a transition fits.
+- No TanStack Query in v1 (no fetched data). Add it only when a real REST read appears.
+- No `dangerouslySetInnerHTML`. Player names are rendered as text.
+
+## Errors & feedback
+
+- Every intent returns an ack. Map `code` → copy in one place: `features/game/utils/errorMessages.ts`.
+- Show errors via the shared toast from the hook that sent the intent, not from leaf components.
+- Connection state (connecting, reconnecting, offline) is one banner owned by `features/room`.
+
+## Env
+
+Public only, prefixed `NEXT_PUBLIC_`: `NEXT_PUBLIC_SERVER_URL`. No secrets in the client, ever.
+Seat tokens in `localStorage` are acceptable (scoped capability, not an account).
+
+## Accessibility
+
+- Semantic HTML, every action reachable by keyboard, 44 px minimum touch targets.
+- `aria-label` on icon buttons, `aria-hidden` on decorative SVGs, visible focus ring.
+- One `aria-live="polite"` region announces phase changes from the view, not from guesses.
+- Faction is never conveyed by color alone (icon + pattern too).
+- Honor `prefers-reduced-motion` (see `ui-design.mdc`).
+
+## DRY
+
+Search before you write. One home per concept; extract at the second usage, not before.
+
+## Tests
+
+Layout per `product-and-cost.mdc` § Test layout, under `apps/web/test/`.
+
+- `unit/`: pure utils and selector hooks (`features/*/utils`, view → UI derivations, error-code → copy). No rendering library until a component has real logic worth testing.
+- `integration/`: added with milestone 4, driving the real UI against a real server (Playwright, decided then).
+- Game rules are never re-tested in the client; they're covered in core.
+
+## Quality bar
+
+- ≤ 300 lines per file. Split by phase/component.
+- No `console.*`, commented-out code, dead code, or unused exports.
+- Naming: components PascalCase, hooks `useX`, utils camelCase, constants SCREAMING_SNAKE_CASE, folders kebab-case.
+- Before done: `npm run check` passes (typecheck, lint, tests).
+
+## Performance
+
+- Keep `motion` and socket code out of static routes.
+- Lazy-load heavy, rare screens (game-over replay, table mode).
+- Fonts via `next/font` only. Images via `next/image` or inline SVG.
+- Target Lighthouse mobile ≥ 95 performance and accessibility.

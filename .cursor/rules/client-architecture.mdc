@@ -1,0 +1,79 @@
+---
+description: Next.js client architecture in apps/web (routes → features → shared)
+globs: apps/web/**/*.{ts,tsx,css}
+alwaysApply: false
+---
+
+# Client Architecture
+
+Before writing Next.js code, read the relevant guide in `apps/web/node_modules/next/dist/docs/` (or root `node_modules`). This is Next 16: `params` is a `Promise`, `cacheComponents` is on, `proxy.ts` replaces middleware.
+
+## One-way dependencies
+
+```
+app/ (routes) ──▶ features/ ──▶ shared/
+                  features may use shared; shared NEVER imports features
+                  features use other features only via their index.ts
+```
+
+```
+apps/web/
+  app/                    routes only: page.tsx, layout.tsx, loading/error/not-found
+    page.tsx              landing (server component, static)
+    how-to-play/page.tsx  static
+    r/[code]/page.tsx     room: lobby + game (renders a feature client component)
+    table/[code]/page.tsx table mode
+    globals.css           Tailwind import + @theme tokens only
+  features/
+    identity/   name + avatar, seat tokens in localStorage
+    room/       socket connection lifecycle, room store, join/leave, lobby UI
+    game/       board, players grid, action sheet, phase screens, claims, log
+    table/      big-screen board
+    tutorial/   how-to-play content, first-game overlay
+      <feature>/
+        components/   hooks/   stores/   utils/
+        types.ts      client-only types (protocol types come from core)
+        index.ts      PUBLIC API, the only import path for other slices
+  shared/
+    components/ui/    Button, Card, Sheet, Dialog, PeekGuard, Avatar, Badge, Toast
+    hooks/            useLocalStorage (only when needed)
+    lib/socket.ts     the single socket.io client instance + typed emit-with-ack helper
+    utils/  constants/
+```
+
+- A feature creates only the subfolders it needs. `index.ts` is the only required file. Inside a subfolder, group by concern once it passes ~6 files (e.g. `game/components/phases/`, `game/components/board/`).
+- No other top-level folders. No feature logic in `app/`.
+- Inside a feature: relative imports. Across slices: `@/features/<name>` only.
+- `shared/` importing `@/features/...` is forbidden.
+
+## Server vs client components
+
+- Default to server components. `'use client'` only on the feature entry that needs state, effects, sockets, or gestures, as low in the tree as possible.
+- Route `page.tsx` files stay server components: `await params`, then render the feature's client entry with plain props.
+- Static pages (`/`, `/how-to-play`) must stay prerenderable. Don't pull socket code into them.
+
+## State
+
+| Concern | Where |
+|---|---|
+| Latest `PlayerView` from server | `features/room/stores/roomStore.ts` (Zustand), replaced whole on each `room:view` if `version` is newer |
+| Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts` (the only `useEffect` that touches the socket) |
+| Sending intents | `features/game/hooks/useGameActions.ts` → `shared/lib/socket.ts` emit-with-ack |
+| Derived UI ("is it my turn", "what can I tap") | selector hooks in `features/game/hooks/` |
+| Ephemeral UI (sheet open, selected card) | local `useState` |
+| Identity | `features/identity/stores/` persisted to `localStorage` |
+
+- **The client never computes game rules.** It renders what the view says (`view.allowedActions`, `view.eligibleTargets`). If the UI needs a fact, add it to `project()` in core.
+- Never keep a second copy of server data in local state.
+- Subscribe to narrow Zustand selectors.
+
+## Types
+
+- Protocol and view types: import from `@secret-hitler/core`. Never redeclare.
+- Only type in a `.tsx`: its own `type Props`. Feature types in `types.ts`.
+
+## Adding code
+
+- New phase screen → `features/game/components/phases/<Phase>.tsx`, chosen by an exhaustive switch on `view.phase`.
+- New event → add to `packages/core/src/protocol` first, then use it.
+- Dialogs → `shared/components/ui/Dialog` (native `<dialog>` with focus restore). Never hand-roll `role="dialog"`.

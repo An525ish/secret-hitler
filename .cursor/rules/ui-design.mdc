@@ -1,0 +1,51 @@
+---
+description: Paper Noir design system, mobile-first layout, motion and private-info UX
+globs: apps/web/**/*.{tsx,css}
+alwaysApply: false
+---
+
+# UI Design System: "Paper Noir"
+
+Full direction in `docs/PLAN.md` § 5. This file is the enforceable part.
+
+## Tokens (single source: `app/globals.css` `@theme`)
+
+- Colors in OKLCH: `ink-950/900/800/700/600` (background to strokes), `paper`, `paper-muted`, `brass` / `brass-strong` (the one interactive accent: primary buttons, focus ring), `liberal` / `liberal-deep`, `fascist` / `fascist-deep`, `hitler`, `success`. Tailwind's default palette is removed (`--color-*: initial`), so `bg-red-500` doesn't exist.
+- Faction fills are `@utility` classes that pair color with a pattern: `surface-liberal` (stripes), `surface-fascist` (dots), `surface-hitler`, `surface-back` (card back). Per-player color: `avatar-fill` + `--avatar-hue`.
+- Spacing on a 4 px grid via Tailwind scale. Radii: `card`, `sheet`, `pill`. Small text: `text-badge` (13 px, badges only).
+- Type: `font-display` (Big Shoulders, `next/font` `Big_Shoulders`) for headlines, cards, room code; `font-sans` (Geist) for UI.
+- Icons: `lucide-react` only. Faction and power icons come from `shared/constants/game.ts` (`ROLE_META`, `POWER_META`): Liberal Bird, Fascist Skull, Hitler Crown.
+- **No raw hex/rgb or arbitrary color values in components.** Add a token instead.
+- Grids of equal columns use `minmax(0, 1fr)` so content can't force overflow at 320 px. Long labels truncate (`min-w-0` + `truncate`), never overflow.
+
+## Layout
+
+- Design at 375 × 667 first. Must work at 320 px wide. Scale up with container queries, not just viewport breakpoints.
+- Primary actions live in the bottom action sheet (thumb zone). One primary action per phase.
+- Respect safe areas: `env(safe-area-inset-*)`. Use `dvh`, never `vh`, for full-height screens.
+- Game screen never scrolls the page; only the log/replay panels scroll.
+
+## Private information UX
+
+- Anything secret (role, teammates, hand, investigation, peek) renders inside `PeekGuard`: hidden by default, **press and hold** to show, hides on release, blur, or `visibilitychange`.
+- Destructive or irreversible picks (execution, vote, discard) need either a hold-to-confirm or a confirm step. No single accidental tap.
+- Table mode never mounts `PeekGuard` content.
+
+## Motion
+
+- CSS first: transitions, 3D flips (`transform-3d`, `backface-hidden`), `@starting-style` entrances, and `ease-spring` (a CSS `linear()` spring). Add `motion/react` only when gestures, drag or shared-element transitions need it.
+- Durations: micro ≤ 150 ms, UI ≤ 250 ms, big moments (vote reveal, enactment, execution, win) 800–1500 ms, skippable by tap.
+- Springs over easing curves for physical objects (cards, sheets).
+- Animate `transform` and `opacity` only.
+- `prefers-reduced-motion: reduce` is handled globally in `globals.css` (transitions become instant). Opt out only for transitions that carry meaning, like hold progress, with the `motion-essential` class.
+- Animations are triggered by `view.lastEvent`, never by the client guessing what happened.
+
+## Feedback
+
+- Press states on everything tappable (scale 0.97 + shade).
+- Haptics via `haptic(kind)` from `shared/utils/haptics.ts` (no-op where unsupported, e.g. iOS): `tap` on select, `confirm` on hold-complete, `alert` on enactment/execution.
+- Sound off by default; toggle persisted in identity store.
+
+## Components
+
+Build once in `shared/components/ui/` (import via `@/shared/components/ui`), then reuse: `Button` (primary/secondary/ghost/danger), `Card.tsx` (`PolicyCard`, `RoleCard`, `PartyCard`, `VoteCard`), `Sheet`, `Dialog` (native `<dialog>`), `PeekGuard`, `HoldButton`, `Avatar`, `Badge`, `Track` + `ElectionTracker`. `Toast` arrives with the first real errors (milestone 4). Feature components compose these; they don't restyle them with one-off classes. See them all at `/dev/ui` (404 in production).

@@ -1,0 +1,15 @@
+---
+description: Always read and acknowledge project Cursor rules before answering
+alwaysApply: true
+---
+
+# Acknowledge Rules First
+
+Before answering any user request (question, plan, or implementation):
+
+1. Read all relevant files under `.cursor/rules/` and the docs they point to (`docs/PLAN.md`, `docs/GAME_RULES.md`).
+2. Start the reply with a short line like: **Gone through rule files:** `rule-a.mdc`, `rule-b.mdc`.
+3. Follow those rules for the rest of the response and any code changes.
+4. For UI/docs copy, also follow `product-voice.mdc`.
+
+Do not invent rules that are not in `.cursor/rules/` or `docs/`. If a rule blocks a good change, say so and propose an edit to the rule instead of silently breaking it.

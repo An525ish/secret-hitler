@@ -1,0 +1,23 @@
+---
+description: Human product voice for all UI strings, toasts and docs
+alwaysApply: true
+---
+
+# Product Voice (user-facing copy)
+
+Applies to UI strings, empty states, toasts, errors, how-to-play, landing, and docs. Not to code identifiers.
+
+## Sound like the person running game night
+
+Short. Direct. Tell the player what to do or what just happened.
+
+- **No em dashes (`—`)** in UI copy. Use a period, comma, or colon.
+- **Action first.** "Pick your Chancellor", "Vote now", "Discard one card", "Waiting on Sam".
+- **Name people.** "Alex was executed" beats "A player has been eliminated".
+- **Game terms stay official:** President, Chancellor, Liberal, Fascist, Hitler, Ja!, Nein, policy, veto, election tracker. Never rename them.
+- **Drama only at big moments** (enactment, execution, win) and in one line, not a paragraph.
+- **No corporate warmth or AI cadence:** skip "seamless", "journey", "elevate", "we're thrilled", "It's not X. It's Y.".
+- **Errors say what to do next.** "Room not found. Check the code." not "An error occurred".
+- **Never leak secrets in copy.** Toasts and `aria-live` text go through the same redacted view as the UI.
+
+If a line fails "would someone say this out loud at the table?", rewrite it.

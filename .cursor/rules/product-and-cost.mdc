@@ -1,0 +1,62 @@
+---
+description: Product docs, stack baseline, license and $0 constraint
+alwaysApply: true
+---
+
+# Product & Cost Guardrails
+
+Canonical docs:
+
+- `docs/PLAN.md` — scope, architecture, protocol, UX direction, milestones
+- `docs/GAME_RULES.md` — the game rules the engine must implement exactly
+
+## Repo layout (fixed)
+
+```
+apps/web        Next.js client
+apps/server     Socket.IO game server
+packages/core   engine/ (pure rules) + protocol/ (events, zod schemas, view types)
+docs/
+```
+
+No other top-level app or package without updating `docs/PLAN.md` first.
+Dependency direction: `apps/*` → `packages/core`. `core` never imports from `apps/*`. `web` and `server` never import each other.
+
+## Stack baseline
+
+- **Runtime:** Node 24 LTS, npm workspaces, TypeScript 5 strict.
+- **Core:** zod 4 only. No other runtime deps.
+- **Server:** `node:http` + Socket.IO 4.8. No Express until a REST endpoint actually needs it.
+- **Web:** Next.js 16 (App Router), React 19, Tailwind 4, Zustand 5, socket.io-client 4, `motion` (Motion for React).
+- **Tests:** `node:test` + `node:assert`. No Jest/Vitest.
+- **Format/lint:** Prettier + ESLint (`eslint-config-next` on web).
+
+## Test layout (every workspace)
+
+```
+<workspace>/
+  src/                      production code only, never a test or fixture
+  test/
+    unit/<mirrors src>/     one module in isolation: x.ts -> test/unit/<same path>/x.test.ts
+    integration/            several modules or real IO together (full games, real sockets)
+    helpers/                fixtures and builders shared by tests
+```
+
+- Scripts in each workspace: `test` (all), `test:unit`, `test:integration`.
+- `packages/core` tests import from `@secret-hitler/core` (public API only). If a test needs an internal, export it deliberately or test it through the public API.
+- Apps import from `../../src/...` paths (they are not libraries).
+- Every bug fix lands with a test that fails before the fix.
+
+Adding any dependency: check the ladder first (stdlib → platform → existing dep). State the reason in the PR.
+
+## License
+
+Secret Hitler is CC BY-NC-SA 4.0. **Non-commercial:** no ads, payments, or paid features, ever. Keep attribution to Goat, Wolf & Cabbage in the footer and How to play. Original art only, no real Nazi symbols.
+
+## Cost
+
+Stay **$0**. Web on Vercel free tier, server on a free tier (Fly.io / Render / Oracle Always Free). No paid analytics, error tracking, or Redis plan. Rooms are in-memory; Redis only when we run more than one server instance, and then self-hosted or free tier.
+
+## Scope
+
+v1 scope is the list in `docs/PLAN.md` § 1. Anything under "Later" or "Not doing" needs a doc update before code.

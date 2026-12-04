@@ -1,0 +1,70 @@
+---
+description: Realtime server layering in apps/server
+globs: apps/server/**/*.ts
+alwaysApply: false
+---
+
+# Server Architecture
+
+The server is a thin, authoritative shell around `packages/core`. Game rules live in the engine, never here.
+
+## Layout
+
+```
+apps/server/src/
+  index.ts            boot from env, listen, graceful shutdown, process-level error logging
+  server.ts           createServer(env, limits): http (/healthz) + io + ctx + idle sweeper. Used by index.ts and tests
+  config/env.ts       loadEnv(): the only reader of process.env (zod, fails fast)
+  socket/
+    index.ts          io options (CORS, max payload), per-connection setup, disconnect hook
+    intent.ts         onIntent(): rate limit → zod parse → handler → exactly one ack
+    handlers/         room.ts (create, join, leave, kick), game.ts (start, action, end)
+    emit.ts           buildRoomView + createNotifier: the only place views are emitted
+    rateLimit.ts      token bucket
+    types.ts          GameServer / GameSocket / SocketData
+  services/
+    shared.ts         lookups, host check, removeSeat, closeRoom, commit()
+    rooms.ts          create, join/reclaim, leave, kick
+    presence.ts       disconnect, grace timers, host handover, idle sweep
+    game.ts           start, playAction, end
+  store/roomStore.ts  in-memory RoomStore (swap for Redis when >1 instance)
+  types/index.ts      Room, Seat, Identity, Ctx, Notifier, Limits, RoomStore
+  utils/              ids.ts, errors.ts (ServiceError), logger.ts
+```
+
+## Layers (one job each)
+
+| Layer | Does | Must NOT |
+|---|---|---|
+| `socket/handlers` | Map an intent to one service call; set/clear `socket.data.identity` | Game rules, touch store, emit |
+| `services` | Authorization, orchestration, call the engine, `commit()` | Import `socket.io` or know about sockets (they get an opaque `connectionId`) |
+| `store` | Read/write rooms | Rules, emitting |
+| `socket/emit.ts` | Build a `RoomView` per seat via `project()` and emit it | Mutate state |
+| `packages/core` engine | All game legality | Anything IO |
+
+## Flow for every intent
+
+```
+onIntent: bucket.take → schema.safeParse → handler(payload)
+handler:  identityOf(socket) → service(ctx, identity, payload)
+service:  authorize → engine.apply / mutate room → commit(ctx, room)
+commit:   version++, lastActivity, ctx.notify.roomChanged(room) → emit.ts sends each seat its view
+onIntent: ack({ ok: true, data })   (views for this change are already sent)
+```
+
+Timers (grace, idle) go through the same `commit()`, so every change, from a player or the clock, broadcasts the same way.
+
+Errors: `EngineError` / `ServiceError` → ack `{ ok: false, code }`. Anything else: log + ack `internal`. One bad payload never crashes the process.
+
+## Rules
+
+- **Never emit raw state.** Only `emit.ts` emits, and only `project()` output. Seat tokens and connection ids never appear in a view.
+- **The sender's seat is always the actor.** Services build actions as `{ ...payload, actorId: identity.playerId }` (actorId last).
+- Services are synchronous: no `await` between reading and writing a room, so Node's single thread serialises intents per room. Keep it that way; if async work is ever needed, add a per-room queue.
+- Seat tokens: 128-bit `randomBytes`, compared with `timingSafeEqual`. Never logged.
+- Every timer lives in `room.graceTimers` (or the server sweeper) and is cleared on room close and server close. Timers are `unref()`ed.
+- `Ctx` is the only way services reach the world (store, notifier, rng, limits). That's what makes them unit-testable with a fake notifier.
+
+## Naming
+
+Folder states the role: `services/rooms.ts`, not `rooms.service.ts`. No barrel files except `types/index.ts`.

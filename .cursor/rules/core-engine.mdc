@@ -1,0 +1,80 @@
+---
+description: Pure game engine and shared protocol in packages/core
+globs: packages/core/**/*.ts
+alwaysApply: false
+---
+
+# Core: Engine + Protocol
+
+`docs/GAME_RULES.md` is the spec. Every rule there maps to code here and to at least one test.
+
+## Layout
+
+```
+packages/core/src/
+  engine/
+    types.ts         GameState (`turn` is a union on `phase`), Action, LogEntry, EngineError
+    constants.ts     role table, power table, deck composition (data, not logic)
+    setup.ts         createGame(seats, rng)
+    legal.ts         legalActions(state, actorId): the single source of legality
+    apply.ts         apply(state, action, rng) -> GameState   single mutation entry
+    phases/          flow.ts (draw, reshuffle, enact, chaos, rotation), election.ts,
+                     legislative.ts (discard, veto, claims), executive.ts
+    rules.ts         pure predicates: eligibleChancellors, powerForSlot, policyWinner, needsReshuffle
+    project.ts       project(state, viewer) -> PlayerView     single exit
+    rng.ts           Rng type, createRng (Web Crypto), createSeededRng (tests), shuffle
+    index.ts         public API
+  protocol/
+    events.ts        event name constants (CLIENT_EVENTS, SERVER_EVENTS)
+    schemas.ts       zod schema per client event payload
+    view.ts          PlayerView, PublicPlayer, LogEntry types
+    index.ts
+  index.ts           re-exports engine + protocol public API
+```
+
+## Purity (non-negotiable)
+
+- No IO, no `Date.now()`, no `Math.random()`, no globals, no `console`. Time and randomness are injected.
+- `apply` never mutates its input: it checks legality against `legalActions`, `structuredClone`s once, then phase handlers mutate the draft.
+- New rule or action: add it to `legalActions` first. `apply` and `project` both derive from it, so UI hints and server checks can't drift.
+- State is plain JSON-serializable data. No classes, Maps, Sets, or functions in state.
+- Illegal action → `throw new EngineError(code)`. Codes are a string union in `types.ts`. Never return `null` for errors.
+- Phases are a discriminated union; use exhaustive `switch` with a `never` check.
+
+## Hidden information
+
+- `project()` is the **only** way state leaves the server. It builds the view from an allowlist of fields, never by deleting fields from state.
+- Roles in a view: own role always; teammates per night-phase rules; investigated party only to the investigating President; all roles only in `gameOver`.
+- Hand cards only to their holder in the matching phase. Discards never.
+- Individual votes only after all living players voted.
+- `viewer = 'table'` gets public info only.
+
+## Protocol
+
+- Event names live in `protocol/events.ts` only. Never inline a string event name anywhere in the repo.
+- Every client → server payload has a zod schema. Types come from `z.infer`, never hand-written twins.
+- Ack shape: `{ ok: true, data? } | { ok: false, code: ErrorCode }`. Codes are shared.
+
+## TypeScript (Node type stripping compatible)
+
+- Erasable syntax only: no `enum`, no `namespace`, no constructor parameter properties. Use `as const` objects + union types.
+- Relative imports include the `.ts` extension.
+- `import type` for type-only imports.
+
+## Tests
+
+Layout per `product-and-cost.mdc` § Test layout:
+
+```
+packages/core/test/
+  unit/engine/      setup, election, legislative, executive, project, rng
+  unit/protocol/    schemas
+  integration/      fuzz.test.ts (whole engine, thousands of games)
+  helpers/          fixtures.ts: makeGame, act, elect, failElection, legislate, voteAll
+```
+
+- `node:test` + `node:assert/strict`.
+- One `describe` per rule section of `GAME_RULES.md`. Build exact scenarios with `makeGame({ roles, deck, board })`, never by replaying random setups.
+- `integration/fuzz.test.ts`: random legal games with seeded RNGs (2k in `npm test`, 20k via `npm run test:fuzz` before release); assert invariants after every action (17 policies, tracker 0–2, consistent winner, no deadlock, no leaked role/party/hand, input never mutated) and that every win reason, power, veto, chaos and reshuffle is reached.
+- When adding a rule, prove the tests catch it: break the code on purpose once and watch a test fail.
+- A failing fuzz seed becomes a named regression test.

@@ -1,0 +1,173 @@
+# Plan: Secret Hitler (web)
+
+Mobile-first, realtime, browser-only. No install, no account. Open a link, pick a name, play.
+
+## 1. Product scope
+
+### v1 (ship this)
+
+- Create a room, share a link or 4-letter code, 5 to 10 players.
+- Full official rules (`docs/GAME_RULES.md`), server-authoritative.
+- Reconnect after refresh, lock screen, or network drop.
+- Structured **claims**: after a session, President and Chancellor tap what they say they saw ("3 Fascist", "2F 1L"...). Claims show in the game log. Replaces free-text chat.
+- **Game log + end-of-game replay**: every government, vote, claim, power, then all roles revealed.
+- **Table mode**: a big-screen view (TV, laptop, tablet) showing the public board only, for in-person games. Phones become private controllers.
+- How-to-play page and a 60-second interactive tutorial overlay on first game.
+
+### Later (not v1)
+
+Accounts, stats, public matchmaking, custom roles/variants, AI bots, i18n, native apps, text chat. Each needs a reason before it gets built.
+
+### Not doing
+
+Free-text chat (moderation cost; people play over voice or in person), monetization (license is non-commercial).
+
+## 2. License (read before shipping)
+
+Secret Hitler is CC BY-NC-SA 4.0.
+
+- **Non-commercial:** no ads, no paid tiers, no paid features.
+- **Attribution:** credit Goat, Wolf & Cabbage in the footer and How to play.
+- **Share-alike:** our derived game assets ship under the same license.
+- Use **original art**. No real Nazi symbols anywhere. App stores reject the name; web is fine.
+
+## 3. Architecture
+
+Next.js route handlers cannot hold WebSockets (see `node_modules/next/dist/docs/app/guides/backend-for-frontend.md`), so realtime runs in its own Node process.
+
+```
+secret-hitler/                 npm workspaces monorepo
+  apps/
+    web/                       Next.js 16 (App Router) client + static pages
+    server/                    Node 24 + Socket.IO 4.8 realtime game server
+  packages/
+    core/                      shared TS, zero runtime deps except zod
+      src/engine/              pure game rules: state machine, reducer, projections
+      src/protocol/            socket event names + zod payload schemas + view types
+  docs/                        PLAN.md, GAME_RULES.md
+  .cursor/rules/               AI + team conventions
+```
+
+Why this split:
+
+- **Engine is pure.** No IO, no clock, injected RNG. Testable in isolation, runnable on server, reusable for replays and tutorials on the client.
+- **Server is authoritative.** Clients send _intents_; server validates and applies them via the engine; server sends each player a _redacted view_. A modified client can't cheat or peek.
+- **Protocol is shared.** One zod schema per event used by both sides. Breaking changes fail typecheck.
+
+### Data flow
+
+```
+client intent ──socket──▶ server handler ──zod parse──▶ roomService
+                                                         │ engine.apply(state, action, rng)
+                                                         ▼
+                              per-player engine.project(state, playerId)
+client store ◀──socket── `room:view` snapshot (versioned) ◀┘
+```
+
+- Server pushes a **full PlayerView snapshot** on every change, with a monotonically increasing `version` and a `lastEvent` (for animations). No diffs, no client-side game logic, no desync class of bugs. Views are small (<5 KB).
+- Every intent uses a Socket.IO **ack** returning `{ ok: true } | { ok: false, code }`.
+
+### Engine (`packages/core/src/engine`)
+
+- `GameState` is a discriminated union on `phase`: `lobby | nominating | voting | legislativePresident | legislativeChancellor | vetoPending | executive | gameOver`.
+- `legalActions(state, playerId)` enumerates every legal move. It is the single source of legality for `apply`, the UI hints in `project`, and the fuzz test.
+- `apply(state, action, rng): GameState` is the only mutation entry. Throws typed `EngineError` on illegal actions (`notYourTurn`, `invalidTarget`, `gameOver`). The public log in state doubles as the event stream for animations.
+- `project(state, viewerId | 'table'): PlayerView` is the only way state leaves the server.
+- `createRng(seed?)` wraps `crypto.randomInt`; tests pass a seeded RNG.
+- Tests: `node:test`. Unit tests per rule in `GAME_RULES.md`, plus a fuzz test that plays random legal games (2k per run, 20k before release) and asserts invariants (17 cards always, consistent winner, no deadlock, no leaked roles in any projection).
+
+### Server (`apps/server`)
+
+- Plain `node:http` + Socket.IO. One `GET /healthz`. No Express (no REST needed in v1).
+- Rooms live **in memory** behind a `roomStore` interface. Swap for Redis only when running >1 instance.
+- Identity: on join, server issues a random 128-bit `seatToken` per room seat; client keeps it in `localStorage` keyed by room code and sends it on reconnect. It's a capability for one seat in one room, not an account.
+- Disconnect: in the lobby the seat is held for 90 s, then freed. In a game the seat is kept for good (the game simply waits, the UI shows "waiting for X"), and after 90 s host passes to a connected player so someone can always end the game. A second tab with the same seat token takes over and the old tab is told why.
+- Rooms are deleted once nobody has been connected for 10 min. A quiet room with people in it never expires. Codes: 4 letters, no I or O.
+- Hardening: zod on every inbound payload, per-socket rate limit, CORS allowlist, max 10 seats, max name length 16, no user HTML.
+- Run TS directly with Node 24 type stripping (`node --env-file=.env --watch src/index.ts`). No build step.
+
+### Client (`apps/web`)
+
+- Next.js 16 App Router, React 19, Tailwind v4, TypeScript strict.
+- `socket.io-client` + **Zustand** store holding the latest `PlayerView`. No TanStack Query in v1 (state is pushed, not fetched).
+- **CSS first** for transitions, card flips and entrances. **Motion** (`motion/react`) is added only when gestures, drag or shared-element transitions need it (milestone 5).
+- Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game), `/table/[code]`.
+- Hosting: web on Vercel (free, non-commercial). Server on Fly.io / Render free or Oracle Always Free VM. Cost: $0.
+
+## 4. Protocol (v1 events)
+
+Client → server (all with ack):
+
+| Event         | Payload                                                                                                                                                             |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `room:create` | `{ name, avatar }` → `{ code, seatToken }`                                                                                                                          |
+| `room:join`   | `{ code, name, avatar, seatToken? }` → `{ seatToken }`                                                                                                              |
+| `room:leave`  | `{}`                                                                                                                                                                |
+| `lobby:kick`  | `{ playerId }` (host)                                                                                                                                               |
+| `game:start`  | `{}` (host, 5–10 players)                                                                                                                                           |
+| `game:action` | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`. |
+| `game:end`    | `{}` (host)                                                                                                                                                         |
+
+Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`).
+
+## 5. UX and visual direction
+
+### Concept: "Paper Noir"
+
+1930s propaganda poster meets modern mobile. Deep ink background with subtle paper grain, bold condensed display type, hard-edged cards with soft physical shadows. Two faction colors carry the whole game.
+
+- Colors (OKLCH tokens): ink `oklch(0.17 0.01 260)`, paper `oklch(0.95 0.02 85)`, Liberal `oklch(0.62 0.13 235)`, Fascist `oklch(0.60 0.20 30)`, Hitler accent `oklch(0.45 0.18 25)`.
+- Factions are never color-only: Liberal = bird icon + stripe pattern, Fascist = skull icon + dot pattern, Hitler = crown. Works for colorblind players.
+- Type: `Big Shoulders` (headlines, cards, room code) + `Geist` (UI text) via `next/font`.
+- Motion: physical. Cards flip, slide, and stack with spring physics. Big moments (enactment, execution, win) get a 1-2 s staged sequence; everything else under 250 ms. All of it respects `prefers-reduced-motion`.
+- Haptics via `navigator.vibrate` where supported (Android). Optional sound effects, off by default.
+
+### Layout (phone, portrait)
+
+```
+┌──────────────────────────────┐
+│ Liberal track  ●●○○○         │  compact tracks, tap to expand
+│ Fascist track  ●●●○○○  ⚡     │  power icons on slots
+│ Election tracker ○○○  Deck 9 │
+├──────────────────────────────┤
+│   player grid (2 x 5 max)    │  avatar, name, badges:
+│   P  C  ⏳  ✓  ✝             │  President, Chancellor, term-limited,
+│                              │  voted, dead
+├──────────────────────────────┤
+│  ACTION SHEET (thumb zone)   │  one clear job per phase:
+│  "Pick your Chancellor"      │  "Vote", "Discard one", "Waiting on Sam"
+└──────────────────────────────┘
+```
+
+### Key moments
+
+1. **Landing**: name + avatar, two buttons: Create room, Join with code.
+2. **Lobby**: huge room code, Share (Web Share API) and QR, live player list, host settings, Start when 5+.
+3. **Role reveal**: sealed envelope. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
+4. **Nominate**: tap a player; ineligible players are dimmed with the reason on long-press.
+5. **Vote**: two big cards, Ja! and Nein. Swipe up to play one, or tap. When all are in, every card flips at once around the grid.
+6. **Legislative**: President gets 3 cards fanned in hand, swipe one down to discard. Chancellor gets 2. Veto button appears when unlocked.
+7. **Powers**: investigate shows a party card under the peek guard; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s).
+8. **Claims**: one-tap chips after each session, posted to the log.
+9. **Game over**: winner banner, all roles flip face up, scrollable replay timeline.
+10. **Table mode**: landscape board, large tracks, current government, vote reveals, no private info ever.
+
+### Accessibility
+
+Semantic HTML, full keyboard play, 44 px minimum targets, `aria-live` announcements for phase changes ("Sam nominated Alex. Vote now."), visible focus, reduced motion, text contrast AA on all tokens.
+
+## 6. Milestones
+
+| #   | Deliverable                                                                                                                  | Done when                                                     |
+| --- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 0   | Monorepo scaffold: move Next app to `apps/web`, add `apps/server`, `packages/core`, shared tsconfig, lint, prettier, scripts | `npm run dev` runs web + server; `npm run check` passes       |
+| 1   | Engine complete + tests                                                                                                      | All `GAME_RULES.md` rules covered; 10k-game fuzz passes       |
+| 2   | Protocol + server: rooms, lobby, reconnect, projections, rate limit                                                          | Integration test plays a full 5-player game over real sockets |
+| 3   | Design system: tokens, fonts, Button, Card, Sheet, PeekGuard, Avatar, Dialog                                                 | Storybook-free: a `/dev/ui` page lists them (dev only)        |
+| 4   | Game screens end to end on mobile                                                                                            | 5 phones can play a full game                                 |
+| 5   | Polish: animations, haptics, sounds, claims, log, replay, table mode, tutorial                                               | Lighthouse mobile ≥ 95 perf/a11y                              |
+| 6   | Deploy web + server, attribution, error pages                                                                                | Public URL, $0/month                                          |
+
+## 7. Root scripts (milestone 0)
+
+`dev` (web + server in parallel), `check` (typecheck + lint + test across workspaces), `test` (`node --test` in core and server), `format` (prettier).

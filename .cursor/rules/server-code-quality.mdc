@@ -1,0 +1,46 @@
+---
+description: TypeScript, security and robustness for apps/server
+globs: apps/server/**/*.ts
+alwaysApply: false
+---
+
+# Server Code Quality
+
+## TypeScript
+
+- Strict. No `any`; use `unknown` and narrow (zod at boundaries).
+- Erasable syntax only (Node type stripping): no `enum`, `namespace`, or parameter properties. Relative imports end in `.ts`.
+- Shared shapes come from `@secret-hitler/core`. Never redefine a protocol type locally.
+
+## Runtime
+
+- Run TS directly: `node --env-file=.env --watch src/index.ts`. No `dotenv`, no build step.
+- `config/env.ts` is the only reader of `process.env`.
+- Graceful shutdown on `SIGTERM`: stop accepting, close io, exit.
+
+## Security
+
+- Validate every inbound payload with the protocol zod schema. Reject unknown events.
+- CORS: explicit origin allowlist from env (`WEB_ORIGIN`). Never `*`.
+- Per-socket rate limit (token bucket) on all events; stricter on `room:create`/`room:join`.
+- Names: trim, 1–16 chars, strip control chars. Rendered as text only on the client.
+- Randomness for shuffles, codes, tokens: `node:crypto` only.
+- Never log seat tokens, roles, or hand contents.
+
+## Robustness
+
+- No empty `catch {}`. Log with `logger` then ack an error code.
+- One ack per intent, always called.
+- Room limits: max 10 seats, expire 30 min after last activity, cap total rooms from env.
+
+## Tests
+
+Layout per `product-and-cost.mdc` § Test layout. `node:test` only.
+
+- `test/unit/services/`: authorization and lifecycle paths (non-host start, wrong seat, rejoin with bad token, room expiry, rate limit) with an in-memory store and fake timers (`node:test` `mock.timers`).
+- `test/integration/`: boot the server in-process on port 0 and drive it with real `socket.io-client` sockets. At minimum: a full 5-player game asserting no socket ever receives another player's role; reconnect mid-game with the seat token; invalid payloads get `invalidPayload` acks without crashing.
+- `test/helpers/`: `startServer()`, `connectPlayers(n)`, `emitAck()`.
+
+## Quality bar
+
+≤ 300 lines per file. No dead code, no commented-out code, no `console.*` (use `logger`). `npm run check` passes before done.

@@ -1,0 +1,58 @@
+import { z } from 'zod';
+import { HAND_SIZE } from '../engine/constants.ts';
+
+export const NAME_MAX = 16;
+export const AVATAR_COUNT = 16;
+export const ROOM_CODE_LENGTH = 4;
+
+// Control and format chars (zero-width, bidi overrides) are stripped before length checks.
+const INVISIBLE = /[\p{Cc}\p{Cf}]/gu;
+
+export const nameSchema = z
+  .string()
+  .transform((s) => s.replace(INVISIBLE, '').replace(/\s+/g, ' '))
+  .pipe(z.string().trim().min(1).max(NAME_MAX));
+
+export const avatarSchema = z
+  .int()
+  .min(0)
+  .max(AVATAR_COUNT - 1);
+export const roomCodeSchema = z
+  .string()
+  .trim()
+  .toUpperCase()
+  .regex(new RegExp(`^[A-Z]{${ROOM_CODE_LENGTH}}$`));
+export const seatTokenSchema = z.string().regex(/^[a-f0-9]{32}$/);
+export const playerIdSchema = z.string().min(1).max(64);
+
+export const roomCreateSchema = z.object({ name: nameSchema, avatar: avatarSchema });
+export const roomJoinSchema = z.object({
+  code: roomCodeSchema,
+  name: nameSchema,
+  avatar: avatarSchema,
+  seatToken: seatTokenSchema.optional(),
+});
+export const lobbyKickSchema = z.object({ playerId: playerIdSchema });
+export const emptySchema = z.object({});
+
+/** Engine actions minus `actorId`, which the server fills from the sender's seat. */
+export const gameActionSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('nominate'), chancellorId: playerIdSchema }),
+  z.object({ type: z.literal('vote'), vote: z.enum(['ja', 'nein']) }),
+  z.object({
+    type: z.literal('discard'),
+    index: z
+      .int()
+      .min(0)
+      .max(HAND_SIZE - 1),
+  }),
+  z.object({ type: z.literal('proposeVeto') }),
+  z.object({ type: z.literal('respondVeto'), accept: z.boolean() }),
+  z.object({ type: z.literal('usePower'), targetId: playerIdSchema.nullable() }),
+  z.object({ type: z.literal('claim'), liberals: z.int().min(0).max(HAND_SIZE) }),
+]);
+
+export type RoomCreatePayload = z.infer<typeof roomCreateSchema>;
+export type RoomJoinPayload = z.infer<typeof roomJoinSchema>;
+export type LobbyKickPayload = z.infer<typeof lobbyKickSchema>;
+export type GameActionPayload = z.infer<typeof gameActionSchema>;
