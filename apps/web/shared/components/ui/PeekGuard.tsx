@@ -36,7 +36,7 @@ export function PeekGuard({ subject, children, className }: Props) {
   const hide = () => setRevealed(false);
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn('@container relative', className)}>
       <div id={contentId} aria-live="polite" className="size-full">
         {revealed && children}
       </div>
@@ -69,8 +69,8 @@ export function PeekGuard({ subject, children, className }: Props) {
           <span className="sr-only">Release to hide {subject}</span>
         ) : (
           <>
-            <Eye aria-hidden className="size-8" />
-            <span className="font-display text-lg font-bold tracking-wide uppercase">
+            <Eye aria-hidden className="size-6 @[9rem]:size-8" />
+            <span className="px-1 text-center font-display text-sm leading-tight font-bold tracking-wide uppercase @[9rem]:text-lg">
               Hold to see {subject}
             </span>
           </>

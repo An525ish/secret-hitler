@@ -6,4 +6,5 @@ export { Dialog } from './Dialog';
 export { HoldButton } from './HoldButton';
 export { PeekGuard } from './PeekGuard';
 export { Sheet } from './Sheet';
+export { Toaster } from './Toaster';
 export { ElectionTracker, Track } from './Track';

@@ -18,13 +18,13 @@ Next 16 App Router · React 19 · TS strict · Tailwind 4 · Zustand 5 · socket
 
 ## Errors & feedback
 
-- Every intent returns an ack. Map `code` → copy in one place: `features/game/utils/errorMessages.ts`.
-- Show errors via the shared toast from the hook that sent the intent, not from leaf components.
+- Every intent returns an ack. Map `code` → copy in one place: `shared/utils/errorMessage.ts` (room and game errors share codes).
+- Show errors via the shared toast from the hook that sent the intent (`useIntent` does this), not from leaf components.
 - Connection state (connecting, reconnecting, offline) is one banner owned by `features/room`.
 
 ## Env
 
-Public only, prefixed `NEXT_PUBLIC_`: `NEXT_PUBLIC_SERVER_URL`. No secrets in the client, ever.
+Public only, prefixed `NEXT_PUBLIC_`: `NEXT_PUBLIC_SERVER_URL` (optional in dev: defaults to the page's host on port 4000, so phones on the LAN work). No secrets in the client, ever.
 Seat tokens in `localStorage` are acceptable (scoped capability, not an account).
 
 ## Accessibility
@@ -43,8 +43,8 @@ Search before you write. One home per concept; extract at the second usage, not 
 
 Layout per `product-and-cost.mdc` § Test layout, under `apps/web/test/`.
 
-- `unit/`: pure utils and selector hooks (`features/*/utils`, view → UI derivations, error-code → copy). No rendering library until a component has real logic worth testing.
-- `integration/`: added with milestone 4, driving the real UI against a real server (Playwright, decided then).
+- `unit/` (`node --test`, `*.test.ts`): pure utils (`features/*/utils`, view → UI derivations, error-code → copy). Build views with the real engine (`test/helpers/views.ts`), never hand-written fakes. No rendering library.
+- `integration/` (Playwright, `*.spec.ts`): real game server + production web build on ports 4100/3100, phones as separate browser contexts. Select by role and visible text, like a player would. `fullGame.spec.ts` plays 5 phones to a winner.
 - Game rules are never re-tested in the client; they're covered in core.
 
 ## Quality bar

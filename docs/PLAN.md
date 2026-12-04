@@ -142,11 +142,11 @@ Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason
 ### Key moments
 
 1. **Landing**: name + avatar, two buttons: Create room, Join with code.
-2. **Lobby**: huge room code, Share (Web Share API) and QR, live player list, host settings, Start when 5+.
+2. **Lobby**: huge room code, Share (Web Share API, clipboard fallback), live player list, kick, Start when 5+. QR code in milestone 5.
 3. **Role reveal**: sealed envelope. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
 4. **Nominate**: tap a player; ineligible players are dimmed with the reason on long-press.
 5. **Vote**: two big cards, Ja! and Nein. Swipe up to play one, or tap. When all are in, every card flips at once around the grid.
-6. **Legislative**: President gets 3 cards fanned in hand, swipe one down to discard. Chancellor gets 2. Veto button appears when unlocked.
+6. **Legislative**: cards stay face down; hold a card to look at it, tap the button under it to choose (President: discard, Chancellor: enact), then confirm. Veto button appears when unlocked. Swipe gestures in milestone 5.
 7. **Powers**: investigate shows a party card under the peek guard; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s).
 8. **Claims**: one-tap chips after each session, posted to the log.
 9. **Game over**: winner banner, all roles flip face up, scrollable replay timeline.

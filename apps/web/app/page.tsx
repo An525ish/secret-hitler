@@ -1,19 +1,35 @@
-import Link from 'next/link';
+import { HomeActions } from '@/features/room';
 
 export default function Home() {
   return (
-    <main id="main" className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-6 px-6">
-      <h1 className="font-display text-6xl leading-none font-black tracking-tight uppercase">
-        Secret
-        <br />
-        <span className="text-fascist">Hitler</span>
-      </h1>
-      <p className="text-paper-muted">The lobby and game screens land in the next milestone.</p>
-      {process.env.NODE_ENV !== 'production' && (
-        <Link href="/dev/ui" className="text-brass underline underline-offset-4">
-          Open the component gallery
-        </Link>
-      )}
-    </main>
+    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-safe pb-safe">
+      <main id="main" className="flex flex-1 flex-col justify-center gap-10 py-10">
+        <header className="flex flex-col gap-3">
+          <h1 className="font-display text-7xl leading-[0.85] font-black tracking-tight uppercase">
+            Secret
+            <br />
+            <span className="text-fascist">Hitler</span>
+          </h1>
+          <p className="text-lg text-paper-muted">
+            5 to 10 players. Liberals against Fascists. One of you is Hitler.
+          </p>
+        </header>
+        <HomeActions />
+      </main>
+      <footer className="py-4 text-center text-xs text-paper-muted">
+        Based on{' '}
+        <a href="https://www.secrethitler.com" className="underline underline-offset-2">
+          Secret Hitler
+        </a>{' '}
+        by Goat, Wolf &amp; Cabbage.{' '}
+        <a
+          href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+          className="underline underline-offset-2"
+        >
+          CC BY-NC-SA 4.0
+        </a>
+        . Free, no ads.
+      </footer>
+    </div>
   );
 }

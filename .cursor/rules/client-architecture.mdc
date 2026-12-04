@@ -35,9 +35,10 @@ apps/web/
         types.ts      client-only types (protocol types come from core)
         index.ts      PUBLIC API, the only import path for other slices
   shared/
-    components/ui/    Button, Card, Sheet, Dialog, PeekGuard, Avatar, Badge, Toast
-    hooks/            useLocalStorage (only when needed)
-    lib/socket.ts     the single socket.io client instance + typed emit-with-ack helper
+    components/ui/    Button, Card, Sheet, Dialog, PeekGuard, Avatar, Badge, Toaster
+    hooks/            useIntent
+    lib/socket.ts     the single socket.io client instance + typed `request()` (ack or `timeout`)
+    lib/toast.ts      `toast(message, tone)`: never pass secret info
     utils/  constants/
 ```
 
@@ -58,12 +59,14 @@ apps/web/
 |---|---|
 | Latest `PlayerView` from server | `features/room/stores/roomStore.ts` (Zustand), replaced whole on each `room:view` if `version` is newer |
 | Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts` (the only `useEffect` that touches the socket) |
-| Sending intents | `features/game/hooks/useGameActions.ts` → `shared/lib/socket.ts` emit-with-ack |
+| Sending intents | `shared/hooks/useIntent.ts` (pending state + error toast) → `shared/lib/socket.ts` `request()`. Game moves via `features/game/hooks/useGameActions.ts` |
 | Derived UI ("is it my turn", "what can I tap") | selector hooks in `features/game/hooks/` |
 | Ephemeral UI (sheet open, selected card) | local `useState` |
 | Identity | `features/identity/stores/` persisted to `localStorage` |
 
-- **The client never computes game rules.** It renders what the view says (`view.allowedActions`, `view.eligibleTargets`). If the UI needs a fact, add it to `project()` in core.
+- **The client never computes game rules.** It renders what the view says: `view.game.actions` is the full list of legal moves (targets included). If the UI needs a fact, add it to `project()` in core.
+- `room` owns the store and passes `view` down to `<Game room game>` as props, so `game` never imports `room` (no feature import cycle).
+- Persisted identity is read only after `useIdentityHydrated()` is true, or SSR and client HTML differ.
 - Never keep a second copy of server data in local state.
 - Subscribe to narrow Zustand selectors.
 

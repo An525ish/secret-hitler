@@ -10,10 +10,19 @@ type Props = {
   /** Fascist only: the power on each slot (index 0 = first policy). */
   powers?: readonly (Power | null)[];
   vetoUnlocked?: boolean;
+  /** Square slots for the in-game board, where vertical space is tight. */
+  compact?: boolean;
   className?: string;
 };
 
-export function Track({ party, enacted, powers = [], vetoUnlocked = false, className }: Props) {
+export function Track({
+  party,
+  enacted,
+  powers = [],
+  vetoUnlocked = false,
+  compact = false,
+  className,
+}: Props) {
   const total = party === 'liberal' ? LIBERAL_POLICIES_TO_WIN : FASCIST_POLICIES_TO_WIN;
   const { label, icon: Icon, surface } = ROLE_META[party];
 
@@ -37,14 +46,20 @@ export function Track({ party, enacted, powers = [], vetoUnlocked = false, class
               key={i}
               title={slotLabel ?? undefined}
               className={cn(
-                'flex aspect-5/7 items-center justify-center rounded-md border',
+                'flex items-center justify-center rounded-md border',
+                compact ? 'h-11' : 'aspect-5/7',
                 filled ? cn(surface, 'border-2 text-paper') : 'border-dashed border-ink-600',
               )}
             >
               {filled ? (
-                <Icon aria-hidden className="size-1/2" strokeWidth={1.75} />
+                <Icon aria-hidden className={compact ? 'size-6' : 'size-1/2'} strokeWidth={1.75} />
               ) : (
-                PowerIcon && <PowerIcon aria-hidden className="size-2/5 text-paper-muted" />
+                PowerIcon && (
+                  <PowerIcon
+                    aria-hidden
+                    className={cn(compact ? 'size-5' : 'size-2/5', 'text-paper-muted')}
+                  />
+                )
               )}
               {slotLabel && !filled && <span className="sr-only">{slotLabel}</span>}
             </li>

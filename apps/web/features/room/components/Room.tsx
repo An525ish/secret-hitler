@@ -1,0 +1,123 @@
+'use client';
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import type { RoomClosedReason } from '@secret-hitler/core';
+import { Button } from '@/shared/components/ui';
+import type { RequestErrorCode } from '@/shared/lib/socket';
+import { errorMessage } from '@/shared/utils/errorMessage';
+import { useIdentity, useIdentityHydrated } from '@/features/identity';
+import { Game } from '@/features/game';
+import { useRoomConnection } from '../hooks/useRoomConnection';
+import { useRoomStore } from '../stores/roomStore';
+import { JoinRoomForm } from './JoinRoomForm';
+import { Lobby } from './Lobby';
+import { RoomMessage } from './RoomMessage';
+
+export function Room({ code }: { code: string }) {
+  const hydrated = useIdentityHydrated();
+  const confirmed = useIdentity((s) => s.confirmedFor === code);
+  const [attempt, setAttempt] = useState(0);
+
+  if (!hydrated) return <RoomMessage title={`Room ${code}`} body="Connecting…" busy />;
+
+  // A returning player (seat token) or one who just typed their name goes straight in.
+  const ready = confirmed || code in useIdentity.getState().seats;
+  if (!ready) return <JoinRoomForm code={code} />;
+
+  return (
+    <ConnectedRoom
+      key={attempt}
+      code={code}
+      onRetry={() => setAttempt((n) => n + 1)}
+      onRename={() => useIdentity.getState().confirmFor(null)}
+    />
+  );
+}
+
+type ConnectedProps = { code: string; onRetry: () => void; onRename: () => void };
+
+function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
+  const { status, joinError } = useRoomConnection(code);
+  const view = useRoomStore((s) => s.view);
+  const closed = useRoomStore((s) => s.closed);
+
+  if (closed) return <Closed code={code} reason={closed} onRetry={onRetry} />;
+  if (joinError) return <JoinFailed code={code} error={joinError} {...{ onRetry, onRename }} />;
+  if (!view) return <RoomMessage title={`Room ${code}`} body="Connecting…" busy />;
+
+  return (
+    <>
+      {status !== 'connected' && (
+        <p
+          role="status"
+          className="fixed inset-x-0 top-0 z-40 bg-fascist-deep py-1 text-center text-sm font-medium text-paper"
+        >
+          Connection lost. Reconnecting…
+        </p>
+      )}
+      {view.game ? <Game room={view} game={view.game} /> : <Lobby room={view} />}
+    </>
+  );
+}
+
+function useGoHome(code: string) {
+  const router = useRouter();
+  return () => {
+    useIdentity.getState().forgetSeat(code);
+    router.push('/');
+  };
+}
+
+const CLOSED_COPY: Record<RoomClosedReason, { title: string; body: string; retry?: string }> = {
+  kicked: { title: 'Removed', body: 'The host removed you from the room.' },
+  openedElsewhere: {
+    title: 'Open in another tab',
+    body: 'You opened this room somewhere else. Only one tab can hold your seat.',
+    retry: 'Play in this tab',
+  },
+  removed: {
+    title: 'Seat lost',
+    body: 'You were away too long and your seat was freed.',
+    retry: 'Join again',
+  },
+  expired: { title: 'Room closed', body: 'Everyone left, so the room shut down.' },
+};
+
+function Closed({
+  code,
+  reason,
+  onRetry,
+}: { code: string; reason: RoomClosedReason } & {
+  onRetry: () => void;
+}) {
+  const goHome = useGoHome(code);
+  const copy = CLOSED_COPY[reason];
+  return (
+    <RoomMessage title={copy.title} body={copy.body}>
+      {copy.retry && <Button onClick={onRetry}>{copy.retry}</Button>}
+      <Button variant={copy.retry ? 'ghost' : 'primary'} onClick={goHome}>
+        Back home
+      </Button>
+    </RoomMessage>
+  );
+}
+
+function JoinFailed({
+  code,
+  error,
+  onRetry,
+  onRename,
+}: { code: string; error: RequestErrorCode } & Omit<ConnectedProps, 'code'>) {
+  const goHome = useGoHome(code);
+  const retryable = error === 'timeout' || error === 'serverBusy' || error === 'rateLimited';
+  return (
+    <RoomMessage title={`Can't join ${code}`} body={errorMessage(error)}>
+      {error === 'nameTaken' && <Button onClick={onRename}>Change name</Button>}
+      {retryable && <Button onClick={onRetry}>Try again</Button>}
+      <Button variant={error === 'nameTaken' || retryable ? 'ghost' : 'primary'} onClick={goHome}>
+        Back home
+      </Button>
+    </RoomMessage>
+  );
+}
