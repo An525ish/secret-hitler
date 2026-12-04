@@ -15,6 +15,8 @@ type Props = {
   className?: string;
 };
 
+const BOARD: Record<Party, string> = { liberal: 'board-liberal', fascist: 'board-fascist' };
+
 export function Track({
   party,
   enacted,
@@ -29,8 +31,20 @@ export function Track({
   return (
     <section
       aria-label={`${label} track: ${enacted} of ${total} policies`}
-      className={cn('rounded-card border border-ink-700 bg-ink-900 p-2', className)}
+      className={cn('rounded-card border p-2', BOARD[party], className)}
     >
+      <p className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
+        <span className="flex items-center gap-1.5 font-display text-sm font-black tracking-[0.18em] text-paper uppercase">
+          <Icon aria-hidden className="size-4" strokeWidth={2} />
+          {label}
+        </span>
+        <span className="text-badge text-paper-muted">
+          {party === 'fascist' && vetoUnlocked && <span className="mr-2 text-brass">Veto</span>}
+          <span className="font-display font-bold tracking-wider">
+            {enacted}/{total}
+          </span>
+        </span>
+      </p>
       <ol
         className="grid gap-1.5"
         style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}
@@ -46,30 +60,39 @@ export function Track({
               key={i}
               title={slotLabel ?? undefined}
               className={cn(
-                'flex items-center justify-center rounded-md border',
-                compact ? 'h-11' : 'aspect-5/7',
-                filled ? cn(surface, 'border-2 text-paper') : 'border-dashed border-ink-600',
+                'slot-recess relative flex items-center justify-center rounded-md',
+                isWin && 'ring-1 ring-brass/60',
+                compact ? 'h-9 @5xl:aspect-5/7 @5xl:h-auto' : 'aspect-5/7',
               )}
             >
               {filled ? (
-                <Icon aria-hidden className={compact ? 'size-6' : 'size-1/2'} strokeWidth={1.75} />
+                <span
+                  className={cn(
+                    surface,
+                    'absolute -inset-px grid place-items-center rounded-md border-2 text-paper shadow-card',
+                    'transition-[scale,rotate,opacity] duration-500 ease-spring starting:scale-175 starting:-rotate-12 starting:opacity-0',
+                  )}
+                >
+                  <Icon aria-hidden className="size-1/2 max-h-6 @5xl:max-h-none" strokeWidth={1.75} />
+                </span>
               ) : (
                 PowerIcon && (
                   <PowerIcon
                     aria-hidden
-                    className={cn(compact ? 'size-5' : 'size-2/5', 'text-paper-muted')}
+                    className={cn(compact ? 'size-5' : 'size-2/5', isWin ? 'text-brass' : 'text-paper/55')}
                   />
                 )
               )}
               {slotLabel && !filled && <span className="sr-only">{slotLabel}</span>}
+              {!filled && !PowerIcon && (
+                <span aria-hidden className="font-display text-lg font-black text-paper/20">
+                  {i + 1}
+                </span>
+              )}
             </li>
           );
         })}
       </ol>
-      <p className="mt-1.5 flex justify-between px-0.5 text-badge text-paper-muted">
-        <span className="font-display font-bold tracking-wider uppercase">{label}</span>
-        {party === 'fascist' && vetoUnlocked && <span>Veto unlocked</span>}
-      </p>
     </section>
   );
 }

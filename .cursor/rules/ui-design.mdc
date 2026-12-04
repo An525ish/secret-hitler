@@ -11,9 +11,10 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part.
 ## Tokens (single source: `app/globals.css` `@theme`)
 
 - Colors in OKLCH: `ink-950/900/800/700/600` (background to strokes), `paper`, `paper-muted`, `brass` / `brass-strong` (the one interactive accent: primary buttons, focus ring), `liberal` / `liberal-deep`, `fascist` / `fascist-deep`, `hitler`, `success`. Tailwind's default palette is removed (`--color-*: initial`), so `bg-red-500` doesn't exist.
+- Table: `felt` / `felt-deep` tokens, `table-felt`, `lamp`, `surface-paper` (paper objects on the dark table). Seats use `seat-at`, travelling objects (placards, lamp) use `on-table`; both read the angle from `--a` inside a size container.
 - Faction fills are `@utility` classes that pair color with a pattern: `surface-liberal` (stripes), `surface-fascist` (dots), `surface-hitler`, `surface-back` (card back). Per-player color: `avatar-fill` + `--avatar-hue`.
 - Spacing on a 4 px grid via Tailwind scale. Radii: `card`, `sheet`, `pill`. Small text: `text-badge` (13 px, badges only).
-- Type: `font-display` (Big Shoulders, `next/font` `Big_Shoulders`) for headlines, cards, room code; `font-sans` (Geist) for UI.
+- Type: `font-display` (Big Shoulders, `next/font` `Big_Shoulders`) for headlines, cards, room code; `font-sans` (Geist) for UI; `font-typewriter` (Special Elite) only for the telegram log and the game-over front page.
 - Icons: `lucide-react` only. Faction and power icons come from `shared/constants/game.ts` (`ROLE_META`, `POWER_META`): Liberal Bird, Fascist Skull, Hitler Crown.
 - **No raw hex/rgb or arbitrary color values in components.** Add a token instead.
 - Grids of equal columns use `minmax(0, 1fr)` so content can't force overflow at 320 px. Long labels truncate (`min-w-0` + `truncate`), never overflow.
@@ -34,7 +35,7 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part.
 ## Motion
 
 - CSS first: transitions, 3D flips (`transform-3d`, `backface-hidden`), `@starting-style` entrances, and `ease-spring` (a CSS `linear()` spring). Add `motion/react` only when gestures, drag or shared-element transitions need it.
-- Durations: micro ≤ 150 ms, UI ≤ 250 ms, big moments (vote reveal, enactment, execution, win) 800–1500 ms, skippable by tap.
+- Durations: micro ≤ 150 ms, UI ≤ 250 ms, big moments (vote reveal, enactment, execution, win) 4–5 s so the table can read them, skippable by tap.
 - Springs over easing curves for physical objects (cards, sheets).
 - Animate `transform` and `opacity` only.
 - `prefers-reduced-motion: reduce` is handled globally in `globals.css` (transitions become instant). Opt out only for transitions that carry meaning, like hold progress, with the `motion-essential` class.

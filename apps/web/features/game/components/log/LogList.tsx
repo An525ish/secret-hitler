@@ -11,10 +11,12 @@ type Props = {
   className?: string;
   /** Stick to the newest entry as the game moves. Off for end-of-game replay. */
   follow?: boolean;
+  /** No paper of its own: for use on a page that is already paper (the front page). */
+  bare?: boolean;
 };
 
 /** Scrollable public history. Same lines during the game and on the replay screen. */
-export function LogList({ game, label, className, follow = false }: Props) {
+export function LogList({ game, label, className, follow = false, bare = false }: Props) {
   const lines = logLines(game);
   const endRef = useRef<HTMLLIElement>(null);
 
@@ -27,18 +29,24 @@ export function LogList({ game, label, className, follow = false }: Props) {
     <section
       aria-label={label}
       className={cn(
-        'min-h-0 overflow-y-auto rounded-card border border-ink-700 bg-ink-950/60',
+        'min-h-0 overflow-y-auto font-typewriter',
+        !bare && 'surface-paper rounded-sm',
         className,
       )}
     >
-      <ol className="flex flex-col gap-2 p-3 text-sm leading-snug text-paper-muted">
+      <ol className="flex flex-col gap-1.5 p-3 text-sm leading-snug">
         {lines.map((line, i) => (
           <li
             key={line.key}
             ref={i === lines.length - 1 ? endRef : undefined}
-            className="border-b border-ink-800 pb-2 last:border-0 last:pb-0"
+            className={cn(
+              'border-l-4 py-0.5 pl-2',
+              line.tone === 'liberal' && 'border-liberal-deep bg-liberal/15',
+              line.tone === 'fascist' && 'border-fascist bg-fascist/15',
+              !line.tone && 'border-ink-950/15',
+            )}
           >
-            <span className="text-paper">{line.text}</span>
+            {line.text}
           </li>
         ))}
       </ol>

@@ -21,6 +21,8 @@
   --color-fascist-deep: oklch(0.36 0.12 28);
   --color-hitler: oklch(0.52 0.2 25);
   --color-success: oklch(0.76 0.14 155);
+  --color-felt: oklch(0.36 0.07 165);
+  --color-felt-deep: oklch(0.2 0.04 170);
 
   --radius-card: 0.75rem;
   --radius-sheet: 1.75rem;
@@ -64,11 +66,13 @@
 
 @theme inline {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-typewriter: var(--font-special-elite), ui-monospace, monospace;
   --font-display: var(--font-big-shoulders), var(--font-geist), ui-sans-serif, sans-serif;
 }
 
 @layer base {
   html {
+    --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
@@ -90,7 +94,7 @@
     pointer-events: none;
     opacity: 0.07;
     mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-image: var(--noise);
   }
 
   :focus-visible {
@@ -197,6 +201,108 @@
     repeating-linear-gradient(45deg, oklch(0.82 0.13 85 / 0.12) 0 1px, transparent 1px 12px),
     repeating-linear-gradient(-45deg, oklch(0.82 0.13 85 / 0.12) 0 1px, transparent 1px 12px);
   border-color: var(--color-ink-600);
+}
+
+/* Oval table. The parent is a size container; `--a` is the seat angle (90deg = bottom). */
+@utility seat-at {
+  position: absolute;
+  left: calc(50% + cos(var(--a)) * 40%);
+  top: calc(50% + sin(var(--a)) * 37%);
+  translate: -50% -50%;
+}
+
+/* Objects that travel across the table (placards, the lamp): moved with `translate` only. */
+@utility on-table {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: calc(cos(var(--a)) * var(--rx) * 1cqw - 50%) calc(sin(var(--a)) * var(--ry) * 1cqh - 50%);
+  transition:
+    translate 900ms var(--ease-spring),
+    scale 300ms var(--ease-spring),
+    opacity 200ms ease-out;
+}
+
+@utility table-wood {
+  background:
+    var(--noise),
+    linear-gradient(150deg, oklch(0.46 0.07 55), oklch(0.26 0.05 45) 50%, oklch(0.36 0.06 50));
+  background-blend-mode: soft-light, normal;
+  box-shadow:
+    inset 0 2px 0 oklch(1 0 0 / 0.2),
+    inset 0 -4px 8px oklch(0 0 0 / 0.55),
+    0 0 0 1px oklch(0 0 0 / 0.7),
+    0 36px 50px -18px oklch(0 0 0 / 0.9);
+}
+
+@utility table-felt {
+  background:
+    var(--noise),
+    radial-gradient(ellipse at 50% 30%, oklch(1 0 0 / 0.1), transparent 65%),
+    radial-gradient(ellipse at 50% 50%, var(--color-felt), var(--color-felt-deep) 95%);
+  background-blend-mode: soft-light, normal, normal;
+  box-shadow:
+    inset 0 0 0 1px oklch(0 0 0 / 0.5),
+    inset 0 6px 18px oklch(0 0 0 / 0.55),
+    inset 0 -2px 0 oklch(1 0 0 / 0.06);
+}
+
+/* The pool of light the table sits in, and the warm spot on whoever must act. */
+@utility floor-pool {
+  background: radial-gradient(closest-side, oklch(0.82 0.13 85 / 0.09), transparent);
+}
+
+@utility lamp {
+  background: radial-gradient(
+    closest-side,
+    oklch(0.9 0.12 85 / 0.38),
+    oklch(0.82 0.13 85 / 0.1) 55%,
+    transparent
+  );
+  mix-blend-mode: screen;
+}
+
+@utility glow-brass {
+  box-shadow:
+    0 0 0 2px var(--color-brass),
+    0 0 22px 2px oklch(0.82 0.13 85 / 0.55);
+}
+
+/* Printed policy boards: a gradient card with a pattern, an inner bevel and a drop shadow. */
+@utility board-liberal {
+  background:
+    repeating-linear-gradient(135deg, oklch(1 0 0 / 0.035) 0 6px, transparent 6px 14px),
+    linear-gradient(180deg, oklch(0.34 0.08 240), oklch(0.2 0.05 248));
+  border-color: oklch(0.7 0.12 235 / 0.55);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.16),
+    inset 0 0 0 3px oklch(0 0 0 / 0.2),
+    0 14px 22px -12px oklch(0 0 0 / 0.8);
+}
+
+@utility board-fascist {
+  background:
+    radial-gradient(oklch(0 0 0 / 0.22) 1.2px, transparent 1.3px) 0 0 / 9px 9px,
+    linear-gradient(180deg, oklch(0.36 0.13 28), oklch(0.2 0.07 25));
+  border-color: oklch(0.66 0.19 32 / 0.55);
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.16),
+    inset 0 0 0 3px oklch(0 0 0 / 0.2),
+    0 14px 22px -12px oklch(0 0 0 / 0.8);
+}
+
+/* An empty, pressed-in slot waiting for a card. */
+@utility slot-recess {
+  background: oklch(0 0 0 / 0.32);
+  box-shadow:
+    inset 0 2px 5px oklch(0 0 0 / 0.65),
+    0 1px 0 oklch(1 0 0 / 0.08);
+}
+
+@utility surface-paper {
+  background-color: var(--color-paper);
+  color: var(--color-ink-950);
+  box-shadow: var(--shadow-card);
 }
 
 /* Avatar fill from a per-player hue (--avatar-hue), same lightness for all so text contrast holds. */

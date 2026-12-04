@@ -132,14 +132,16 @@ Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason
 │ Fascist track  ●●●○○○  ⚡     │  power icons on slots
 │ Election tracker ○○○  Deck 9 │
 ├──────────────────────────────┤
-│   player grid (2 x 5 max)    │  avatar, name, badges:
-│   P  C  ⏳  ✓  ✝             │  President, Chancellor, term-limited,
-│                              │  voted, dead
+│   oval table, you at bottom  │  seats: avatar, paper name tag, status
+│   placards slide seat to seat│  badges; lamp on whoever must act;
+│   deck + discard piles inside│  log below as a paper strip
 ├──────────────────────────────┤
 │  ACTION SHEET (thumb zone)   │  one clear job per phase:
 │  "Pick your Chancellor"      │  "Vote", "Discard one", "Waiting on Sam"
 └──────────────────────────────┘
 ```
+
+Wide screens (container ≥ 64rem) don't stretch the phone column: board on the left, table in the middle with the action sheet docked under it, log on the right. Concept for the game screen: **the Dossier Table**. Dark ink is the room; anything that matters (cards, placards, name tags, the log) is a paper or brass object on it.
 
 ### Key moments
 

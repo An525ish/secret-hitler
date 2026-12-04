@@ -32,18 +32,27 @@ const BADGES = {
 
 export type BadgeKind = keyof typeof BADGES;
 
-export function Badge({ kind, className }: { kind: BadgeKind; className?: string }) {
+type Props = {
+  kind: BadgeKind;
+  /** Icon only; the label stays for screen readers and as a tooltip. */
+  iconOnly?: boolean;
+  className?: string;
+};
+
+export function Badge({ kind, iconOnly = false, className }: Props) {
   const { label, icon: Icon, tone } = BADGES[kind];
   return (
     <span
+      title={iconOnly ? label : undefined}
       className={cn(
-        'inline-flex max-w-full min-w-0 items-center gap-1 rounded-pill px-2 py-0.5 text-badge font-semibold whitespace-nowrap',
+        'inline-flex max-w-full min-w-0 items-center gap-1 rounded-pill py-0.5 text-badge font-semibold whitespace-nowrap',
+        iconOnly ? 'px-1' : 'px-2',
         tone,
         className,
       )}
     >
       <Icon aria-hidden className="size-3.5 shrink-0" strokeWidth={2.5} />
-      <span className="truncate">{label}</span>
+      <span className={iconOnly ? 'sr-only' : 'truncate'}>{label}</span>
     </span>
   );
 }

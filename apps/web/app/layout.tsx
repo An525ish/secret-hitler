@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Big_Shoulders, Geist } from 'next/font/google';
+import { Big_Shoulders, Geist, Special_Elite } from 'next/font/google';
 import { Toaster } from '@/shared/components/ui';
 import './globals.css';
 
@@ -9,6 +9,13 @@ const bigShoulders = Big_Shoulders({
   variable: '--font-big-shoulders',
   subsets: ['latin'],
   adjustFontFallback: false,
+});
+
+// Typewriter face for the telegram log and the game-over front page only.
+const typewriter = Special_Elite({
+  variable: '--font-special-elite',
+  weight: '400',
+  subsets: ['latin'],
 });
 
 export const metadata: Metadata = {
@@ -25,7 +32,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
-    <html lang="en" className={`${geist.variable} ${bigShoulders.variable} antialiased`}>
+    <html lang="en" className={`${geist.variable} ${bigShoulders.variable} ${typewriter.variable} antialiased`}>
       <body>
         <a
           href="#main"

@@ -66,9 +66,19 @@ export function formatLogEntry(entry: LogEntry, game: PlayerView): string {
   }
 }
 
-export function logLines(game: PlayerView): { key: string; text: string }[] {
+export type LogTone = 'liberal' | 'fascist' | null;
+
+/** Which side of the board an entry moved, for the stripe beside it. Public info only. */
+function toneOf(entry: LogEntry): LogTone {
+  if (entry.type === 'policyEnacted') return entry.policy;
+  if (entry.type === 'executed') return 'fascist';
+  return null;
+}
+
+export function logLines(game: PlayerView): { key: string; text: string; tone: LogTone }[] {
   return game.log.map((entry, i) => ({
     key: `${i}-${entry.type}`,
     text: formatLogEntry(entry, game),
+    tone: toneOf(entry),
   }));
 }

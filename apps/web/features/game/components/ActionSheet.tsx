@@ -84,7 +84,7 @@ export function ActionSheet({ title, ...props }: Props) {
   }, [yourTurn]);
 
   return (
-    <Sheet title={title} className={cn('transition-colors', yourMove && 'border-t-2 border-brass')}>
+    <Sheet title={title} className={cn('min-h-44 transition-colors', yourMove && 'border-t-2 border-brass')}>
       <PhasePanel {...props} />
     </Sheet>
   );

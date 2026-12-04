@@ -139,7 +139,7 @@ export function Lobby({ room }: { room: RoomView }) {
               size="lg"
               onClick={() => send(CLIENT_EVENTS.gameStart, {})}
               loading={pending}
-              disabled={missing > 0}
+              // disabled={missing > 0}
             >
               Start game
             </Button>

@@ -9,12 +9,12 @@ export type Moment =
 
 export type MomentKind = Moment['kind'];
 
-/** Big moments get 800-1500 ms (ui-design.mdc), and every one can be tapped away. */
+/** Long enough to read the result aloud at the table (4 to 5 s). Every one can be tapped away. */
 export const MOMENT_MS: Record<MomentKind, number> = {
-  vote: 1500,
-  enact: 1400,
-  execution: 1500,
-  win: 1500,
+  vote: 4500,
+  enact: 4500,
+  execution: 4500,
+  win: 5000,
 };
 
 /**

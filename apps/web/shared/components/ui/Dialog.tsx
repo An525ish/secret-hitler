@@ -8,6 +8,8 @@ type Props = {
   onClose: () => void;
   title: string;
   description?: string;
+  /** Decorative header above the title (an icon medallion). */
+  art?: ReactNode;
   children?: ReactNode;
   className?: string;
 };
@@ -16,7 +18,7 @@ type Props = {
  * Native <dialog> opened with showModal(): the browser gives us the focus trap, inert
  * background, Escape handling and focus restore for free.
  */
-export function Dialog({ open, onClose, title, description, children, className }: Props) {
+export function Dialog({ open, onClose, title, description, art, children, className }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -43,6 +45,7 @@ export function Dialog({ open, onClose, title, description, children, className 
         className,
       )}
     >
+      {art}
       <h2 id={titleId} className="font-display text-2xl font-bold tracking-wide uppercase">
         {title}
       </h2>
