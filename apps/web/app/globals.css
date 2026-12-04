@@ -1,0 +1,195 @@
+@import 'tailwindcss';
+
+/*
+ * Paper Noir tokens. The default Tailwind palette is removed so only these colors exist.
+ * Contrast (vs ink-950): paper 17:1, paper-muted 10:1, liberal 7:1, fascist 6:1, ink-600 3.3:1 (strokes).
+ */
+@theme {
+  --color-*: initial;
+  --color-ink-950: oklch(0.15 0.012 265);
+  --color-ink-900: oklch(0.19 0.014 265);
+  --color-ink-800: oklch(0.24 0.016 265);
+  --color-ink-700: oklch(0.33 0.018 265);
+  --color-ink-600: oklch(0.52 0.018 265);
+  --color-paper: oklch(0.95 0.018 85);
+  --color-paper-muted: oklch(0.78 0.02 85);
+  --color-brass: oklch(0.82 0.13 85);
+  --color-brass-strong: oklch(0.74 0.14 80);
+  --color-liberal: oklch(0.7 0.12 235);
+  --color-liberal-deep: oklch(0.38 0.09 240);
+  --color-fascist: oklch(0.66 0.19 32);
+  --color-fascist-deep: oklch(0.36 0.12 28);
+  --color-hitler: oklch(0.52 0.2 25);
+  --color-success: oklch(0.76 0.14 155);
+
+  --radius-card: 0.75rem;
+  --radius-sheet: 1.75rem;
+  --radius-pill: 9999px;
+
+  --text-badge: 0.8125rem;
+  --text-badge--line-height: 1.25rem;
+
+  --shadow-card: inset 0 1px 0 oklch(1 0 0 / 0.08), 0 12px 24px -10px oklch(0 0 0 / 0.7);
+  --shadow-sheet: 0 -16px 40px -12px oklch(0 0 0 / 0.6);
+
+  /* Spring overshoot as a CSS easing curve: physical feel without a JS animation library. */
+  --ease-spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141,
+    0.281 6.7%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017,
+    1.077,
+    1.121,
+    1.149 24.3%,
+    1.159,
+    1.163,
+    1.161,
+    1.154 29.9%,
+    1.129 32.8%,
+    1.051 39.6%,
+    1.017 43.1%,
+    0.991,
+    0.977 51%,
+    0.974 53.8%,
+    0.975 57.1%,
+    0.997 69.8%,
+    1.003 76.9%,
+    1
+  );
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-big-shoulders), var(--font-geist), ui-sans-serif, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: radial-gradient(120% 80% at 50% 0%, var(--color-ink-900), var(--color-ink-950) 70%)
+      fixed;
+    color: var(--color-paper);
+    font-family: var(--font-sans);
+  }
+
+  /* Paper grain: a tiny inline SVG noise, blended over everything, never interactive. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    pointer-events: none;
+    opacity: 0.07;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-brass);
+    outline-offset: 3px;
+  }
+
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  dialog {
+    opacity: 0;
+    translate: 0 1.5rem;
+    transition:
+      opacity 200ms ease-out,
+      translate 300ms var(--ease-spring),
+      overlay 200ms allow-discrete,
+      display 200ms allow-discrete;
+  }
+  dialog[open] {
+    opacity: 1;
+    translate: 0 0;
+  }
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      translate: 0 1.5rem;
+    }
+  }
+  dialog::backdrop {
+    background: oklch(0 0 0 / 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  /* `motion-essential` keeps transitions that carry meaning (e.g. hold-to-confirm progress). */
+  @media (prefers-reduced-motion: reduce) {
+    *:not(.motion-essential),
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility pb-safe {
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+@utility pt-safe {
+  padding-top: max(1rem, env(safe-area-inset-top));
+}
+
+@utility no-callout {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+/* Faction surfaces: color + a distinct pattern, so factions never rely on color alone. */
+@utility surface-liberal {
+  background-color: var(--color-liberal-deep);
+  background-image: repeating-linear-gradient(
+    135deg,
+    oklch(1 0 0 / 0.07) 0 6px,
+    transparent 6px 14px
+  );
+  border-color: var(--color-liberal);
+}
+
+@utility surface-fascist {
+  background-color: var(--color-fascist-deep);
+  background-image: radial-gradient(oklch(0 0 0 / 0.25) 1.5px, transparent 1.6px);
+  background-size: 10px 10px;
+  border-color: var(--color-fascist);
+}
+
+@utility surface-hitler {
+  background-color: var(--color-hitler);
+  background-image:
+    radial-gradient(oklch(0 0 0 / 0.3) 1.5px, transparent 1.6px),
+    linear-gradient(180deg, oklch(0 0 0 / 0.1), oklch(0 0 0 / 0.35));
+  background-size:
+    10px 10px,
+    100% 100%;
+  border-color: var(--color-fascist);
+}
+
+@utility surface-back {
+  background-color: var(--color-ink-800);
+  background-image:
+    repeating-linear-gradient(45deg, oklch(0.82 0.13 85 / 0.12) 0 1px, transparent 1px 12px),
+    repeating-linear-gradient(-45deg, oklch(0.82 0.13 85 / 0.12) 0 1px, transparent 1px 12px);
+  border-color: var(--color-ink-600);
+}
+
+/* Avatar fill from a per-player hue (--avatar-hue), same lightness for all so text contrast holds. */
+@utility avatar-fill {
+  background-color: oklch(0.5 0.11 var(--avatar-hue, 85));
+}
