@@ -7,6 +7,7 @@ import type {
   IntentResult,
   ServerToClientEvents,
 } from '@secret-hitler/core';
+import { serverUrl } from '../utils/urls';
 
 export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 export type RequestErrorCode = ErrorCode | 'timeout';
@@ -16,14 +17,9 @@ const ACK_TIMEOUT_MS = 8000;
 
 let socket: GameSocket | undefined;
 
-/** Same host as the page on port 4000 by default, so phones on the LAN reach a dev server. */
-function serverUrl(): string {
-  return process.env.NEXT_PUBLIC_SERVER_URL ?? `${location.protocol}//${location.hostname}:4000`;
-}
-
 /** One socket per tab, created on first use so static pages never open a connection. */
 export function getSocket(): GameSocket {
-  socket ??= io(serverUrl(), { autoConnect: false });
+  socket ??= io(serverUrl(process.env.NEXT_PUBLIC_SERVER_URL, location), { autoConnect: false });
   return socket;
 }
 

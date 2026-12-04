@@ -43,6 +43,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     const skip = host.getByRole('button', { name: 'Skip', exact: true });
     await expect(skip, 'the win plays as a big moment').toBeVisible();
+    await expect(skip, 'keyboard players land on Skip').toBeFocused();
     await skip.click();
     await expect(skip, 'tap to skip').toBeHidden();
 

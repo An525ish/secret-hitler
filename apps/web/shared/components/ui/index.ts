@@ -3,6 +3,7 @@ export { Badge, type BadgeKind } from './Badge';
 export { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, type ButtonVariant } from './Button';
 export { FlipIn, PartyCard, PolicyCard, RoleCard, VoteCard, type CardSize } from './Card';
 export { Dialog } from './Dialog';
+export { ErrorScreen, HOME_LINK } from './ErrorScreen';
 export { HoldButton } from './HoldButton';
 export { PeekGuard } from './PeekGuard';
 export { QrCode } from './QrCode';

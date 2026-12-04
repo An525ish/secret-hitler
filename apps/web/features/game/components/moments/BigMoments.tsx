@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PlayerView } from '@secret-hitler/core';
 import { cn } from '@/shared/utils/cn';
 import { cue } from '../../utils/cue';
@@ -14,6 +14,7 @@ import { MomentBody } from './MomentBody';
  */
 export function BigMoments({ game }: { game: PlayerView }) {
   const [seen, setSeen] = useState(game.log.length);
+  const skipRef = useRef<HTMLButtonElement>(null);
   const current = momentsSince(game.log, seen)[0] ?? null;
   const at = current?.at;
   const kind = current?.kind;
@@ -21,6 +22,9 @@ export function BigMoments({ game }: { game: PlayerView }) {
   useEffect(() => {
     if (at === undefined || kind === undefined) return;
     cue(kind);
+    // Hand focus back afterwards, so a keyboard player lands where they were.
+    const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    skipRef.current?.focus({ preventScroll: true });
     const done = () => setSeen(at + 1);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && done();
     const timer = setTimeout(done, MOMENT_MS[kind]);
@@ -28,6 +32,7 @@ export function BigMoments({ game }: { game: PlayerView }) {
     return () => {
       clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
+      back?.focus({ preventScroll: true });
     };
   }, [at, kind]);
 
@@ -50,6 +55,7 @@ export function BigMoments({ game }: { game: PlayerView }) {
       </div>
       <button
         type="button"
+        ref={skipRef}
         onClick={skip}
         className="min-h-11 rounded-pill px-5 text-sm text-paper-muted hover:text-paper"
       >

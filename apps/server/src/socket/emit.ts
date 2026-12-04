@@ -7,7 +7,7 @@ const tableChannel = (code: string) => `table:${code}`;
 /** Seat tokens and connection ids never leave the server. Game state only via `project`. */
 export function buildRoomView(room: Room, seat: Seat): RoomView {
   return {
-    ...buildTableView(room),
+    ...publicRoom(room),
     youId: seat.id,
     game: room.game && project(room.game, seat.id),
   };
@@ -15,6 +15,11 @@ export function buildRoomView(room: Room, seat: Seat): RoomView {
 
 /** What a big screen may see: public seats and the `'table'` projection. */
 export function buildTableView(room: Room): TableView {
+  return { ...publicRoom(room), game: room.game && project(room.game, 'table') };
+}
+
+/** Everything both views share. No game: each caller projects it once, for its own viewer. */
+function publicRoom(room: Room): Omit<TableView, 'game'> {
   return {
     code: room.code,
     version: room.version,
@@ -25,7 +30,6 @@ export function buildTableView(room: Room): TableView {
       avatar: s.avatar,
       connected: s.connectionId !== null,
     })),
-    game: room.game && project(room.game, 'table'),
   };
 }
 

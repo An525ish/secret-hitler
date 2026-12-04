@@ -7,11 +7,18 @@ const server = createServer(env);
 const port = await server.listen();
 logger.info('server listening', { port, origins: env.WEB_ORIGIN.join(',') });
 
+/** Render waits 30 s after SIGTERM before killing us; finish well inside that. */
+const SHUTDOWN_DEADLINE_MS = 10_000;
+
 let shuttingDown = false;
 async function shutdown(signal: string): Promise<void> {
   if (shuttingDown) return;
   shuttingDown = true;
-  logger.info('shutting down', { signal });
+  logger.info('shutting down', { signal, rooms: server.ctx.store.size });
+  setTimeout(() => {
+    logger.warn('shutdown timed out, exiting');
+    process.exit(1);
+  }, SHUTDOWN_DEADLINE_MS).unref();
   await server.close();
   process.exit(0);
 }
