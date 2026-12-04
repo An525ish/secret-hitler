@@ -1,0 +1,22 @@
+{
+  "name": "@secret-hitler/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env --watch src/index.ts",
+    "start": "node --env-file-if-exists=.env src/index.ts",
+    "typecheck": "tsc -p .",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "test:unit": "node --test \"test/unit/**/*.test.ts\"",
+    "test:integration": "node --test \"test/integration/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@secret-hitler/core": "*",
+    "socket.io": "^4.8.4",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  }
+}
