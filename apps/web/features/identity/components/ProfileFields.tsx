@@ -2,7 +2,7 @@
 
 import { useId } from 'react';
 import { AVATAR_COUNT, NAME_MAX } from '@secret-hitler/core';
-import { Avatar } from '@/shared/components/ui';
+import { Avatar, Input } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 
 type Props = {
@@ -23,7 +23,7 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
         <label htmlFor={nameId} className="text-sm font-medium text-paper-muted">
           Your name
         </label>
-        <input
+        <Input
           id={nameId}
           value={name}
           maxLength={NAME_MAX}
@@ -33,7 +33,6 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
           onChange={(e) => onChange(e.target.value, avatar)}
           aria-invalid={nameError ? true : undefined}
           aria-describedby={nameError ? errorId : undefined}
-          className="min-h-12 rounded-card border-2 border-ink-600 bg-ink-900 px-4 text-lg text-paper placeholder:text-ink-600 focus:border-brass aria-invalid:border-fascist"
         />
         {nameError && (
           <p id={errorId} className="text-sm text-fascist">

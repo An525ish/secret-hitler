@@ -5,6 +5,7 @@ export { FlipIn, PartyCard, PolicyCard, RoleCard, VoteCard, type CardSize } from
 export { Dialog } from './Dialog';
 export { ErrorScreen, HOME_LINK } from './ErrorScreen';
 export { HoldButton } from './HoldButton';
+export { Input, INPUT_BASE } from './Input';
 export { PeekGuard } from './PeekGuard';
 export { QrCode } from './QrCode';
 export { Sheet } from './Sheet';

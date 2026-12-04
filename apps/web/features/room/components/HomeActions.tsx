@@ -3,7 +3,7 @@
 import { useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CLIENT_EVENTS, ROOM_CODE_LENGTH, roomCodeSchema } from '@secret-hitler/core';
-import { Button } from '@/shared/components/ui';
+import { Button, Input } from '@/shared/components/ui';
 import { request } from '@/shared/lib/socket';
 import { toast } from '@/shared/lib/toast';
 import { errorMessage } from '@/shared/utils/errorMessage';
@@ -74,7 +74,7 @@ function HomeForm() {
           Got a code?
         </label>
         <div className="flex gap-2">
-          <input
+          <Input
             id="room-code"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
@@ -86,7 +86,7 @@ function HomeForm() {
             placeholder="ABCD"
             aria-invalid={codeError ? true : undefined}
             aria-describedby={codeError ? 'room-code-error' : undefined}
-            className="min-h-12 w-0 flex-1 rounded-card border-2 border-ink-600 bg-ink-900 px-4 font-display text-2xl tracking-[0.3em] text-paper uppercase placeholder:text-ink-600 focus:border-brass aria-invalid:border-fascist"
+            className="w-0 flex-1 font-display text-2xl tracking-[0.3em] uppercase"
           />
           <Button type="submit" variant="secondary">
             Join

@@ -98,6 +98,16 @@
     outline-offset: 3px;
   }
 
+  /* Fields use a border change instead (see Input). Keep the outline on buttons and links. */
+  :is(input, textarea, select):focus-visible {
+    outline: none;
+  }
+
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
   html:has(dialog[open]) {
     overflow: hidden;
   }

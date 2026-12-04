@@ -9,6 +9,7 @@ import {
   Dialog,
   ElectionTracker,
   HoldButton,
+  Input,
   PartyCard,
   PeekGuard,
   PolicyCard,
@@ -51,6 +52,18 @@ export function UiGallery() {
   return (
     <main id="main" className="mx-auto flex max-w-md flex-col gap-10 px-4 pt-safe pb-48">
       <h1 className="font-display text-5xl font-black tracking-tight uppercase">Paper Noir</h1>
+
+      <Section title="Fields">
+        <div className="flex flex-col gap-3">
+          <Input placeholder="Your name" aria-label="Demo name" />
+          <Input
+            placeholder="ABCD"
+            aria-label="Demo room code"
+            aria-invalid
+            className="font-display text-2xl tracking-[0.3em] uppercase"
+          />
+        </div>
+      </Section>
 
       <Section title="Buttons">
         <div className="flex flex-col gap-3">
