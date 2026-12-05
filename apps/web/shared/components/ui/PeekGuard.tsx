@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Eye } from 'lucide-react';
+import { usePeekHold } from '../../hooks/usePeekHold';
 import { cn } from '../../utils/cn';
 
 type Props = {
@@ -11,29 +12,13 @@ type Props = {
   className?: string;
 };
 
-const isActivationKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
-
 /**
  * Secret content is only mounted while the user holds. Releasing, switching apps or losing
  * focus hides it again, so a glance over the shoulder or a screenshot later shows nothing.
  */
 export function PeekGuard({ subject, children, className }: Props) {
-  const [revealed, setRevealed] = useState(false);
+  const { revealed, handlers } = usePeekHold();
   const contentId = useId();
-
-  useEffect(() => {
-    if (!revealed) return;
-    const hide = () => setRevealed(false);
-    const onVisibility = () => document.hidden && hide();
-    window.addEventListener('blur', hide);
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => {
-      window.removeEventListener('blur', hide);
-      document.removeEventListener('visibilitychange', onVisibility);
-    };
-  }, [revealed]);
-
-  const hide = () => setRevealed(false);
 
   return (
     <div className={cn('@container relative', className)}>
@@ -44,20 +29,7 @@ export function PeekGuard({ subject, children, className }: Props) {
         type="button"
         aria-expanded={revealed}
         aria-controls={contentId}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          setRevealed(true);
-        }}
-        onPointerUp={hide}
-        onPointerCancel={hide}
-        onBlur={hide}
-        onContextMenu={(e) => e.preventDefault()}
-        onKeyDown={(e) => {
-          if (!isActivationKey(e)) return;
-          e.preventDefault();
-          setRevealed(true);
-        }}
-        onKeyUp={(e) => (isActivationKey(e) || e.key === 'Escape') && hide()}
+        {...handlers}
         className={cn(
           'no-callout absolute inset-0 flex touch-none flex-col items-center justify-center gap-2 rounded-card',
           revealed

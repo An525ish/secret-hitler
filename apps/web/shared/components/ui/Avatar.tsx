@@ -5,8 +5,8 @@ const SIZES = {
   sm: 'size-8',
   md: 'size-12',
   lg: 'size-16',
-  /** Scales with the nearest size container (the game table). */
-  fluid: 'size-[clamp(1.75rem,12cqmin,5.5rem)]',
+  /** Scales with the nearest size container (the game table); a seat sets `--seat-m`. */
+  fluid: 'size-[var(--seat-m,clamp(1.75rem,12cqmin,5.5rem))]',
 } as const;
 
 /** Stamp text size per medallion; `sm` is too small for text and gets a bar instead. */

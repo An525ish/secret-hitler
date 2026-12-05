@@ -13,8 +13,7 @@ export type PrimaryIntent = { kind: 'act'; payload: GameActionPayload } | { kind
 
 /** The bottom bar's one commit. Disabled until a legal pick exists; the label says what to pick. */
 export type Primary = { label: string; hold: HoldKind; variant: 'primary' | 'danger' } & (
-  | { disabled: true; intent: null }
-  | { disabled: false; intent: PrimaryIntent }
+  { disabled: true; intent: null } | { disabled: false; intent: PrimaryIntent }
 );
 
 export type PrimaryInput = { game: PlayerView; hostId: PlayerId; pick: TurnPick };
@@ -25,7 +24,7 @@ const COMMIT: Style = { hold: 'commit', variant: 'primary' };
 const GRAVE: Style = { hold: 'grave', variant: 'danger' };
 const TAP: Style = { hold: 'tap', variant: 'primary' };
 
-const BALLOT: Record<Vote, string> = { ja: 'Ja!', nein: 'Nein' };
+export const BALLOT_LABEL: Record<Vote, string> = { ja: 'Ja!', nein: 'Nein' };
 
 const ready = (style: Style, label: string, intent: PrimaryIntent): Primary => ({
   ...style,
@@ -67,7 +66,7 @@ function votePick(game: PlayerView, pick: TurnPick): Primary | null {
   if (ballots.length === 0) return null;
   const vote = ballots.find((b) => b === pick);
   return vote
-    ? ready(COMMIT, `Vote ${BALLOT[vote]}`, act({ type: 'vote', vote }))
+    ? ready(COMMIT, `Vote ${BALLOT_LABEL[vote]}`, act({ type: 'vote', vote }))
     : idle(COMMIT, 'Tap a ballot');
 }
 

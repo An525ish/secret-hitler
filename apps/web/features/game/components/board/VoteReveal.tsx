@@ -1,8 +1,11 @@
 import type { PlayerView } from '@secret-hitler/core';
-import { Badge } from '@/shared/components/ui';
+import { BALLOT_LABEL } from '../../utils/primary';
 import { lastElection, nameOf } from '../../utils/view';
 
-/** Every ballot from the last election, by name. Only exists once all votes are in. */
+/**
+ * The last election in one line, for the TV's bottom bar. The ballots lie face up at the seats,
+ * so who voted what is only spelled out for screen readers.
+ */
 export function VoteReveal({ game }: { game: PlayerView }) {
   const election = lastElection(game);
   if (!election) return null;
@@ -10,18 +13,14 @@ export function VoteReveal({ game }: { game: PlayerView }) {
   const ja = ballots.filter(([, v]) => v === 'ja').length;
 
   return (
-    <section aria-label="Last vote" className="flex flex-col gap-2">
-      <h2 className="font-display text-xl font-bold tracking-wide uppercase">
+    <section aria-label="Last vote" className="min-w-0">
+      <p className="truncate font-display text-[clamp(1.25rem,3cqh,2.25rem)] leading-none font-bold tracking-wide uppercase">
         {election.passed ? 'Elected' : 'Vote failed'}: {ja} Ja, {ballots.length - ja} Nein
-      </h2>
-      <ul className="flex flex-wrap gap-2">
+      </p>
+      <ul className="sr-only">
         {ballots.map(([id, vote]) => (
-          <li
-            key={id}
-            className="flex min-w-0 items-center gap-2 rounded-pill border border-ink-700 py-1 pr-1 pl-3"
-          >
-            <span className="truncate font-medium">{nameOf(game, id)}</span>
-            <Badge kind={vote} />
+          <li key={id}>
+            {nameOf(game, id)} voted {BALLOT_LABEL[vote]}
           </li>
         ))}
       </ul>

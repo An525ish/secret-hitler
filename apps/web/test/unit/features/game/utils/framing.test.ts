@@ -185,8 +185,8 @@ test('framingFor: real shots land on their mark without the table limit', () => 
 test('framingFor: a President discarding sees their seat above the tray', () => {
   const cover = CLOSEUP_COVER.compact.turn;
   const portrait = frame(seat('a'), Z.waiting, 5, 'portrait', cover);
-  assert.ok(near(portrait.y, -69), `on its mark: ${portrait.y}`);
-  assert.ok(near(onScreen(94, portrait.y, portrait.z), 36));
+  assert.ok(near(portrait.y, -63), `on its mark: ${portrait.y}`);
+  assert.ok(near(onScreen(88, portrait.y, portrait.z), 34.5));
 
   const landscape = frame(seat('a'), Z.waiting, 5, 'landscape', cover);
   assert.ok(near(landscape.y, -62.5), `held by the table: ${landscape.y}`);

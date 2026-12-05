@@ -3,14 +3,7 @@ import { claimActions } from './claims.ts';
 import { turnActions } from './view.ts';
 
 export type CloseUpKind =
-  | 'investigation'
-  | 'vote'
-  | 'discard'
-  | 'enact'
-  | 'veto'
-  | 'peek'
-  | 'claims'
-  | 'gameOver';
+  'investigation' | 'vote' | 'discard' | 'enact' | 'veto' | 'peek' | 'claims' | 'gameOver';
 
 export type CloseUpInput = {
   game: PlayerView;

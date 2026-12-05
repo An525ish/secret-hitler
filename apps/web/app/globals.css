@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 @import '../shared/styles/surfaces.css';
 @import '../shared/styles/table.css';
+@import '../shared/styles/stage.css';
 
 /*
  * Poster Noir tokens. The default Tailwind palette is removed so only these colors exist.
@@ -23,9 +24,6 @@
   --color-fascist: oklch(0.68 0.17 30);
   --color-fascist-deep: oklch(0.38 0.13 27);
   --color-hitler: oklch(0.5 0.19 26);
-  --color-success: oklch(0.76 0.14 155);
-  --color-felt: oklch(0.36 0.07 165);
-  --color-felt-deep: oklch(0.2 0.04 170);
   --color-wood: oklch(0.42 0.07 50);
   --color-wood-deep: oklch(0.26 0.05 45);
   --color-lamp-shade: oklch(0.48 0.1 160);
@@ -70,6 +68,7 @@
     1.003 76.9%,
     1
   );
+  --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
 }
 
 @theme inline {

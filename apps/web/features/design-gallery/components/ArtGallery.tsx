@@ -24,7 +24,10 @@ export function ArtGallery() {
         </ul>
         <div className="flex flex-wrap gap-2">
           {CHARACTERS.map((c, i) => (
-            <span key={c.id} className="overflow-hidden rounded-full border border-paper/60 bg-ink-800">
+            <span
+              key={c.id}
+              className="overflow-hidden rounded-full border border-paper/60 bg-ink-800"
+            >
               <Character avatar={i} className="size-8" />
             </span>
           ))}
@@ -36,7 +39,9 @@ export function ArtGallery() {
           {EMBLEMS.map(({ label, Icon, text, surface }) => (
             <div key={label} className="flex flex-col items-center gap-2">
               <Icon className={`size-16 ${text}`} />
-              <span className={`font-display text-sm tracking-wide uppercase ${text}`}>{label}</span>
+              <span className={`font-display text-sm tracking-wide uppercase ${text}`}>
+                {label}
+              </span>
               <span className={`grid size-20 place-items-center rounded-card ${surface}`}>
                 <Icon className="size-12 text-paper" />
               </span>

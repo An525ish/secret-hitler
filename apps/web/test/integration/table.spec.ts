@@ -58,6 +58,7 @@ test('a table screen shows the public board next to five phones, and nothing pri
     }
     expect(await tv.getByRole('dialog').count(), 'no private dialogs on the table').toBe(0);
     expect(await tv.getByRole('button', { name: /^Hold to see/ }).count()).toBe(0);
+    expect(await tv.locator('[data-closeup]').count(), 'no close-ups on the table').toBe(0);
     sawVote ||= await tv.getByRole('region', { name: 'Last vote' }).isVisible();
     sawMoment ||= await tv.getByRole('button', { name: 'Skip', exact: true }).isVisible();
     return false;
@@ -70,4 +71,9 @@ test('a table screen shows the public board next to five phones, and nothing pri
     tv.getByRole('list', { name: 'Players' }).getByText('Hitler', { exact: true }),
     'all roles revealed on the table at the end',
   ).toHaveCount(1);
+  await expect(
+    tv.getByRole('region', { name: 'Game replay' }),
+    'the table plays the replay',
+  ).toBeVisible();
+  expect(await tv.locator('[data-closeup]').count(), 'the replay is not a close-up').toBe(0);
 });

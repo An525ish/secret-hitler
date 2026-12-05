@@ -1,0 +1,225 @@
+/*
+ * The stage paints the room and never moves. The transparent world layer pans and zooms; seat
+ * labels follow the same projection at half the zoom so names stay sharp. Vars from `useCamera`:
+ * --cam-x (× 1cqw), --cam-y (× 1cqh), --cam-z (scale about the stage centre, after which the
+ * translate applies), --focus-x / --focus-y (framed point in stage percent), --drift-scale.
+ */
+@utility stage-room {
+  position: relative;
+  overflow: hidden;
+  container-type: size;
+  isolation: isolate;
+  background-color: var(--color-ink-950);
+  background-image:
+    radial-gradient(
+      ellipse 80% 75% at 50% 50%,
+      transparent 55%,
+      color-mix(in oklch, var(--color-ink-950) 80%, transparent)
+    ),
+    radial-gradient(
+      60% 45% at 0% 0%,
+      color-mix(in oklch, var(--color-liberal-deep) 8%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      60% 45% at 100% 0%,
+      color-mix(in oklch, var(--color-fascist-deep) 8%, transparent),
+      transparent
+    ),
+    radial-gradient(
+      90% 80% at 50% 45%,
+      var(--color-ink-800),
+      var(--color-ink-900) 45%,
+      var(--color-ink-950) 85%
+    );
+}
+
+/* Moves and cuts, on the stage root. Followers read the inherited duration and delay. */
+@utility cam-move {
+  --cam-dur: var(--cam-move, 700ms);
+  --cam-will: translate, scale;
+}
+
+@utility cam-table {
+  --cam-move: 900ms;
+}
+
+/* The frame snaps halfway through the dip. Under reduced motion it snaps at once. */
+@utility cam-cut {
+  @media (prefers-reduced-motion: no-preference) {
+    --cam-delay: 80ms;
+  }
+}
+
+@utility cam-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 50%;
+  translate: calc(var(--cam-x) * 1cqw) calc(var(--cam-y) * 1cqh);
+  scale: var(--cam-z);
+  transition-property: translate, scale;
+  transition-duration: var(--cam-dur, 0s);
+  transition-delay: var(--cam-delay, 0s);
+  transition-timing-function: var(--ease-camera);
+  will-change: var(--cam-will, auto);
+}
+
+@utility cam-labels {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+/*
+ * One seat in the label layer, centred on its projected point (`--px --py` portrait,
+ * `--lx --ly` landscape). Its containing block must be the stage box.
+ */
+@utility cam-label {
+  --sx: var(--px);
+  --sy: var(--py);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  pointer-events: auto;
+  translate: calc((var(--cam-x) + var(--cam-z) * (var(--sx) - 50)) * 1cqw - 50%)
+    calc((var(--cam-y) + var(--cam-z) * (var(--sy) - 50)) * 1cqh - 50%);
+  scale: calc(1 + (var(--cam-z) - 1) * 0.5);
+  transition-property: translate, scale;
+  transition-duration: var(--cam-dur, 0s);
+  transition-delay: var(--cam-delay, 0s);
+  transition-timing-function: var(--ease-camera);
+  will-change: var(--cam-will, auto);
+
+  @container (orientation: landscape) {
+    --sx: var(--lx);
+    --sy: var(--ly);
+  }
+}
+
+/* Dip to black for a cut. Mount one keyed by the cut's shot so it replays on every cut. */
+@utility cam-dip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-color: var(--color-ink-950);
+  opacity: 0;
+  animation: cam-dip 160ms linear;
+}
+
+@keyframes cam-dip {
+  50% {
+    opacity: 1;
+  }
+}
+
+/* Drift wrappers inside the world and label layers, scaled about the focus on screen. */
+@utility drift-world {
+  position: absolute;
+  inset: 0;
+  transform-origin: calc(var(--focus-x) * 1%) calc(var(--focus-y) * 1%);
+}
+
+@utility drift-labels {
+  position: absolute;
+  inset: 0;
+  transform-origin: calc((50 + var(--cam-x) + var(--cam-z) * (var(--focus-x) - 50)) * 1%)
+    calc((50 + var(--cam-y) + var(--cam-z) * (var(--focus-y) - 50)) * 1%);
+}
+
+/*
+ * The waiting drift, once per shot. Two identical names so back-to-back drifting shots restart
+ * it by swapping the class: keying the wrappers would remount the table and drop its travel.
+ */
+@utility cam-drift {
+  animation: cam-drift 12s ease-out 800ms forwards;
+}
+
+@utility cam-drift-alt {
+  animation: cam-drift-alt 12s ease-out 800ms forwards;
+}
+
+@keyframes cam-drift {
+  to {
+    scale: var(--drift-scale);
+  }
+}
+
+@keyframes cam-drift-alt {
+  to {
+    scale: var(--drift-scale);
+  }
+}
+
+/* Darkens the lower stage under an open close-up. `--cover` is the tray's share of the stage. */
+@utility stage-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    to top,
+    color-mix(in oklch, var(--color-ink-950) 85%, transparent) calc(var(--cover, 0.5) * 100%),
+    transparent calc(var(--cover, 0.5) * 100% + 15%)
+  );
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+
+  &[data-active] {
+    opacity: 1;
+  }
+}
+
+/* Crimson light for execution beats: a static vignette, only its opacity changes. */
+@utility grade-execution {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(
+    ellipse 75% 70% at 50% 50%,
+    transparent 35%,
+    color-mix(in oklch, var(--color-fascist-deep) 60%, transparent)
+  );
+  opacity: 0;
+  transition: opacity 400ms ease-out;
+
+  &[data-active] {
+    opacity: 1;
+  }
+}
+
+/* Tilt to peek. The row gives depth; the card lies back until held, then stands up toward you. */
+@utility tilt-row {
+  perspective: 40rem;
+}
+
+@utility tilt-card {
+  transform-origin: 50% 100%;
+  transition:
+    rotate 150ms ease-out,
+    translate 150ms ease-out;
+
+  @media (prefers-reduced-motion: no-preference) {
+    rotate: x 55deg;
+
+    &[data-held] {
+      rotate: x 0deg;
+      translate: 0 -10%;
+      transition-duration: 180ms;
+      transition-timing-function: var(--ease-spring);
+    }
+  }
+}
+
+/* Film stock: sprocket rows above and below the replay's paper frames. */
+@utility film-sprockets {
+  --sprocket-hole: color-mix(in oklch, var(--color-paper) 70%, transparent);
+  padding-block: 1.5rem;
+  background-color: var(--color-ink-900);
+  background-image:
+    linear-gradient(90deg, var(--sprocket-hole) 0 50%, transparent 50%),
+    linear-gradient(90deg, var(--sprocket-hole) 0 50%, transparent 50%);
+  background-size: 1rem 0.5rem;
+  background-repeat: repeat-x;
+  background-position:
+    0.25rem 0.5rem,
+    0.25rem calc(100% - 0.5rem);
+}

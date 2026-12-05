@@ -82,7 +82,14 @@ export function PearlStrand({ top, width, drop, count, r }: StrandProps) {
     <g className="fill-paper-muted stroke-ink-950/50" strokeWidth="0.4">
       {Array.from({ length: count }, (_, i) => {
         const t = -Math.PI / 2 + (i * Math.PI) / (count - 1);
-        return <circle key={i} cx={round(32 + width * Math.sin(t))} cy={round(top + drop * Math.cos(t))} r={r} />;
+        return (
+          <circle
+            key={i}
+            cx={round(32 + width * Math.sin(t))}
+            cy={round(top + drop * Math.cos(t))}
+            r={r}
+          />
+        );
       })}
     </g>
   );

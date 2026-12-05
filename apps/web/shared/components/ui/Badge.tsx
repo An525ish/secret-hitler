@@ -1,21 +1,15 @@
-import { Ban, Check, Gavel, Landmark, Skull, Star, User, WifiOff, X } from 'lucide-react';
+import { Ban, Star, User, WifiOff } from 'lucide-react';
 import { cn } from '../../utils/cn';
 import { Dove, HitlerMark, Lizard, type Glyph } from '../art';
 
 const BADGES = {
-  president: { label: 'President', icon: Landmark, tone: 'bg-brass text-ink-950' },
-  chancellor: { label: 'Chancellor', icon: Gavel, tone: 'bg-paper text-ink-950' },
   termLimited: { label: 'Term-limited', icon: Ban, tone: 'border border-ink-600 text-paper-muted' },
-  voted: { label: 'Voted', icon: Check, tone: 'bg-success text-ink-950' },
-  dead: { label: 'Dead', icon: Skull, tone: 'border border-ink-600 text-paper-muted' },
   host: { label: 'Host', icon: Star, tone: 'border border-brass text-brass' },
   away: { label: 'Away', icon: WifiOff, tone: 'border border-fascist text-fascist' },
   hitler: { label: 'Hitler', icon: HitlerMark, tone: 'surface-hitler border text-paper' },
   liberal: { label: 'Liberal', icon: Dove, tone: 'surface-liberal border text-paper' },
   fascist: { label: 'Fascist', icon: Lizard, tone: 'surface-fascist border text-paper' },
   you: { label: 'You', icon: User, tone: 'border border-paper-muted text-paper' },
-  ja: { label: 'Ja!', icon: Check, tone: 'bg-paper text-ink-950' },
-  nein: { label: 'Nein', icon: X, tone: 'border border-paper-muted bg-ink-950 text-paper' },
 } satisfies Record<string, { label: string; icon: Glyph; tone: string }>;
 
 export type BadgeKind = keyof typeof BADGES;

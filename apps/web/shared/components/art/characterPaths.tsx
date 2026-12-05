@@ -1,5 +1,17 @@
 import type { ReactNode } from 'react';
-import { Cream, Form, Glint, HATCH, LAPELS, PearlStrand, Portrait, Rim, Shade, Toned, VEIL_NET } from './characterParts';
+import {
+  Cream,
+  Form,
+  Glint,
+  HATCH,
+  LAPELS,
+  PearlStrand,
+  Portrait,
+  Rim,
+  Shade,
+  Toned,
+  VEIL_NET,
+} from './characterParts';
 import { CLOCHE, FINGER_WAVES, SLICKED_HAIR } from './characterHair';
 import type { CharacterInfo } from './characters';
 
@@ -56,10 +68,7 @@ export const CHARACTER_PATHS: Record<CharacterInfo['id'], ReactNode> = {
     />
   ),
   'cloche-hat': (
-    <Portrait
-      wear={<Shade d="M26 46.4C27.5 50.5 36.5 50.5 38 46.4Z" />}
-      top={CLOCHE}
-    />
+    <Portrait wear={<Shade d="M26 46.4C27.5 50.5 36.5 50.5 38 46.4Z" />} top={CLOCHE} />
   ),
   bowler: (
     <Portrait
@@ -164,7 +173,10 @@ export const CHARACTER_PATHS: Record<CharacterInfo['id'], ReactNode> = {
       wear={
         <>
           <Cream d="M26.6 46L32 58.8L37.4 46Z" />
-          <path d="M32 50.05a0.55 0.55 0 1 1 0 1.1a0.55 0.55 0 1 1 0 -1.1ZM32 53.05a0.55 0.55 0 1 1 0 1.1a0.55 0.55 0 1 1 0 -1.1Z" className="fill-ink-950" />
+          <path
+            d="M32 50.05a0.55 0.55 0 1 1 0 1.1a0.55 0.55 0 1 1 0 -1.1ZM32 53.05a0.55 0.55 0 1 1 0 1.1a0.55 0.55 0 1 1 0 -1.1Z"
+            className="fill-ink-950"
+          />
           <path
             d="M22.4 46.4C24.6 51.8 27.6 56.8 31.2 60.8L32 58.8C29.8 54.6 27.8 50.4 26.6 46ZM41.6 46.4C39.4 51.8 36.4 56.8 32.8 60.8L32 58.8C34.2 54.6 36.2 50.4 37.4 46Z"
             className="fill-ink-950/60"

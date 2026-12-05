@@ -79,7 +79,10 @@ export function Track({
                     'transition-[scale,rotate,opacity] duration-500 ease-spring starting:scale-175 starting:-rotate-12 starting:opacity-0',
                   )}
                 >
-                  <span aria-hidden className="absolute inset-1 rounded-sm border border-paper/30" />
+                  <span
+                    aria-hidden
+                    className="absolute inset-1 rounded-sm border border-paper/30"
+                  />
                   <Icon className="size-3/5 max-h-7 @5xl:max-h-none" />
                 </span>
               ) : (

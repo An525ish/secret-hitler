@@ -54,9 +54,14 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         grid.getByText('Hitler', { exact: true }),
         'roles revealed at the end',
       ).toHaveCount(1);
-      await expect(phone.getByRole('heading', { name: 'Replay' })).toBeVisible();
+      await expect(phone.getByRole('heading', { name: 'Replay', exact: true })).toBeVisible();
       await expect(phone.getByRole('region', { name: 'Game replay' })).toBeVisible();
     }
+
+    const previous = host.getByRole('button', { name: 'Previous round' });
+    await expect(previous, 'the replay starts at the first round').toBeDisabled();
+    await host.getByRole('button', { name: 'Next round' }).click();
+    await expect(previous, 'Next round moves along the strip').toBeEnabled();
 
     await host.getByRole('button', { name: 'Back to lobby' }).click();
     for (const phone of phones) {

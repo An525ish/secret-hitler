@@ -130,7 +130,10 @@ test('filmFrames: three failed elections add a chaos frame after the third round
   assert.ok(entry?.type === 'policyEnacted' && entry.chaos);
 
   const frames = filmFrames(view(state, 'a'));
-  assert.deepEqual(frames.map((f) => f.key), ['r1', 'r2', 'r3', `chaos${at}`]);
+  assert.deepEqual(
+    frames.map((f) => f.key),
+    ['r1', 'r2', 'r3', `chaos${at}`],
+  );
   assert.deepEqual(frames.at(-1), { kind: 'chaos', key: `chaos${at}`, policy: entry.policy });
   assert.ok(rounds(frames).every((r) => r.vote?.passed === false && r.policy === null));
 });
@@ -180,7 +183,10 @@ test('filmFrames: each power lands on the round that enacted it, with its target
     enacted.map((r) => r.power?.power ?? null),
     [null, 'investigate', 'specialElection', 'execution', 'execution'],
   );
-  assert.deepEqual(enacted.flatMap((r) => (r.power ? [r.power.targetId] : [])), targets);
+  assert.deepEqual(
+    enacted.flatMap((r) => (r.power ? [r.power.targetId] : [])),
+    targets,
+  );
 });
 
 test('filmFrames: an accepted veto marks an elected round with no policy and no power', () => {

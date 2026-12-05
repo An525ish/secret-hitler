@@ -39,61 +39,74 @@ export async function hold(page: Page, target: Locator, ms: number): Promise<voi
   await page.keyboard.up(' ');
 }
 
-/** The action sheet title: what this phone is being asked to do right now. */
-export function sheetTitle(page: Page): Locator {
-  return page.locator('[data-sheet]').getByRole('heading', { level: 2 });
+/** Hold times with headroom over the app's 700 ms commit and 1500 ms execution holds. */
+const HOLD = { commit: 900, grave: 1800 } as const;
+
+/** The caption: what is happening right now, as this phone tells it. */
+export function captionTitle(page: Page): Locator {
+  return page.locator('[data-caption]').getByRole('heading', { level: 2 });
+}
+
+/** The players around the table. Seats are buttons only while this phone is picking one. */
+export function seatButtons(page: Page): Locator {
+  return page.getByRole('list', { name: 'Players' }).getByRole('button');
 }
 
 export const WINNER = /^(Liberals|Fascists) win$/;
 
 /**
- * Plays whatever this phone is being asked to do, using only what a person sees.
- * Returns false when there's nothing to do here. Claims are optional extras: skip them
- * with `claims: false` to reach a session's end untouched.
+ * Plays whatever this phone is being asked to do, using only what a person sees: tap to pick,
+ * hold to commit. Returns false when there's nothing to do here. Claims are optional extras:
+ * skip them with `claims: false` to reach a session's end untouched.
  */
 export async function takeTurn(page: Page, { claims = true } = {}): Promise<boolean> {
-  const before = await sheetTitle(page).textContent();
+  const before = await captionTitle(page).textContent();
   const visible = (l: Locator) => l.first().isVisible();
 
-  const target = page.getByRole('list', { name: 'Players' }).getByRole('button');
+  const target = seatButtons(page);
   const ja = page.getByRole('radio', { name: 'Ja!' });
-  const firstCard = page.getByRole('button', { name: /^(Discard|Enact) 1$/ });
+  const firstCard = page
+    .getByRole('region', { name: 'Your policies' })
+    .getByRole('button', { name: /^Policy 1$/ });
   const refuseVeto = page.getByRole('button', { name: /^Refuse veto/ });
   const done = page.getByRole('button', { name: 'Done', exact: true });
   const claim = page.getByRole('list', { name: 'Claim what you saw' }).getByRole('button');
 
   if (await visible(target)) {
     await target.first().click();
-    const execute = page.getByRole('button', { name: /^Execute / });
-    if (await execute.isVisible()) await hold(page, execute, 1800);
-    else await page.getByRole('button', { name: /^(Nominate|Investigate|Make) / }).click();
+    const commit = page.getByRole('button', { name: /^(Nominate|Investigate|Make|Execute) / });
+    const grave = /^Execute /.test((await commit.textContent()) ?? '');
+    await hold(page, commit, grave ? HOLD.grave : HOLD.commit);
   } else if (await visible(ja)) {
     await ja.click();
-    await page.getByRole('button', { name: 'Vote Ja!' }).click();
+    await hold(page, page.getByRole('button', { name: /^Vote Ja!/ }), HOLD.commit);
   } else if (await firstCard.isVisible()) {
     await firstCard.click();
-    await page.getByRole('button', { name: /^(Discard|Enact) policy 1$/ }).click();
+    await hold(page, page.getByRole('button', { name: /^(Discard|Enact) policy 1/ }), HOLD.commit);
   } else if (await refuseVeto.isVisible()) {
-    await hold(page, refuseVeto, 1500);
+    await hold(page, refuseVeto, HOLD.commit);
   } else if (await done.isVisible()) {
     await done.click();
   } else if (claims && (await visible(claim))) {
-    // Claims do not advance the phase, so the sheet title stays put.
+    // Claims do not advance the phase, so the caption stays put.
     await claim.first().click();
     return true;
   } else {
     return false;
   }
-  await expect(sheetTitle(page)).not.toHaveText(before ?? '');
+  await expect(captionTitle(page)).not.toHaveText(before ?? '');
   return true;
 }
 
-/** The investigation result is modal, so close it before skipping a big moment behind it. */
+/**
+ * Skips a big moment (the full-cover poster, or the vote line in the caption), then closes the
+ * investigation result. The result is a tray, not a modal, so a poster on top would block it.
+ */
 async function clearOverlays(page: Page): Promise<void> {
-  const dialog = page.getByRole('dialog', { name: /'s party$/ });
-  if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Close' }).click();
-  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  const skip = page.getByRole('button', { name: 'Skip', exact: true }).first();
   if (await skip.isVisible()) await skip.click().catch(() => {});
+  const dossier = page.getByRole('region', { name: /'s party$/ });
+  if (await dossier.isVisible()) await dossier.getByRole('button', { name: 'Close' }).click();
 }
 
 /** Fresh phones see the first-game tutorial before anything else. */

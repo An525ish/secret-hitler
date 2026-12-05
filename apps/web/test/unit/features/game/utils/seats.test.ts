@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   PILES,
   TABLE_RECT,
+  seatGap,
   seatMap,
   seatPositions,
   toward,
@@ -83,7 +84,16 @@ for (const o of ORIENTATIONS) {
 }
 
 test('seatPositions(portrait): the viewer sits at the near end', () => {
-  for (const n of COUNTS) assert.deepEqual(seatPositions(n, 'portrait')[0], { x: 50, y: 94 });
+  for (const n of COUNTS) assert.deepEqual(seatPositions(n, 'portrait')[0], { x: 50, y: 88 });
+});
+
+test('seatPositions(portrait): end seats leave room for a whole tile on a 320 × 568 stage', () => {
+  // The tile is about 78 px of a 382 px stage there, so its centre needs 10.3 % to each edge.
+  for (const n of COUNTS) {
+    for (const { y } of seatPositions(n, 'portrait')) {
+      assert.ok(y >= 12 && y <= 88, `n=${n}: a seat at y=${y} is clipped`);
+    }
+  }
 });
 
 test('seatPositions(landscape): the viewer sits mid bottom row', () => {
@@ -99,7 +109,7 @@ test('seatPositions(portrait): seats split left side, far end, right side', () =
     const points = seatPositions(n, 'portrait');
     const sides = [
       countWhere(points, (p) => p.x === 12),
-      countWhere(points, (p) => p.y === 6),
+      countWhere(points, (p) => p.x === 50 && p.y === 12),
       countWhere(points, (p) => p.x === 88),
     ];
     assert.deepEqual(sides, PORTRAIT_SIDES[n], `n=${n}`);
@@ -142,14 +152,17 @@ test('seatMap: with no anchor (table view) player 0 takes seat 0', () => {
   for (const n of COUNTS) {
     const players = view(newGame(n), 'table').players;
     const seats = seatMap(players, null, 'landscape');
-    assert.deepEqual([...seats.keys()], players.map((p) => p.id));
+    assert.deepEqual(
+      [...seats.keys()],
+      players.map((p) => p.id),
+    );
     assert.deepEqual([...seats.values()], seatPositions(n, 'landscape'));
   }
 });
 
 test('TABLE_RECT: the table-wood insets, with every seat around it and none on it', () => {
   assert.deepEqual(TABLE_RECT, {
-    portrait: { x: [30, 70], y: [14, 86] },
+    portrait: { x: [30, 70], y: [18, 82] },
     landscape: { x: [18, 82], y: [30, 70] },
   });
   for (const o of ORIENTATIONS) {
@@ -175,4 +188,12 @@ test('PILES: deck, discard and lamp lie on the table', () => {
       );
     }
   }
+});
+
+test('seatGap: the closest spacing between neighbours on one table side', () => {
+  assert.equal(seatGap(5, 'portrait'), 52);
+  assert.equal(seatGap(5, 'landscape'), 26);
+  assert.ok(Math.abs(seatGap(10, 'portrait') - 52 / 3) < 1e-9);
+  assert.ok(Math.abs(seatGap(10, 'landscape') - 52 / 3) < 1e-9);
+  assert.equal(seatGap(8, 'landscape'), 26, 'end seats take two players off the rows');
 });

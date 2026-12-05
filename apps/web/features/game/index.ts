@@ -1,7 +1,11 @@
 export { Game } from './components/Game';
-export { BigMoments } from './components/moments/BigMoments';
-export { BoardSummary } from './components/board/BoardSummary';
-export { PlayerGrid } from './components/board/PlayerGrid';
+export { GameFrame } from './components/frame/GameFrame';
+export { TopBar } from './components/frame/TopBar';
+export { BottomBar } from './components/frame/BottomBar';
+export { Stage } from './components/stage/Stage';
+export { MomentHost } from './components/moments/MomentHost';
+export { MomentPoster } from './components/moments/MomentPoster';
+export { useMomentQueue } from './hooks/useMomentQueue';
 export { VoteReveal } from './components/board/VoteReveal';
-export { LogList } from './components/log/LogList';
-export { headline, nameOf, WIN_REASON } from './utils/view';
+export { Replay } from './components/replay/Replay';
+export { shotFor, Z, type Shot } from './utils/camera';

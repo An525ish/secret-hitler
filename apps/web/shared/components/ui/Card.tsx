@@ -9,6 +9,9 @@ const SIZES = {
   sm: 'w-14 text-xs [--icon:1.25rem]',
   md: 'w-24 text-sm [--icon:2rem]',
   lg: 'w-40 text-lg [--icon:3.5rem]',
+  /** Width from the caller's `--card-w`; type and emblem scale with it. Looks like `md` at 6rem. */
+  fluid:
+    'w-[var(--card-w,6rem)] text-[length:calc(var(--card-w,6rem)*7/48)] [--icon:calc(var(--card-w,6rem)/3)]',
 } as const;
 
 export type CardSize = keyof typeof SIZES;
@@ -18,6 +21,7 @@ const PRINT: Record<CardSize, string> = {
   sm: 'rounded-card border-2 shadow-card',
   md: 'rounded-card border-2 shadow-print',
   lg: 'rounded-card border-2 shadow-print',
+  fluid: 'rounded-card border-2 shadow-print',
 };
 
 /** Small cards show only the emblem and label: no captions, no stamp. */

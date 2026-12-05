@@ -20,17 +20,9 @@ import {
 import { ArtGallery } from './ArtGallery';
 import { CardGallery } from './CardGallery';
 import { Section } from './Section';
+import { TableGallery } from './TableGallery';
 
-const BADGES: BadgeKind[] = [
-  'president',
-  'chancellor',
-  'termLimited',
-  'voted',
-  'dead',
-  'host',
-  'away',
-  'hitler',
-];
+const BADGES: BadgeKind[] = ['host', 'you', 'away', 'termLimited', 'liberal', 'fascist', 'hitler'];
 const NAMES = ['Ada', 'Grace Hopper', 'Linus', 'Zoë', '🦊 Fox', 'Ming Na'];
 
 export function UiGallery() {
@@ -86,7 +78,7 @@ export function UiGallery() {
               <Avatar avatar={i * 3} dead={i === 4} />
               <span className="flex min-w-0 flex-col items-start gap-1">
                 <span className="max-w-full truncate font-medium">{name}</span>
-                <Badge kind={BADGES[i] ?? 'voted'} />
+                <Badge kind={BADGES[i] ?? 'you'} />
               </span>
             </li>
           ))}
@@ -104,6 +96,8 @@ export function UiGallery() {
         <Track party="fascist" enacted={1} powers={powerTrack(5)} />
         <ElectionTracker count={2} />
       </Section>
+
+      <TableGallery />
 
       <Section title="Dialog">
         <Button variant="secondary" onClick={() => setDialogOpen(true)}>
