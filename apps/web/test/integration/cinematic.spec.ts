@@ -2,7 +2,8 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { WINNER, openPhone, playUntil, seatButtons, startGame } from '../helpers/players';
 
 const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve'];
-const POLICY_FACE = /^(Liberal|Fascist) policy$/;
+/** Faces sit in the card's `aria-hidden` art (screen readers hear a live line), so match the DOM. */
+const POLICY_FACE = '[aria-label="Liberal policy"], [aria-label="Fascist policy"]';
 
 type Box = { x: number; y: number; width: number; height: number };
 
@@ -89,13 +90,13 @@ test('a policy card shows its face only while held', async ({ browser }) => {
 
   const hand = handOf(president);
   const card = hand.getByRole('button', { name: /^Policy 1$/ });
-  const faces = hand.getByRole('img', { name: POLICY_FACE });
+  const faces = hand.locator(POLICY_FACE);
   await expect(card).toBeVisible();
   await expect(faces, 'every card lies face down').toHaveCount(0);
 
   await card.focus();
   await president.keyboard.down(' ');
-  await expect(card.getByRole('img', { name: POLICY_FACE }), 'held: the face shows').toBeVisible();
+  await expect(card.locator(POLICY_FACE), 'held: the face shows').toBeVisible();
   await expect(faces, 'only the held card turns up').toHaveCount(1);
   await president.keyboard.up(' ');
   await expect(faces, 'released: face down again').toHaveCount(0);

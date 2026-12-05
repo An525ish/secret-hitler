@@ -21,7 +21,7 @@ type Props = { table: TableView; game: PlayerView };
  */
 export function TableBoard({ table, game }: Props) {
   const moments = useMomentQueue(game);
-  const shot = shotFor({ game, viewer: null, selected: null, moment: moments.current });
+  const shot = shotFor({ game, viewer: null, moment: moments.current });
 
   return (
     <GameFrame table closeUp={null} phase={game.phase}>

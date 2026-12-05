@@ -28,8 +28,7 @@ const TRAY_COVER = 0.5;
 
 type Take = { label: string; shot: Shot };
 
-const shotOf = (game: PlayerView, selected: PlayerId | null = null) =>
-  shotFor({ game, viewer: game.viewerId, selected, moment: null });
+const shotOf = (game: PlayerView) => shotFor({ game, viewer: game.viewerId, moment: null });
 
 function built(key: string, target: Shot['target'], zoom: number, more?: Partial<Shot>): Shot {
   return {
@@ -49,13 +48,11 @@ function takesFor(state: GameState, ids: readonly PlayerId[]): Take[] {
   const bystanderId = ids.find((id) => id !== presidentId) ?? ids[0];
   const president = project(state, presidentId);
   const nominate = president.actions.find((a) => a.type === 'nominate');
-  const nominee = nominate?.type === 'nominate' ? nominate.chancellorId : null;
   const voting = nominate ? apply(state, nominate, createSeededRng(1)) : state;
   const far = ids[Math.floor(ids.length / 2)];
   return [
     { label: 'Whole table', shot: shotOf(president) },
     { label: 'Waiting on the President', shot: shotOf(project(state, bystanderId)) },
-    { label: 'Chancellor pick', shot: shotOf(president, nominee) },
     { label: 'Vote', shot: shotOf(project(voting, bystanderId)) },
     { label: 'Peek at the deck', shot: built('deck', { kind: 'deck' }, Z.deck) },
     {

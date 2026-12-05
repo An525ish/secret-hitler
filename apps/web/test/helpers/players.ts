@@ -64,7 +64,8 @@ export async function takeTurn(page: Page, { claims = true } = {}): Promise<bool
   const visible = (l: Locator) => l.first().isVisible();
 
   const target = seatButtons(page);
-  const ja = page.getByRole('radio', { name: 'Ja!' });
+  // A cast ballot flies out inside an inert radiogroup for a moment; it is not a turn.
+  const ja = page.locator('[role="radiogroup"]:not([inert])').getByRole('radio', { name: 'Ja!' });
   const firstCard = page
     .getByRole('region', { name: 'Your policies' })
     .getByRole('button', { name: /^Policy 1$/ });

@@ -99,7 +99,7 @@ function cases(covers: number[], targets: (ids: string[]) => Shot[]): Case[] {
 }
 
 const seatShots = (ids: string[]) =>
-  ids.flatMap((id) => [shotOf(seat(id), Z.waiting), shotOf(seat(id), Z.target)]);
+  ids.flatMap((id) => [shotOf(seat(id), Z.waiting), shotOf(seat(id), Z.max)]);
 const pairShots = (ids: string[]) =>
   ids.flatMap((a, i) => ids.slice(i + 1).map((b) => shotOf(pair(a, b), Z.pairMax)));
 /** Every target the camera has. */
@@ -243,7 +243,7 @@ test('framingFor: a seat or pair missing from the table falls back to wide', () 
   for (const cover of COVERS) {
     const viewport: Viewport = { orientation: 'portrait', cover };
     const wide = framingFor(shotOf(WIDE, Z.wide), seats, viewport);
-    assert.deepEqual(framingFor(shotOf(seat('zz'), Z.target), seats, viewport), wide);
+    assert.deepEqual(framingFor(shotOf(seat('zz'), Z.waiting), seats, viewport), wide);
     assert.deepEqual(framingFor(shotOf(pair('a', 'zz'), Z.pairMax), seats, viewport), wide);
   }
 });

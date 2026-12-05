@@ -1,7 +1,7 @@
 import type { Phase, PlayerId, PlayerView } from '@secret-hitler/core';
 import type { CloseUpKind } from './closeUp.ts';
 import { MOMENT_STAGE, type Moment } from './moments.ts';
-import { targetIds, turnActions } from './view.ts';
+import { turnActions } from './view.ts';
 
 export type ShotTarget =
   | { kind: 'wide' }
@@ -30,8 +30,6 @@ export type ShotInput = {
   game: PlayerView;
   /** `null` is the table view. */
   viewer: PlayerId | null;
-  /** The viewer's pick on the stage (nominee or power target). */
-  selected: PlayerId | null;
   /** The big moment playing right now. */
   moment: Moment | null;
 };
@@ -43,7 +41,6 @@ export const Z = {
   wide: 1,
   crane: 0.94,
   waiting: 1.25,
-  target: 1.35,
   deck: 1.4,
   pairMax: 1.4,
   max: 1.6,
@@ -86,7 +83,7 @@ const waitOn = (target: ShotTarget, zoom: number = Z.waiting): Framed => ({
   drift: true,
 });
 
-function executiveShot(game: PlayerView, acting: boolean, pick: PlayerId | null): Framed {
+function executiveShot(game: PlayerView, acting: boolean): Framed {
   const president = seat(game.presidentId);
   if (game.power === null) return still(president, Z.waiting);
   if (!acting) return waitOn(president);
@@ -96,7 +93,7 @@ function executiveShot(game: PlayerView, acting: boolean, pick: PlayerId | null)
     case 'investigate':
     case 'specialElection':
     case 'execution':
-      return pick ? still(seat(pick), Z.target) : still(WIDE, Z.wide);
+      return still(WIDE, Z.wide);
     default: {
       const unreachable: never = game.power;
       return unreachable;
@@ -105,13 +102,12 @@ function executiveShot(game: PlayerView, acting: boolean, pick: PlayerId | null)
 }
 
 /** One row of the shot table. Acting means a turn move: claims alone never move the camera. */
-function viewShot(game: PlayerView, viewer: PlayerId | null, pick: PlayerId | null): Framed {
+function viewShot(game: PlayerView, viewer: PlayerId | null): Framed {
   const acting = viewer !== null && turnActions(game).length > 0;
   const president = seat(game.presidentId);
   switch (game.phase) {
     case 'nominating':
-      if (!acting) return waitOn(president);
-      return pick ? still(seat(pick), Z.waiting) : still(WIDE, Z.wide);
+      return acting ? still(WIDE, Z.wide) : waitOn(president);
     case 'voting':
       return acting
         ? still(pair(game.presidentId, game.chancellorId), Z.pairMax)
@@ -125,7 +121,7 @@ function viewShot(game: PlayerView, viewer: PlayerId | null, pick: PlayerId | nu
         ? still(pair(game.chancellorId, viewer), Z.pairMax)
         : waitOn(pair(game.presidentId, game.chancellorId), Z.pairMax);
     case 'executive':
-      return executiveShot(game, acting, pick);
+      return executiveShot(game, acting);
     case 'gameOver':
       return still({ kind: 'crane' }, Z.crane);
     default: {
@@ -172,18 +168,16 @@ function momentShot(moment: Moment): Shot {
 }
 
 /**
- * The camera's shot for this viewer, derived only from the view. A playing moment wins. A pick
- * counts only while it is one of the viewer's legal targets, so a stale pick never moves it.
+ * The camera's shot for this viewer, derived only from the view. A playing moment wins. Picks
+ * never move it: the ring on the stage marks them while every other target stays in view.
  */
-export function shotFor({ game, viewer, selected, moment }: ShotInput): Shot {
+export function shotFor({ game, viewer, moment }: ShotInput): Shot {
   if (moment) return momentShot(moment);
-  const pick =
-    selected !== null && targetIds(turnActions(game)).includes(selected) ? selected : null;
-  const { target, zoom, drift } = viewShot(game, viewer, pick);
+  const { target, zoom, drift } = viewShot(game, viewer);
   const grade: Grade =
     game.phase === 'executive' && game.power === 'execution' ? 'execution' : 'none';
   return {
-    key: `${game.phase}:${game.log.length}:${targetKey(target)}:${pick ?? ''}`,
+    key: `${game.phase}:${game.log.length}:${targetKey(target)}`,
     target,
     zoom,
     drift,

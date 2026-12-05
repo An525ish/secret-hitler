@@ -76,7 +76,6 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
     wide: 1,
     crane: 0.94,
     waiting: 1.25,
-    target: 1.35,
     deck: 1.4,
     pairMax: 1.4,
     max: 1.6,
@@ -102,7 +101,7 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
   }
 });
 
-test('shotFor: nominating goes wide, then to the pick; the rest wait on the President', () => {
+test('shotFor: nominating stays wide through the pick; the rest wait on the President', () => {
   const state = newGame();
   const president = presidentOf(state);
   assert.deepEqual(framed(shot(state, president)), still(WIDE, Z.wide));
@@ -112,7 +111,8 @@ test('shotFor: nominating goes wide, then to the pick; the rest wait on the Pres
   const pick = other(president);
   assert.deepEqual(
     framed(shot(state, president, { selected: pick })),
-    still(seat(pick), Z.waiting),
+    still(WIDE, Z.wide),
+    'every other nominee stays in view',
   );
   assert.deepEqual(framed(shot(state, president, { selected: president })), still(WIDE, Z.wide));
   assert.deepEqual(framed(shot(state, pick, { selected: pick })), waiting(seat(president)));
@@ -125,7 +125,7 @@ test('shotFor: keys repeat for the same situation and change with the pick', () 
   const y = SEATS.find((s) => s.id !== president && s.id !== x)!.id;
   const picked = shot(state, president, { selected: x }).key;
   const { length } = view(state, president).log;
-  assert.equal(picked, `nominating:${length}:seat-${x}:${x}`);
+  assert.equal(picked, `nominating:${length}:wide:${x}`);
   assert.equal(picked, shot(state, president, { selected: x }).key);
   assert.notEqual(picked, shot(state, president, { selected: y }).key);
   assert.notEqual(picked, shot(state, president).key);
@@ -184,7 +184,7 @@ test('shotFor: the President answering a veto frames the Chancellor and themselv
   }
 });
 
-test('shotFor: investigate and special election start wide, then close in on the pick', () => {
+test('shotFor: investigate and special election stay wide through the pick', () => {
   for (const power of ['investigate', 'specialElection'] as const) {
     const state = executive(power);
     const president = presidentOf(state);
@@ -192,7 +192,7 @@ test('shotFor: investigate and special election start wide, then close in on the
     assert.deepEqual(framed(shot(state, president)), still(WIDE, Z.wide), power);
     assert.deepEqual(
       framed(shot(state, president, { selected: pick })),
-      still(seat(pick), Z.target),
+      still(WIDE, Z.wide),
       power,
     );
     for (const id of watchers(state, president)) {
@@ -208,7 +208,7 @@ test('shotFor: execution lights every shot crimson, for the President and the ta
   assert.deepEqual(framed(shot(state, president)), still(WIDE, Z.wide, 'execution'));
   assert.deepEqual(
     framed(shot(state, president, { selected: pick })),
-    still(seat(pick), Z.target, 'execution'),
+    still(WIDE, Z.wide, 'execution'),
   );
   for (const id of watchers(state, president)) {
     assert.deepEqual(framed(shot(state, id)), waiting(seat(president), Z.waiting, 'execution'), id);
