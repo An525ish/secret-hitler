@@ -10,12 +10,16 @@ import {
 } from '@secret-hitler/core';
 
 /** Real engine views from a seeded game, so tests see exactly what the server would send. */
-export const SEATS = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, name: id.toUpperCase() }));
+const seatsOf = (n: number) =>
+  [...'abcdefghij'].slice(0, n).map((id) => ({ id, name: id.toUpperCase() }));
+
+export const SEATS = seatsOf(5);
 
 const rng = createSeededRng(7);
 
-export function newGame(): GameState {
-  return createGame(SEATS, createSeededRng(1));
+/** A fresh game with `n` seats (5 to 10) named a, b, c… The other helpers assume the default 5. */
+export function newGame(n = 5): GameState {
+  return createGame(seatsOf(n), createSeededRng(1));
 }
 
 export function play(state: GameState, action: Action): GameState {

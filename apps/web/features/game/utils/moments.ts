@@ -1,4 +1,13 @@
-import type { LogEntry, Party, PlayerId, Policy, Vote, WinReason } from '@secret-hitler/core';
+import type {
+  LogEntry,
+  Party,
+  PlayerId,
+  PlayerView,
+  Policy,
+  Vote,
+  WinReason,
+} from '@secret-hitler/core';
+import type { Grade, ShotTarget, Tier } from './camera.ts';
 
 /** A staged full-screen beat. `at` is the log index it came from, so it plays exactly once. */
 export type Moment =
@@ -15,6 +24,31 @@ export const MOMENT_MS: Record<MomentKind, number> = {
   enact: 4500,
   execution: 4500,
   win: 5000,
+};
+
+/** Where a moment points the camera. `subject` is the player it is about (the executed one). */
+type MomentTarget = Extract<ShotTarget, { kind: 'wide' | 'deck' | 'crane' }> | { kind: 'subject' };
+
+/** The stage under a moment. `caption` swaps only the bottom bar's caption, so the table shows. */
+export type MomentStage = {
+  target: MomentTarget;
+  zoom: number;
+  cover: 'full' | 'caption';
+  grade: Grade;
+};
+
+export const MOMENT_STAGE: Record<MomentKind, MomentStage> = {
+  vote: { target: { kind: 'wide' }, zoom: 1, cover: 'caption', grade: 'none' },
+  enact: { target: { kind: 'wide' }, zoom: 1, cover: 'full', grade: 'none' },
+  execution: { target: { kind: 'subject' }, zoom: 1.4, cover: 'full', grade: 'execution' },
+  win: { target: { kind: 'crane' }, zoom: 0.94, cover: 'full', grade: 'none' },
+};
+
+export type MomentPosterProps = {
+  moment: Moment;
+  game: PlayerView;
+  tier: Tier;
+  onDone: () => void;
 };
 
 /**

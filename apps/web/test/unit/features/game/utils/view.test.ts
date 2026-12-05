@@ -2,8 +2,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { legalActions } from '@secret-hitler/core';
 import {
+  actorId,
   headline,
   lastVotes,
+  spotlightIds,
   targetIds,
   turnActions,
 } from '../../../../../features/game/utils/view.ts';
@@ -73,6 +75,42 @@ test('turnActions: claims never count as a turn', () => {
   const v = view(newGame(), 'a');
   const withClaim = { ...v, actions: [{ type: 'claim' as const, actorId: 'a', liberals: 1 }] };
   assert.deepEqual(turnActions(withClaim), []);
+});
+
+test('actorId and spotlightIds: President, then both candidates for the vote, then the Chancellor', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  assert.equal(actorId(view(fresh, 'table')), president);
+  assert.deepEqual(spotlightIds(view(fresh, 'table')), [president]);
+
+  const { state: voting, chancellorId } = nominateNext(fresh);
+  assert.equal(actorId(view(voting, 'table')), null);
+  assert.deepEqual(spotlightIds(view(voting, 'table')), [president, chancellorId]);
+
+  const discarding = voteAll(voting);
+  assert.equal(actorId(view(discarding, 'table')), president);
+  assert.deepEqual(spotlightIds(view(discarding, 'table')), [president]);
+
+  const enacting = play(discarding, { type: 'discard', actorId: president, index: 0 });
+  assert.equal(actorId(view(enacting, 'table')), chancellorId);
+  assert.deepEqual(spotlightIds(view(enacting, 'table')), [chancellorId]);
+});
+
+test('actorId and spotlightIds: veto and powers wait on the President, game over on no one', () => {
+  const v = view(voteAll(nominateNext(newGame()).state), 'table');
+  for (const phase of ['vetoPending', 'executive'] as const) {
+    assert.equal(actorId({ ...v, phase }), v.presidentId, phase);
+    assert.deepEqual(spotlightIds({ ...v, phase }), [v.presidentId], phase);
+  }
+  const over = { ...v, phase: 'gameOver' as const, presidentId: null, chancellorId: null };
+  assert.equal(actorId(over), null);
+  assert.deepEqual(spotlightIds(over), []);
+});
+
+test('spotlightIds: public, so every seat and the table see the same players lit', () => {
+  const { state } = nominateNext(newGame());
+  const table = spotlightIds(view(state, 'table'));
+  for (const { id } of SEATS) assert.deepEqual(spotlightIds(view(state, id)), table, id);
 });
 
 test('lastVotes: hidden while voting, shown after the election, none before the first one', () => {

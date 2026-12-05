@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { momentsSince } from '../../../../../features/game/utils/moments.ts';
+import { MOMENT_STAGE, momentsSince } from '../../../../../features/game/utils/moments.ts';
 import {
   legislate,
   newGame,
@@ -57,4 +57,13 @@ test('momentsSince: a shorter log than what was seen means a new game, read from
   assert.deepEqual(momentsSince(ended, 99), [
     { kind: 'win', at: 1, winner: 'liberal', reason: 'hitlerExecuted' },
   ]);
+});
+
+test('MOMENT_STAGE: the vote keeps the table in view, the other moments take the frame', () => {
+  assert.deepEqual(MOMENT_STAGE, {
+    vote: { target: { kind: 'wide' }, zoom: 1, cover: 'caption', grade: 'none' },
+    enact: { target: { kind: 'wide' }, zoom: 1, cover: 'full', grade: 'none' },
+    execution: { target: { kind: 'subject' }, zoom: 1.4, cover: 'full', grade: 'execution' },
+    win: { target: { kind: 'crane' }, zoom: 0.94, cover: 'full', grade: 'none' },
+  });
 });

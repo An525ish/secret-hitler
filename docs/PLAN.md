@@ -90,7 +90,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 
 - Next.js 16 App Router, React 19, Tailwind v4, TypeScript strict.
 - `socket.io-client` + **Zustand** store holding the latest `PlayerView`. No TanStack Query in v1 (state is pushed, not fetched).
-- **CSS first** for transitions, card flips and entrances. **Motion** (`motion/react`) is added only when gestures, drag or shared-element transitions need it. Milestone 5 didn't: swipe is pointer events, flips are `@starting-style`.
+- **CSS only** for motion: transitions, keyframes, card flips, `@starting-style` entrances and the stage camera. No animation library: swipe, hold and tilt are pointer events, flips are `@starting-style`.
 - Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game), `/table/[code]`.
 - Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
 - Hosting: web on Vercel Hobby (free, non-commercial). Server on Render free via `render.yaml` (Fly.io dropped its free tier). Render sleeps after 15 idle minutes, so the first room of a session waits a 30 to 60 s cold start; live games keep it awake (WebSocket traffic) and empty rooms expire after 10 min anyway, so sleeping loses nothing. Upgrade path if cold starts hurt: Oracle Always Free VM behind Caddy. Cost: $0. Steps in `README.md`.
@@ -114,46 +114,44 @@ Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason
 
 ## 5. UX and visual direction
 
-### Concept: "Paper Noir"
+### Concept: "Poster Noir"
 
-1930s propaganda poster meets modern mobile. Deep ink background with subtle paper grain, bold condensed display type, hard-edged cards with soft physical shadows. Two faction colors carry the whole game.
+1930s propaganda poster meets modern mobile. A warm dark room, a long wooden table under a banker's lamp, and cream paper objects on it (cards, placards, name tags, the log). Landing, lobby and big moments use the full poster split: navy on the left, crimson on the right. Bold condensed display type, rubber stamps, hard print shadows. Players are original character silhouettes. Two faction colors carry the whole game.
 
-- Colors (OKLCH tokens): ink `oklch(0.17 0.01 260)`, paper `oklch(0.95 0.02 85)`, Liberal `oklch(0.62 0.13 235)`, Fascist `oklch(0.60 0.20 30)`, Hitler accent `oklch(0.45 0.18 25)`.
-- Factions are never color-only: Liberal = bird icon + stripe pattern, Fascist = skull icon + dot pattern, Hitler = crown. Works for colorblind players.
+- Colors (OKLCH tokens): ink `oklch(0.14 0.012 50)` (warm charcoal), paper `oklch(0.93 0.03 85)` (aged cream), Liberal `oklch(0.72 0.08 240)` with print navy `oklch(0.36 0.07 248)`, Fascist `oklch(0.68 0.17 30)` with print crimson `oklch(0.38 0.13 27)`, Hitler accent `oklch(0.50 0.19 26)`, brass lamp light for the one interactive accent, walnut `wood` for the table, `kraft` for card backs.
+- Factions are never color-only: Liberal = dove + stripe pattern, Fascist = lizard + dot pattern, Hitler = lizard with a small crown. Original marks, no real symbols. Works for colorblind players.
 - Type: `Big Shoulders` (headlines, cards, room code) + `Geist` (UI text) via `next/font`.
 - Motion: physical. Cards flip, slide, and stack with spring physics. Big moments (enactment, execution, win) get a 1-2 s staged sequence; everything else under 250 ms. All of it respects `prefers-reduced-motion`.
 - Haptics via `navigator.vibrate` where supported (Android). Optional sound effects, off by default.
 
-### Layout (phone, portrait)
+### Layout: a stage between letterbox bars
 
 ```
 ┌──────────────────────────────┐
-│ Liberal track  ●●○○○         │  compact tracks, tap to expand
-│ Fascist track  ●●●○○○  ⚡     │  power icons on slots
-│ Election tracker ○○○  Deck 9 │
+│ ▓ L ●●○○○  F ●●●○○○  ○○○ ✉ ☰ │  top bar: board as pips, tap to expand
 ├──────────────────────────────┤
-│   oval table, you at bottom  │  seats: avatar, paper name tag, status
-│   placards slide seat to seat│  badges; lamp on whoever must act;
-│   deck + discard piles inside│  log below as a paper strip
+│        the long table        │  stage: seats around the table under the lamp,
+│   seats, placards, ballots   │  a camera frames whoever must act
+│  ┌ close-up: your cards ┐    │  your move rises from the bottom edge
 ├──────────────────────────────┤
-│  ACTION SHEET (thumb zone)   │  one clear job per phase:
-│  "Pick your Chancellor"      │  "Vote", "Discard one", "Waiting on Sam"
+│ ▓ PICK YOUR CHANCELLOR       │  bottom bar: caption, one commit (hold),
+│ ▓ [ Nominate Alex ] · log    │  the newest log line
 └──────────────────────────────┘
 ```
 
-Wide screens (container ≥ 64rem) don't stretch the phone column: board on the left, table in the middle with the action sheet docked under it, log on the right. Concept for the game screen: **the Dossier Table**. Dark ink is the room; anything that matters (cards, placards, name tags, the log) is a paper or brass object on it.
+The camera is derived from the view: it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on. Desktop uses the same stage with a horizontal table, printed boards in the top bar and the commit on the right of the bottom bar. Table mode is the same stage, auto-directed, with no private props: card backs travel between seats during the legislative session so the room can watch it.
 
 ### Key moments
 
 1. **Landing**: name + avatar, two buttons: Create room, Join with code.
 2. **Lobby**: huge room code, Share (Web Share API, clipboard fallback), live player list, kick, Start when 5+. QR code in milestone 5.
 3. **Role reveal**: sealed envelope. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
-4. **Nominate**: tap a player; ineligible players are dimmed with the reason on long-press.
-5. **Vote**: two big cards, Ja! and Nein. Swipe up to play one, or tap. When all are in, every card flips at once around the grid.
-6. **Legislative**: cards stay face down; hold a card to look at it, tap the button under it to choose (President: discard, Chancellor: enact), then confirm. Veto button appears when unlocked. Swipe gestures in milestone 5.
+4. **Nominate**: tap a player, then hold the button to nominate; ineligible players are dimmed with the reason on long-press.
+5. **Vote**: two ballots rise from the bottom edge. Tap one, hold to vote, or swipe it up. When all are in, the ballots flip at every seat.
+6. **Legislative**: cards stay face down; hold a card to tilt it up and look, tap to pick, hold the button to commit. Swipe up is the shortcut. Veto button appears when unlocked.
 7. **Powers**: investigate shows a party card under the peek guard; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s).
 8. **Claims**: one-tap chips after each session, posted to the log.
-9. **Game over**: winner banner, all roles flip face up, scrollable replay timeline.
+9. **Game over**: winner banner, all roles flip face up, then a film-strip replay: one frame per round (government, vote, policy, power, claims), ending on the cast with every role. Swipe or step through it on phones; the table view plays it on its own.
 10. **Table mode**: landscape board, large tracks, current government, vote reveals, no private info ever.
 
 ### Accessibility

@@ -27,7 +27,7 @@ Dependency direction: `apps/*` → `packages/core`. `core` never imports from `a
 - **Runtime:** Node 24 LTS, npm workspaces, TypeScript 5 strict.
 - **Core:** zod 4 only. No other runtime deps.
 - **Server:** `node:http` + Socket.IO 4.8. No Express until a REST endpoint actually needs it.
-- **Web:** Next.js 16 (App Router), React 19, Tailwind 4, Zustand 5, socket.io-client 4, `motion` (Motion for React).
+- **Web:** Next.js 16 (App Router), React 19, Tailwind 4, Zustand 5, socket.io-client 4. Motion is CSS only (transitions, keyframes, `@starting-style`); no animation library.
 - **Tests:** `node:test` + `node:assert`. No Jest/Vitest.
 - **Format/lint:** Prettier + ESLint (`eslint-config-next` on web).
 

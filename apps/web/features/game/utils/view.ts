@@ -33,6 +33,32 @@ export function votesIn(game: PlayerView): { cast: number; total: number } {
   return { cast: alive.filter((p) => p.hasVoted).length, total: alive.length };
 }
 
+/** Who must act next, the same for every seat and the table. Nobody during the vote. */
+export function actorId(game: PlayerView): PlayerId | null {
+  switch (game.phase) {
+    case 'nominating':
+    case 'legislativePresident':
+    case 'vetoPending':
+    case 'executive':
+      return game.presidentId;
+    case 'legislativeChancellor':
+      return game.chancellorId;
+    case 'voting':
+    case 'gameOver':
+      return null;
+    default: {
+      const unreachable: never = game.phase;
+      return unreachable;
+    }
+  }
+}
+
+/** Players under a spotlight: the actor, or both candidates while the table votes. */
+export function spotlightIds(game: PlayerView): PlayerId[] {
+  const ids = game.phase === 'voting' ? [game.presidentId, game.chancellorId] : [actorId(game)];
+  return ids.filter((id): id is PlayerId => id !== null);
+}
+
 type Election = Extract<LogEntry, { type: 'election' }>;
 
 /** The most recent election, shown until the next vote opens. */

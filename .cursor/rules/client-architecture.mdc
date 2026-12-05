@@ -23,11 +23,11 @@ apps/web/
     how-to-play/page.tsx  static
     r/[code]/page.tsx     room: lobby + game (renders a feature client component)
     table/[code]/page.tsx table mode
-    globals.css           Tailwind import + @theme tokens only
+    globals.css           Tailwind import, @theme tokens, base layer, imports of shared/styles
   features/
     identity/   name + avatar, seat tokens in localStorage
     room/       socket connection lifecycle, room store, join/leave, lobby UI
-    game/       board, players grid, action sheet, phase screens, claims, log
+    game/       stage (table + camera), frame (letterbox bars), close-ups, moments, claims, log
     table/      big-screen board
     tutorial/   how-to-play content, first-game overlay
       <feature>/
@@ -36,13 +36,15 @@ apps/web/
         index.ts      PUBLIC API, the only import path for other slices
   shared/
     components/ui/    Button, Card, Sheet, Dialog, PeekGuard, Avatar, Badge, Toaster
-    hooks/            useIntent
+    components/art/   decorative SVG: Character + CHARACTERS, Dove, Lizard, HitlerMark, Lamp, Glyph
+    styles/           utility CSS (@utility) imported by globals.css: surfaces, table, stage
+    hooks/            useIntent, useReducedMotion, usePeekHold
     lib/socket.ts     the single socket.io client instance + typed `request()` (ack or `timeout`)
     lib/toast.ts      `toast(message, tone)`: never pass secret info
     utils/  constants/
 ```
 
-- A feature creates only the subfolders it needs. `index.ts` is the only required file. Inside a subfolder, group by concern once it passes ~6 files (e.g. `game/components/phases/`, `game/components/board/`).
+- A feature creates only the subfolders it needs. `index.ts` is the only required file. Inside a subfolder, group by concern once it passes ~6 files (e.g. `game/components/stage/`, `game/components/closeups/`).
 - No other top-level folders. No feature logic in `app/`.
 - Inside a feature: relative imports. Across slices: `@/features/<name>` only.
 - `shared/` importing `@/features/...` is forbidden.
@@ -61,7 +63,7 @@ apps/web/
 | Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts` for seats, `features/table/hooks/useTableConnection.ts` for table mode. The only `useEffect`s that touch the socket |
 | Sending intents | `shared/hooks/useIntent.ts` (pending state + error toast) → `shared/lib/socket.ts` `request()`. Game moves via `features/game/hooks/useGameActions.ts` |
 | Derived UI ("is it my turn", "what can I tap") | selector hooks in `features/game/hooks/` |
-| Ephemeral UI (sheet open, selected card) | local `useState` |
+| Ephemeral UI (drawer open, picked seat or card) | local `useState`; the turn pick lives in `features/game/hooks/useTurnPick.ts`, reset when the turn changes |
 | Identity | `features/identity/stores/` persisted to `localStorage` |
 
 - **The client never computes game rules.** It renders what the view says: `view.game.actions` is the full list of legal moves (targets included). If the UI needs a fact, add it to `project()` in core.
@@ -77,6 +79,6 @@ apps/web/
 
 ## Adding code
 
-- New phase screen → `features/game/components/phases/<Phase>.tsx`, chosen by an exhaustive switch on `view.phase`.
+- New phase UI → a close-up in `features/game/components/closeups/`, chosen by `closeUpFor()` (exhaustive over `view.phase`), its commit in `primaryFor()`, and its shot in `utils/camera.ts` (framing and transitions in `utils/framing.ts`).
 - New event → add to `packages/core/src/protocol` first, then use it.
 - Dialogs → `shared/components/ui/Dialog` (native `<dialog>` with focus restore). Never hand-roll `role="dialog"`.
