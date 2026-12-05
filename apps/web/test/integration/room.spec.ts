@@ -29,8 +29,9 @@ test('a wrong code says so and offers a way back', async ({ browser }) => {
   const phone = await openPhone(browser);
   await phone.goto('/');
   await phone.getByLabel('Your name').fill('Ada');
-  await phone.getByLabel('Got a code?').fill('ZZZZ');
-  await phone.getByRole('button', { name: 'Join', exact: true }).click();
+  await phone.getByText('Join a game').click();
+  await phone.getByLabel('Room code').fill('ZZZZ');
+  await phone.getByRole('button', { name: 'Join room' }).click();
   await expect(phone.getByText('Room not found. Check the code.')).toBeVisible();
   await phone.getByRole('button', { name: 'Back home' }).click();
   await expect(phone.getByRole('button', { name: 'Create room' })).toBeVisible();

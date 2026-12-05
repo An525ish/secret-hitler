@@ -1,4 +1,5 @@
-export { HomeActions } from './components/HomeActions';
+export { HomeActions } from './components/home/HomeActions';
+export { LandingChamber } from './components/home/LandingChamber';
 export { Room } from './components/Room';
 export { RoomMessage } from './components/RoomMessage';
 export { acceptView } from './utils/acceptView';

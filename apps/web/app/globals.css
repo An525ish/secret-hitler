@@ -1,29 +1,33 @@
 @import 'tailwindcss';
 @import '../shared/styles/surfaces.css';
+@import '../shared/styles/chamber.css';
 @import '../shared/styles/table.css';
 @import '../shared/styles/stage.css';
 
 /*
- * Poster Noir tokens. The default Tailwind palette is removed so only these colors exist.
- * Measured WCAG contrast vs ink-950: paper 16.2:1, paper-muted 9.6:1, liberal 8.1:1,
- * fascist 6.4:1, ink-600 3.3:1 (strokes). Paper on liberal-deep 8.8:1, on fascist-deep 8.7:1.
+ * The Assembly tokens. The default Tailwind palette is removed so only these colors exist.
+ * Measured WCAG contrast vs ink-950: paper 17.4:1, paper-muted 10.1:1, brass 11.4:1,
+ * liberal 8.2:1, fascist 6.5:1, jade 5.8:1, ink-600 3.7:1 (strokes). Paper on liberal-deep
+ * 9.5:1, on fascist-deep 10:1, on hitler 5.7:1. Ink-950 on brass 11.4:1.
  */
 @theme {
   --color-*: initial;
-  --color-ink-950: oklch(0.14 0.012 50);
-  --color-ink-900: oklch(0.18 0.014 50);
-  --color-ink-800: oklch(0.23 0.016 50);
-  --color-ink-700: oklch(0.32 0.018 50);
-  --color-ink-600: oklch(0.5 0.018 50);
-  --color-paper: oklch(0.93 0.03 85);
-  --color-paper-muted: oklch(0.77 0.03 80);
-  --color-brass: oklch(0.82 0.13 85);
-  --color-brass-strong: oklch(0.74 0.14 80);
-  --color-liberal: oklch(0.72 0.08 240);
-  --color-liberal-deep: oklch(0.36 0.07 248);
-  --color-fascist: oklch(0.68 0.17 30);
-  --color-fascist-deep: oklch(0.38 0.13 27);
-  --color-hitler: oklch(0.5 0.19 26);
+  --color-ink-950: oklch(0.13 0.012 265);
+  --color-ink-900: oklch(0.17 0.014 265);
+  --color-ink-800: oklch(0.22 0.016 265);
+  --color-ink-700: oklch(0.31 0.018 265);
+  --color-ink-600: oklch(0.52 0.02 265);
+  --color-paper: oklch(0.95 0.012 90);
+  --color-paper-muted: oklch(0.78 0.015 85);
+  --color-brass: oklch(0.82 0.12 84);
+  --color-brass-strong: oklch(0.72 0.13 78);
+  --color-liberal: oklch(0.72 0.1 250);
+  --color-liberal-deep: oklch(0.36 0.11 258);
+  --color-fascist: oklch(0.68 0.16 25);
+  --color-fascist-deep: oklch(0.36 0.12 20);
+  --color-hitler: oklch(0.5 0.19 24);
+  --color-marble: oklch(0.86 0.012 90);
+  --color-jade: oklch(0.62 0.11 165);
   --color-wood: oklch(0.42 0.07 50);
   --color-wood-deep: oklch(0.26 0.05 45);
   --color-lamp-shade: oklch(0.48 0.1 160);
@@ -75,6 +79,7 @@
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-typewriter: var(--font-special-elite), ui-monospace, monospace;
   --font-display: var(--font-big-shoulders), var(--font-geist), ui-sans-serif, sans-serif;
+  --font-headline: var(--font-bodoni-moda), ui-serif, Georgia, serif;
 }
 
 @layer base {
@@ -85,7 +90,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  /* Warm room with faint navy and crimson in the top corners: a tint, never a faction split. */
+  /* Obsidian room with faint lapis and oxblood in the top corners: a tint, never a faction split. */
   body {
     min-height: 100dvh;
     background-color: var(--color-ink-950);

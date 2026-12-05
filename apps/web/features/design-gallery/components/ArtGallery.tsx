@@ -1,4 +1,12 @@
-import { CHARACTERS, Character, Dove, HitlerMark, Lamp, Lizard } from '@/shared/components/art';
+import {
+  CHARACTERS,
+  Chamber,
+  Character,
+  Dove,
+  HitlerMark,
+  Lamp,
+  Lizard,
+} from '@/shared/components/art';
 import type { Glyph } from '@/shared/components/art';
 import { Section } from './Section';
 
@@ -56,6 +64,19 @@ export function ArtGallery() {
 
       <Section title="Lamp">
         <Lamp className="mx-auto w-40" />
+      </Section>
+
+      <Section title="Chamber">
+        <Chamber
+          benches={[0, 1, 10, 3, 4, 5, 6, 7, 8, 9]}
+          seat={{ avatar: 2, name: 'Grace' }}
+          className="aspect-video w-full"
+        />
+        <Chamber
+          benches={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+          seat={{ avatar: null, name: 'Your seat' }}
+          className="mx-auto aspect-[3/2] w-full max-w-sm"
+        />
       </Section>
     </>
   );

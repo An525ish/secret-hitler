@@ -41,12 +41,7 @@ export function Game({ room, game }: Props) {
   const closeUp = turn.cast ? 'vote' : closeUpFor({ game, seenInvestigation });
   // The dossier covers any later turn until it is closed, so that turn's commit waits too.
   const commit = closeUp !== 'investigation';
-  const shot = shotFor({
-    game,
-    viewer: game.viewerId,
-    selected: turn.selected,
-    moment: moments.current,
-  });
+  const shot = shotFor({ game, viewer: game.viewerId, moment: moments.current });
 
   return (
     <>

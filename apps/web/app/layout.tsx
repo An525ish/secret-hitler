@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Big_Shoulders, Geist, Special_Elite } from 'next/font/google';
+import { Big_Shoulders, Bodoni_Moda, Geist, Special_Elite } from 'next/font/google';
 import { Toaster } from '@/shared/components/ui';
 import './globals.css';
 
@@ -9,6 +9,14 @@ const bigShoulders = Big_Shoulders({
   variable: '--font-big-shoulders',
   subsets: ['latin'],
   adjustFontFallback: false,
+});
+
+// The `opsz` axis gives large headlines Bodoni's high-contrast display cut.
+const bodoni = Bodoni_Moda({
+  variable: '--font-bodoni-moda',
+  subsets: ['latin'],
+  style: ['normal', 'italic'],
+  axes: ['opsz'],
 });
 
 // Typewriter face for the telegram log and the game-over front page only.
@@ -25,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#0d0805',
+  themeColor: '#05070c',
   colorScheme: 'dark',
   viewportFit: 'cover',
 };
@@ -34,7 +42,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
   return (
     <html
       lang="en"
-      className={`${geist.variable} ${bigShoulders.variable} ${typewriter.variable} antialiased`}
+      className={`${geist.variable} ${bigShoulders.variable} ${bodoni.variable} ${typewriter.variable} antialiased`}
     >
       <body>
         <a

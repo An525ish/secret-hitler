@@ -114,13 +114,16 @@ Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason
 
 ## 5. UX and visual direction
 
-### Concept: "Poster Noir"
+### Concept: "The Assembly"
 
-1930s propaganda poster meets modern mobile. A warm dark room, a long wooden table under a banker's lamp, and cream paper objects on it (cards, placards, name tags, the log). Landing, lobby and big moments use the full poster split: navy on the left, crimson on the right. Bold condensed display type, rubber stamps, hard print shadows. Players are original character silhouettes. Two faction colors carry the whole game.
+A 1930s Art Deco parliament chamber, drawn in CSS 3D. Black lacquer and obsidian, marble floors, gold foil, velvet benches and a jade speaker's lamp on the rostrum. Players sit on benches in a horseshoe seen in perspective; brass split-flap boards carry the room code, the tracks and the big headlines. Players are original character silhouettes. Two faction colors carry the whole game: lapis for Liberals, oxblood for Fascists.
 
-- Colors (OKLCH tokens): ink `oklch(0.14 0.012 50)` (warm charcoal), paper `oklch(0.93 0.03 85)` (aged cream), Liberal `oklch(0.72 0.08 240)` with print navy `oklch(0.36 0.07 248)`, Fascist `oklch(0.68 0.17 30)` with print crimson `oklch(0.38 0.13 27)`, Hitler accent `oklch(0.50 0.19 26)`, brass lamp light for the one interactive accent, walnut `wood` for the table, `kraft` for card backs.
+The revamp lands screen by screen (landing first). Screens not yet revamped keep their Poster Noir pieces (wood table, kraft card backs, stamps) until their step; they share the retuned tokens, so the app stays coherent in between.
+
+- Colors (OKLCH tokens, names kept): ink (cool obsidian), paper (marble ivory), Liberal lapis with a deep print lapis, Fascist oxblood with a deep print oxblood, Hitler accent, `brass` as gold foil for the one interactive accent, `marble` for floors, `jade` for the speaker's lamp. `wood` and `kraft` stay until the stage is rebuilt.
+- 3D is CSS only: one perspective scene, a floor plane tilted with `rotateX`, lighting baked into gradients, nothing that loops. Static once the entrance plays, so idle pages cost no battery. No WebGL.
 - Factions are never color-only: Liberal = dove + stripe pattern, Fascist = lizard + dot pattern, Hitler = lizard with a small crown. Original marks, no real symbols. Works for colorblind players.
-- Type: `Big Shoulders` (headlines, cards, room code) + `Geist` (UI text) via `next/font`.
+- Type: `Bodoni Moda` (headlines, the wordmark) + `Big Shoulders` (buttons, cards, numerals, split-flap characters) + `Geist` (UI text) via `next/font`.
 - Motion: physical. Cards flip, slide, and stack with spring physics. Big moments (enactment, execution, win) get a 1-2 s staged sequence; everything else under 250 ms. All of it respects `prefers-reduced-motion`.
 - Haptics via `navigator.vibrate` where supported (Android). Optional sound effects, off by default.
 
@@ -143,7 +146,7 @@ The camera is derived from the view: it moves on your turn and at big moments, c
 
 ### Key moments
 
-1. **Landing**: name + avatar, two buttons: Create room, Join with code.
+1. **Landing: take your seat.** A small chamber in perspective with your lit seat at the front, a neighbour on each side and four benches up each arm of the horseshoe, evenly spaced, so 11 seats show and none stands empty. Your gold nameplate shows the name you type and the character you pick sits in your seat (a spare character takes their bench). A Host a game / Join a game switch picks the one action: Create room, or Join room with a 4-letter code typed into split-flap tiles. Phones: the chamber on top, the form below, the action in a sticky bottom bar. Desktop (64rem+): a full-height split, the chamber and the wordmark on the left, the form in a gold-framed panel on the right, no page scroll.
 2. **Lobby**: huge room code, Share (Web Share API, clipboard fallback), live player list, kick, Start when 5+. QR code in milestone 5.
 3. **Role reveal**: sealed envelope. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
 4. **Nominate**: tap a player, then hold the button to nominate; ineligible players are dimmed with the reason on long-press.

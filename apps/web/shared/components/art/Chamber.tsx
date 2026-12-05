@@ -1,0 +1,111 @@
+import type { CSSProperties } from 'react';
+import { cn } from '../../utils/cn';
+import { Bench, Rostrum, YourSeat } from './chamberParts';
+
+type Props = {
+  /**
+   * The character on each bench. The first two are your neighbours on the front row, the rest
+   * share the horseshoe, alternating left and right from the front back to the rostrum.
+   */
+  benches: readonly number[];
+  /** Your seat at the front: your character (`null` while unknown) and its nameplate text. */
+  seat: { avatar: number | null; name: string };
+  className?: string;
+};
+
+/** Degrees kept clear at the far end (the rostrum) and where the horseshoe starts beside you. */
+const ROSTRUM_GAP = 36;
+const ARC_FROM = 58;
+/** Depth scale: far benches shrink to `FAR`, near ones grow by `GROWTH`; your seat is bigger. */
+const FAR = 0.7;
+const GROWTH = 0.5;
+const SEAT_SCALE = 1.9;
+/** Your neighbours flank your seat on the front row, a little behind it and smaller. */
+const NEIGHBOURS: readonly Spot[] = [
+  { ux: -0.56, uy: 0.94, s: 1.3 },
+  { ux: 0.56, uy: 0.94, s: 1.3 },
+];
+
+/** A point on the unit circle (`chamber.css` stretches it to the ellipse) and its depth scale. */
+type Spot = { ux: number; uy: number; s: number };
+
+/** Rounded, so the server and every browser engine print the same style attribute. */
+const round = (n: number) => Math.round(n * 1000) / 1000;
+
+/** 90deg is the near end, 270deg the far end (screen y points down). */
+function spotAt(deg: number): Spot {
+  const rad = (deg * Math.PI) / 180;
+  const uy = Math.sin(rad);
+  return { ux: round(Math.cos(rad)), uy: round(uy), s: round(FAR + (GROWTH * (uy + 1)) / 2) };
+}
+
+/** `chamber.css` makes `--ry` this share of `--rx`. */
+const SQUASH = 0.4;
+/** Samples per arc when measuring it: under a degree apart, finer than anyone can see. */
+const STEPS = 100;
+
+/**
+ * `k` angles from `from` to `to`, both ends included (one bench sits midway), an equal distance
+ * apart along the squashed ellipse. Equal angles would bunch benches at the sides.
+ */
+function arc(k: number, from: number, to: number): number[] {
+  const point = (deg: number) => {
+    const rad = (deg * Math.PI) / 180;
+    return { x: Math.cos(rad), y: SQUASH * Math.sin(rad) };
+  };
+  const marks = [{ deg: from, walked: 0 }];
+  let prev = point(from);
+  let walked = 0;
+  for (let i = 1; i <= STEPS; i++) {
+    const deg = from + ((to - from) * i) / STEPS;
+    const next = point(deg);
+    walked += Math.hypot(next.x - prev.x, next.y - prev.y);
+    marks.push({ deg, walked });
+    prev = next;
+  }
+  return Array.from({ length: k }, (_, j) => {
+    const target = walked * (k === 1 ? 0.5 : j / (k - 1));
+    return marks.find((m) => m.walked >= target - 1e-9)?.deg ?? to;
+  });
+}
+
+/** Your neighbours first, then the horseshoe alternating left and right back to the rostrum. */
+function benchSpots(n: number): Spot[] {
+  const front = NEIGHBOURS.slice(0, n);
+  const rest = n - front.length;
+  const left = arc(Math.ceil(rest / 2), 90 + ARC_FROM, 270 - ROSTRUM_GAP).map(spotAt);
+  const right = arc(Math.floor(rest / 2), 90 - ARC_FROM, -90 + ROSTRUM_GAP).map(spotAt);
+  return [...front, ...left.flatMap((spot, i) => (right[i] ? [spot, right[i]] : [spot]))];
+}
+
+const placed = ({ ux, uy, s }: Spot, z = Math.round((uy + 1) * 50)): CSSProperties =>
+  ({ '--ux': ux, '--uy': uy, '--s': s, '--z': z }) as CSSProperties;
+
+/**
+ * The Assembly in miniature: a marble floor in perspective, a horseshoe of benches, the
+ * rostrum at the far end, and your seat at the front. Decorative; props only, no state.
+ */
+export function Chamber({ benches, seat, className }: Props) {
+  const spots = benchSpots(benches.length);
+  return (
+    <div aria-hidden className={cn('chamber-scene', className)}>
+      <div className="chamber-enter">
+        <div className="sunburst chamber-far" />
+        <div className="chamber-floorbox">
+          <div className="chamber-floor" />
+        </div>
+        <div className="chamber-carpet" />
+        <Rostrum />
+        {benches.map((avatar, i) => {
+          const spot = spots[i];
+          return spot && <Bench key={i} avatar={avatar} order={i} style={placed(spot)} />;
+        })}
+        <YourSeat
+          avatar={seat.avatar}
+          name={seat.name}
+          style={placed({ ...spotAt(90), s: SEAT_SCALE }, 200)}
+        />
+      </div>
+    </div>
+  );
+}

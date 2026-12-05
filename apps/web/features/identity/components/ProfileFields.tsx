@@ -20,7 +20,10 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <label htmlFor={nameId} className="text-sm font-medium text-paper-muted">
+        <label
+          htmlFor={nameId}
+          className="font-display text-sm uppercase tracking-[0.2em] text-paper-muted"
+        >
           Your name
         </label>
         <Input
@@ -41,12 +44,14 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
         )}
       </div>
       <fieldset className="flex min-w-0 flex-col gap-2">
-        <legend className="mb-2 text-sm font-medium text-paper-muted">Your character</legend>
+        <legend className="mb-3.5 font-display text-sm uppercase tracking-[0.2em] text-paper-muted">
+          Pick your character
+        </legend>
         <div className="grid grid-cols-6 gap-y-2">
           {CHARACTERS.map((character, i) => (
             <label
               key={character.id}
-              className="flex min-h-11 cursor-pointer items-center justify-center px-1"
+              className="flex min-h-11 cursor-pointer flex-col items-center justify-center gap-0.5 px-1"
             >
               <input
                 type="radio"
@@ -59,7 +64,7 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
               />
               <span
                 className={cn(
-                  'grid aspect-square w-full max-w-16 rounded-pill transition-[translate,scale,opacity] duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brass active:scale-95',
+                  'grid aspect-square w-full max-w-16 rounded-pill ring-1 ring-brass/25 transition-[translate,scale,opacity] duration-150 peer-focus-visible:outline-3 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-brass active:scale-95',
                   i === avatar
                     ? '-translate-y-0.5 ring-2 ring-brass ring-offset-2 ring-offset-ink-950'
                     : 'opacity-60 hover:opacity-90',
@@ -67,6 +72,13 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
               >
                 <Avatar avatar={i} size="sm" className="size-full!" />
               </span>
+              <span
+                aria-hidden
+                className={cn(
+                  'size-1.5 rotate-45 bg-brass transition-opacity duration-150',
+                  i !== avatar && 'opacity-0',
+                )}
+              />
             </label>
           ))}
         </div>

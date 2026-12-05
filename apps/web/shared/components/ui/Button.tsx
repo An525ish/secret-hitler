@@ -13,8 +13,8 @@ const PRINT_PRESS =
 const SOFT_PRESS = 'transition-transform duration-150 active:scale-97 disabled:active:scale-100';
 
 export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
-  primary: cn('bg-brass text-ink-950 hover:bg-brass-strong', PRINT_PRESS),
-  secondary: cn('border-2 border-paper/40 bg-ink-800 text-paper hover:border-paper', SOFT_PRESS),
+  primary: cn('foil-surface text-ink-950 hover:brightness-105', PRINT_PRESS),
+  secondary: cn('border-2 border-brass/35 bg-ink-900 text-paper hover:border-brass', SOFT_PRESS),
   ghost: cn('text-paper hover:text-brass', SOFT_PRESS),
   danger: cn('bg-fascist-deep text-paper hover:bg-hitler', PRINT_PRESS),
 };

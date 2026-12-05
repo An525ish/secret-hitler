@@ -1,29 +1,76 @@
 import Link from 'next/link';
-import { HomeActions } from '@/features/room';
+import { HomeActions, LandingChamber } from '@/features/room';
+import { SuspectMark } from '@/shared/components/art';
+
+const FACTS = ['5 to 10 players', 'One phone each'];
+
+/** "Secret" in italic between gold rules over "HITLER" in red enamel; reads as one name. */
+function Wordmark() {
+  return (
+    <h1
+      id="wordmark"
+      className="relative flex flex-col items-center overflow-hidden px-[0.05em] pb-[0.04em] font-headline text-[clamp(3.5rem,17vw,5.5rem)] leading-none foil-sheen lg:text-[clamp(5.5rem,8vw,9.5rem)]"
+    >
+      <span className="flex w-full items-center gap-[0.4em] text-[0.36em] font-medium tracking-[0.06em] text-paper italic">
+        <span aria-hidden className="h-px flex-1 bg-linear-to-r from-transparent to-brass/80" />
+        Secret
+        <span aria-hidden className="h-px flex-1 bg-linear-to-l from-transparent to-brass/80" />
+      </span>{' '}
+      <span className="-mt-[0.04em] font-bold tracking-[0.03em] uppercase enamel">Hitler</span>
+    </h1>
+  );
+}
+
+/** Small-caps facts separated by gold diamonds. */
+function Facts() {
+  return (
+    <ul className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-display text-xs font-semibold tracking-[0.2em] text-brass uppercase">
+      {FACTS.map((fact, i) => (
+        <li key={fact} className="flex items-center gap-3">
+          {i > 0 && <span aria-hidden className="size-1 rotate-45 bg-brass/70" />}
+          {fact}
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 export default function Home() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-md flex-col px-6 pt-safe pb-safe">
-      <main id="main" className="flex flex-1 flex-col justify-center gap-10 py-10">
-        <header className="flex flex-col gap-3">
-          <h1 className="font-display text-7xl leading-[0.85] font-black tracking-tight uppercase">
-            Secret
-            <br />
-            <span className="text-fascist">Hitler</span>
-          </h1>
-          <p className="text-lg text-paper-muted">
-            5 to 10 players. Liberals against Fascists. One of you is Hitler.
-          </p>
-        </header>
-        <HomeActions />
+    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
+      <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
+        <SuspectMark className="size-10" />
         <Link
           href="/how-to-play"
-          className="self-center text-paper-muted underline underline-offset-2 hover:text-paper"
+          className="flex min-h-11 items-center text-sm font-medium text-paper-muted underline-offset-4 hover:text-paper hover:underline"
         >
           How to play
         </Link>
+      </header>
+
+      <main
+        id="main"
+        className="flex flex-col lg:col-span-2 lg:grid lg:min-h-0 lg:grid-cols-subgrid"
+      >
+        <section aria-labelledby="wordmark" className="flex flex-col lg:min-h-0">
+          <LandingChamber className="-mt-4 h-[42dvh] max-h-[26rem] min-h-64 w-full sm:h-[46dvh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1" />
+          <div className="flex flex-col items-center gap-4 px-5 pt-2 text-center lg:order-first lg:pt-2">
+            <Wordmark />
+            <p className="max-w-[32ch] text-base text-balance text-paper-muted lg:text-lg">
+              Pass laws, cast votes, lie to your friends. One of you is secretly Hitler.
+            </p>
+            <Facts />
+          </div>
+        </section>
+
+        <div className="px-5 pt-8 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:overflow-y-auto lg:px-10 lg:py-6">
+          <div className="sm:mx-auto sm:max-w-lg sm:p-8 sm:deco-frame lg:w-full lg:max-w-md 2xl:max-w-lg 2xl:p-10">
+            <HomeActions />
+          </div>
+        </div>
       </main>
-      <footer className="py-4 text-center text-xs text-paper-muted">
+
+      <footer className="px-5 py-6 text-center text-xs text-paper-muted lg:col-start-2 lg:px-10 lg:pt-2">
         Based on{' '}
         <a href="https://www.secrethitler.com" className="underline underline-offset-2">
           Secret Hitler

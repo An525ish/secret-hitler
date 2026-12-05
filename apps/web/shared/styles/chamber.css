@@ -1,0 +1,200 @@
+/*
+ * The Assembly chamber (`Chamber` art). One size container; only the marble floor is a 3D
+ * plane. Benches stand in screen space on the floor's projected ellipse: `--ux --uy` (unit
+ * circle, from the component) times the radii below, scaled by `--s` (depth) and stacked by
+ * `--z`. The ellipse keeps one shape at every aspect: `--rx` is capped by the height too, and
+ * every size is in `--u`, a fortieth of it. Static after its entrance.
+ */
+@utility chamber-scene {
+  --rx: min(42cqw, 58cqh);
+  --ry: calc(var(--rx) * 0.4);
+  --cy: 58%;
+  --u: calc(var(--rx) / 40);
+  position: relative;
+  container-type: size;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The entrance: a small move in, once. Static afterwards. */
+@utility chamber-enter {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 60%;
+  animation: chamber-enter 1.2s var(--ease-camera) both;
+}
+
+@keyframes chamber-enter {
+  from {
+    opacity: 0;
+    scale: 1.06;
+  }
+}
+
+/* The far end of the horseshoe, where the rostrum stands and the rays start. */
+@utility chamber-far {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--cy) - var(--ry));
+}
+
+/*
+ * The perspective box for the floor. Clips the plane and fades it out round the chamber; the
+ * fade is centred below the ellipse so the far edge melts into the dark instead of a horizon.
+ */
+@utility chamber-floorbox {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  perspective: 90cqh;
+  perspective-origin: 50% 0%;
+  mask-image: radial-gradient(
+    min(var(--rx) * 1.5, 50cqw) calc(var(--ry) * 1.7) at 50% calc(var(--cy) + var(--ry) * 0.3),
+    black 40%,
+    transparent 100%
+  );
+}
+
+/* Black and ivory marble laid in a checker, tilted back, with the lamp's pool of light. */
+@utility chamber-floor {
+  position: absolute;
+  top: calc(var(--cy) - var(--ry) - 6 * var(--u));
+  left: -60%;
+  right: -60%;
+  bottom: -80%;
+  transform-origin: 50% 0%;
+  rotate: x 64deg;
+  background:
+    radial-gradient(
+      30% 22% at 50% 14%,
+      color-mix(in oklch, var(--color-brass) 16%, transparent),
+      transparent
+    ),
+    repeating-conic-gradient(
+        color-mix(in oklch, var(--color-marble) 11%, var(--color-ink-900)) 0 25%,
+        var(--color-ink-950) 0 50%
+      )
+      50% 0 / calc(12 * var(--u)) calc(12 * var(--u));
+}
+
+/*
+ * The carpet the benches stand on: the bench ellipse, widened by half its border so the
+ * benches sit on its middle, gold-edged on both sides, open at the far end for the rostrum.
+ */
+@utility chamber-carpet {
+  position: absolute;
+  left: calc(50% - var(--rx) - 3 * var(--u));
+  top: calc(var(--cy) - var(--ry) - 3 * var(--u));
+  width: calc(2 * var(--rx) + 6 * var(--u));
+  height: calc(2 * var(--ry) + 6 * var(--u));
+  border-radius: 50%;
+  border: calc(6 * var(--u)) solid var(--color-ink-800);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-brass) 40%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 40%, transparent);
+  mask-image: conic-gradient(from -38deg, transparent 0 76deg, black 76deg);
+}
+
+/* Static Deco rays behind the rostrum, fading out from the centre. */
+@utility sunburst {
+  width: calc(150 * var(--u));
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: repeating-conic-gradient(
+    color-mix(in oklch, var(--color-brass) 10%, transparent) 0 1.2deg,
+    transparent 1.2deg 7.5deg
+  );
+  mask-image: radial-gradient(closest-side, black, transparent 70%);
+}
+
+/* One bench: a seated character behind a desk, anchored at its desk on the ellipse. */
+@utility chamber-bench {
+  position: absolute;
+  left: calc(50% + var(--ux) * var(--rx));
+  top: calc(var(--cy) + var(--uy) * var(--ry));
+  z-index: var(--z);
+  width: calc(var(--s) * 12 * var(--u));
+  translate: -50% -72%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: calc(var(--s) * 2.4 * var(--u));
+}
+
+/* The desk front with its top face baked into the gradient: lit edge, gold rim, shade below. */
+@utility chamber-desk {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 0;
+  padding-bottom: 38%;
+  margin-top: -18%;
+  border-radius: 0.2em 0.2em 0.1em 0.1em;
+  background: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--color-marble) 30%, var(--color-ink-700)) 0 14%,
+    var(--color-brass-strong) 14% 19%,
+    var(--color-ink-800) 19% 70%,
+    var(--color-ink-950)
+  );
+  box-shadow: 0 0.35em 0.5em -0.2em oklch(0 0 0 / 0.7);
+}
+
+/* The vote lamp on a desk: turns on once, in order round the chamber (`--i`). */
+@utility chamber-light {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 18%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper),
+    var(--color-brass) 45%,
+    transparent
+  );
+  box-shadow: 0 0 0.6em 0.15em color-mix(in oklch, var(--color-brass) 55%, transparent);
+  animation: chamber-light 400ms ease-out both;
+  animation-delay: calc(700ms + var(--i, 0) * 90ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-delay: 0s;
+  }
+}
+
+@keyframes chamber-light {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The speaker's rostrum front: gold fluting on lacquer, lit from the lamp above. */
+@utility chamber-rostrum {
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-jade) 25%, transparent),
+      transparent 45%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--color-brass) 40%, transparent) 0 1px,
+      transparent 1px 12%
+    ),
+    linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
+  box-shadow: 0 var(--u) calc(2 * var(--u)) oklch(0 0 0 / 0.6);
+}
+
+/* The warm cone over your seat. Anchored at its bottom centre. */
+@utility chamber-spot {
+  position: absolute;
+  z-index: -1;
+  translate: -50% -100%;
+  background: radial-gradient(
+    50% 100% at 50% 100%,
+    color-mix(in oklch, var(--color-brass) 30%, transparent),
+    transparent
+  );
+}
