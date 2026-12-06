@@ -26,7 +26,7 @@ apps/web/
   features/
     identity/   name + avatar, seat tokens in localStorage
     room/       socket connection lifecycle, room store, join/leave, lobby UI
-    game/       stage (table + camera), frame (letterbox bars), close-ups, moments, claims, log
+    game/       stage (table + camera), frame (policy rails, menu, caption fade), close-ups, moments, claims, log
     tutorial/   how-to-play content, first-game overlay
       <feature>/
         components/   hooks/   stores/   utils/

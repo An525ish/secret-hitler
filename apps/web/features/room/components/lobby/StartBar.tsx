@@ -9,7 +9,7 @@ type Props = { room: RoomView; onStart: () => void; starting: boolean; className
 
 /**
  * The quorum and the host's Start; everyone else sees who they are waiting on. Stacked on phones;
- * on desktop a row, the quorum on the left and the action on the right, like the game's bottom bar.
+ * on desktop a row, the quorum on the left and the action on the right, like the game's caption.
  */
 export function StartBar({ room, onStart, starting, className }: Props) {
   const host = room.seats.find((s) => s.id === room.hostId);

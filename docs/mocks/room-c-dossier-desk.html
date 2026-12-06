@@ -1,0 +1,2166 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Secret Hitler · The Dossier Desk</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,600;0,6..96,700;1,6..96,400;1,6..96,600&family=Geist:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ═══ TOKENS ═══ */
+      :root {
+        --ink-950: oklch(0.13 0.012 265);
+        --ink-900: oklch(0.17 0.014 265);
+        --ink-800: oklch(0.22 0.016 265);
+        --ink-700: oklch(0.31 0.018 265);
+        --ink-600: oklch(0.52 0.02 265);
+        --paper: oklch(0.95 0.012 90);
+        --paper-muted: oklch(0.78 0.015 85);
+        --brass: oklch(0.82 0.12 84);
+        --brass-strong: oklch(0.72 0.13 78);
+        --liberal: oklch(0.72 0.1 250);
+        --liberal-deep: oklch(0.36 0.11 258);
+        --fascist: oklch(0.68 0.16 25);
+        --fascist-deep: oklch(0.36 0.12 20);
+        --marble: oklch(0.86 0.012 90);
+        --jade: oklch(0.62 0.11 165);
+        --wood: oklch(0.42 0.07 50);
+        --wood-deep: oklch(0.26 0.05 45);
+        --kraft: oklch(0.62 0.06 70);
+        --ease-spring: linear(
+          0,
+          0.009,
+          0.035 2.1%,
+          0.141,
+          0.281 6.7%,
+          0.723 12.9%,
+          0.938 16.7%,
+          1.017,
+          1.077,
+          1.121,
+          1.149 24.3%,
+          1.159,
+          1.163,
+          1.161,
+          1.154 29.9%,
+          1.129 32.8%,
+          1.051 39.6%,
+          1.017 43.1%,
+          0.991,
+          0.977 51%,
+          0.974 53.8%,
+          0.975 57.1%,
+          0.997 69.8%,
+          1.003 76.9%,
+          1
+        );
+        --ease-camera: cubic-bezier(0.65, 0, 0.35, 1);
+        --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+
+      /* ═══ RESET & BASE ═══ */
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        color-scheme: dark;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        min-height: 100dvh;
+        height: 100dvh;
+        overflow: hidden;
+        background-color: var(--ink-950);
+        background-image:
+          radial-gradient(
+            60% 45% at 0% 0%,
+            color-mix(in oklch, var(--liberal-deep) 8%, transparent),
+            transparent
+          ),
+          radial-gradient(
+            60% 45% at 100% 0%,
+            color-mix(in oklch, var(--fascist-deep) 8%, transparent),
+            transparent
+          ),
+          radial-gradient(120% 80% at 50% 0%, var(--ink-900), var(--ink-950) 70%);
+        background-attachment: fixed;
+        color: var(--paper);
+        font-family: 'Geist', ui-sans-serif, system-ui, sans-serif;
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        pointer-events: none;
+        opacity: 0.07;
+        mix-blend-mode: overlay;
+        background-image: var(--noise);
+      }
+
+      /* ═══ LAYOUT ═══ */
+      #game {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      /* ── TOP BAR: Policy Tracks ── */
+      #tracks-bar {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.45rem 0.75rem 0.4rem;
+        background: linear-gradient(180deg, var(--ink-900), var(--ink-950));
+        border-bottom: 1px solid color-mix(in oklch, var(--brass) 18%, transparent);
+        position: relative;
+        z-index: 10;
+      }
+
+      .track-plaque {
+        flex: 1;
+        max-width: 280px;
+        border-radius: 6px;
+        padding: 0.28rem 0.45rem 0.3rem;
+        border: 1px solid color-mix(in oklch, var(--brass) 40%, transparent);
+        box-shadow:
+          inset 0 1px 0 oklch(1 0 0 / 0.07),
+          0 2px 8px -3px oklch(0 0 0 / 0.6);
+        position: relative;
+        overflow: hidden;
+      }
+      .track-liberal {
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--liberal-deep), var(--ink-950) 35%),
+          color-mix(in oklch, var(--liberal-deep), var(--ink-950) 55%)
+        );
+        border-color: color-mix(in oklch, var(--liberal) 35%, transparent);
+      }
+      .track-fascist {
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--fascist-deep), var(--ink-950) 35%),
+          color-mix(in oklch, var(--fascist-deep), var(--ink-950) 55%)
+        );
+        border-color: color-mix(in oklch, var(--fascist) 35%, transparent);
+      }
+      .track-label {
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.55rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        margin-bottom: 0.25rem;
+        opacity: 0.75;
+      }
+      .track-label svg {
+        width: 10px;
+        height: 10px;
+        flex-shrink: 0;
+      }
+      .track-slots {
+        display: flex;
+        gap: 0.2rem;
+        align-items: center;
+      }
+      .slot {
+        flex: 1;
+        aspect-ratio: 2/3;
+        max-height: 26px;
+        border-radius: 3px;
+        border: 1px solid color-mix(in oklch, var(--brass) 18%, transparent);
+        background: oklch(0 0 0 / 0.3);
+        position: relative;
+        overflow: hidden;
+        transition: transform 300ms var(--ease-spring);
+      }
+      .slot.filled-liberal {
+        background: linear-gradient(
+          180deg,
+          var(--liberal),
+          color-mix(in oklch, var(--liberal-deep), var(--liberal) 40%)
+        );
+        border-color: color-mix(in oklch, var(--liberal) 70%, transparent);
+        box-shadow: 0 0 6px color-mix(in oklch, var(--liberal) 35%, transparent);
+      }
+      .slot.filled-fascist {
+        background: linear-gradient(
+          180deg,
+          var(--fascist),
+          color-mix(in oklch, var(--fascist-deep), var(--fascist) 40%)
+        );
+        border-color: color-mix(in oklch, var(--fascist) 70%, transparent);
+        box-shadow: 0 0 6px color-mix(in oklch, var(--fascist) 35%, transparent);
+      }
+      .slot-icon {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+      }
+      .slot-icon svg {
+        width: 55%;
+        height: 55%;
+        opacity: 0.7;
+      }
+      .slot-power {
+        position: absolute;
+        bottom: 1px;
+        left: 0;
+        right: 0;
+        text-align: center;
+        font-size: 4px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        opacity: 0.6;
+      }
+
+      .election-tracker {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.2rem;
+        padding: 0 0.4rem;
+      }
+      .tracker-label {
+        font-size: 0.48rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        opacity: 0.65;
+        white-space: nowrap;
+      }
+      .tracker-pips {
+        display: flex;
+        gap: 0.3rem;
+      }
+      .tracker-pip {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in oklch, var(--brass) 40%, transparent);
+        background: oklch(0 0 0 / 0.4);
+        transition:
+          background 300ms,
+          box-shadow 300ms;
+      }
+      .tracker-pip.active {
+        background: var(--fascist);
+        border-color: color-mix(in oklch, var(--fascist) 80%, transparent);
+        box-shadow: 0 0 5px color-mix(in oklch, var(--fascist) 50%, transparent);
+      }
+
+      /* ── LINEUP ── */
+      #lineup {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: flex-end;
+        gap: 0.3rem;
+        padding: 0.5rem 0.6rem 0.5rem;
+        overflow-x: auto;
+        scrollbar-width: none;
+        border-bottom: 1px solid color-mix(in oklch, var(--brass) 10%, transparent);
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--ink-900) 50%, transparent),
+          transparent
+        );
+        /* try to fit all 7 */
+        justify-content: center;
+      }
+      #lineup::-webkit-scrollbar {
+        display: none;
+      }
+
+      .portrait-card {
+        flex: 0 0 auto;
+        /* phone: smaller to fit 7 */
+        width: 50px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.2rem;
+        position: relative;
+        transition:
+          transform 250ms var(--ease-spring),
+          opacity 250ms;
+      }
+
+      .portrait-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: 2px solid color-mix(in oklch, var(--ink-600) 55%, transparent);
+        background: var(--ink-800);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        overflow: visible;
+        transition:
+          border-color 300ms,
+          box-shadow 300ms;
+        flex-shrink: 0;
+      }
+      .portrait-card.is-president .portrait-avatar {
+        border-color: var(--brass);
+        box-shadow:
+          0 0 0 1px color-mix(in oklch, var(--brass) 55%, transparent),
+          0 0 12px color-mix(in oklch, var(--brass) 30%, transparent);
+      }
+      .portrait-card.is-chancellor .portrait-avatar {
+        border-color: var(--liberal);
+        box-shadow:
+          0 0 0 1px color-mix(in oklch, var(--liberal) 55%, transparent),
+          0 0 12px color-mix(in oklch, var(--liberal) 25%, transparent);
+      }
+      .portrait-card.voted .portrait-avatar::after {
+        content: '✓';
+        position: absolute;
+        bottom: -3px;
+        right: -3px;
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background: var(--ink-800);
+        border: 1px solid color-mix(in oklch, var(--brass) 60%, transparent);
+        font-size: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--brass);
+        line-height: 15px;
+        text-align: center;
+      }
+      .portrait-card.executed .portrait-avatar {
+        opacity: 0.3;
+        filter: grayscale(0.9);
+      }
+
+      .char-svg {
+        width: 32px;
+        height: 32px;
+      }
+
+      .portrait-name {
+        font-size: 0.52rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        text-align: center;
+        white-space: nowrap;
+        transition: color 200ms;
+        max-width: 50px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .portrait-card.is-president .portrait-name,
+      .portrait-card.is-chancellor .portrait-name {
+        color: var(--brass);
+      }
+      .portrait-card.is-you .portrait-name {
+        color: var(--paper);
+      }
+
+      .portrait-badge {
+        position: absolute;
+        top: -8px;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        font-size: 0.42rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 1px 5px 1.5px;
+        border-radius: 2px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      .badge-president {
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--brass), var(--paper) 35%),
+          var(--brass) 45%,
+          var(--brass-strong)
+        );
+        color: var(--ink-950);
+        box-shadow: 0 1px 3px oklch(0 0 0 / 0.5);
+      }
+      .badge-chancellor {
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--liberal), var(--paper) 20%),
+          var(--liberal-deep)
+        );
+        color: var(--paper);
+        box-shadow: 0 1px 3px oklch(0 0 0 / 0.5);
+      }
+      .badge-term-limited {
+        background: color-mix(in oklch, var(--ink-800) 90%, transparent);
+        color: var(--paper-muted);
+        border: 1px solid color-mix(in oklch, var(--ink-600) 40%, transparent);
+        opacity: 0.7;
+        font-size: 0.38rem;
+      }
+
+      /* ── DESK ── */
+      #desk {
+        flex: 1 1 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        /* Dark walnut/leather surface */
+        background:
+          radial-gradient(
+            80% 55% at 50% 100%,
+            color-mix(in oklch, var(--jade) 14%, transparent),
+            transparent 70%
+          ),
+          radial-gradient(
+            100% 40% at 50% 50%,
+            color-mix(in oklch, var(--brass) 4%, transparent),
+            transparent
+          ),
+          linear-gradient(
+            180deg,
+            var(--ink-900) 0%,
+            color-mix(in oklch, var(--wood-deep), var(--ink-950) 30%) 55%,
+            var(--wood-deep) 100%
+          );
+      }
+      /* Jade lamp glow pool from above */
+      #desk::before {
+        content: '';
+        position: absolute;
+        left: 50%;
+        top: 0;
+        width: 70%;
+        height: 50%;
+        transform: translateX(-50%);
+        background: radial-gradient(
+          55% 65% at 50% 0%,
+          color-mix(in oklch, var(--jade) 22%, transparent),
+          color-mix(in oklch, var(--jade) 7%, transparent) 55%,
+          transparent 80%
+        );
+        pointer-events: none;
+        z-index: 0;
+      }
+      /* Subtle wood grain */
+      #desk::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background-image: repeating-linear-gradient(
+          87deg,
+          color-mix(in oklch, var(--paper) 1.5%, transparent) 0 1px,
+          transparent 1px 20px
+        );
+        pointer-events: none;
+        opacity: 0.3;
+        z-index: 0;
+      }
+
+      /* Beveled brass edge at top of desk */
+      #desk-edge {
+        flex: 0 0 7px;
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--marble) 18%, var(--ink-700)),
+          var(--brass-strong) 25% 55%,
+          var(--ink-800)
+        );
+        box-shadow: 0 1px 0 color-mix(in oklch, var(--paper) 8%, transparent);
+        position: relative;
+        z-index: 1;
+      }
+
+      /* Desk content: caption + tray anchored at bottom */
+      #desk-content {
+        flex: 1 1 0;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end; /* anchor to bottom */
+        padding: 0.75rem 0.75rem 0.75rem;
+        z-index: 1;
+        gap: 0.75rem;
+        overflow: hidden;
+      }
+
+      /* Decorative lamp above caption (CSS only) */
+      #desk-lamp-css {
+        position: absolute;
+        top: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 1px;
+        height: 1px;
+        pointer-events: none;
+        z-index: 0;
+      }
+      #desk-lamp-css::before {
+        content: '';
+        position: absolute;
+        left: -40px;
+        top: -6px;
+        width: 80px;
+        height: 36px;
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--jade) 65%, var(--ink-800)) 0%,
+          color-mix(in oklch, var(--jade) 30%, var(--ink-900)) 100%
+        );
+        clip-path: polygon(28% 0, 72% 0, 100% 100%, 0% 100%);
+        border-bottom: 1.5px solid color-mix(in oklch, var(--brass) 55%, transparent);
+        opacity: 0.65;
+      }
+      #desk-lamp-css::after {
+        content: '';
+        position: absolute;
+        left: -1px;
+        top: 30px;
+        width: 2px;
+        height: 16px;
+        background: var(--brass-strong);
+        opacity: 0.5;
+      }
+
+      /* Waiting ambient: a dossier folder hint in the desk center */
+      .desk-ambient {
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        opacity: 0.18;
+        pointer-events: none;
+        user-select: none;
+        z-index: 0;
+      }
+      .ambient-envelope {
+        width: 72px;
+        height: 50px;
+        border-radius: 4px;
+        background: linear-gradient(180deg, var(--ink-800), var(--ink-900));
+        border: 1px solid color-mix(in oklch, var(--brass) 45%, transparent);
+        box-shadow:
+          inset 0 0 0 1px color-mix(in oklch, var(--brass) 18%, transparent),
+          0 4px 12px oklch(0 0 0 / 0.5);
+        position: relative;
+      }
+      .ambient-envelope::before {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background:
+          linear-gradient(
+            135deg,
+            color-mix(in oklch, var(--ink-700) 80%, transparent) 50%,
+            transparent 50%
+          ),
+          linear-gradient(
+            225deg,
+            color-mix(in oklch, var(--ink-700) 80%, transparent) 50%,
+            transparent 50%
+          );
+        clip-path: polygon(0 0, 50% 55%, 100% 0);
+        border-radius: 4px 4px 0 0;
+      }
+      .ambient-seal {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--fascist-deep);
+        position: absolute;
+        bottom: 10px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+      .ambient-label {
+        font-size: 0.55rem;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--brass);
+      }
+
+      /* ── ACTION CAPTION ── */
+      #action-caption {
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .caption-action {
+        font-family: 'Bodoni Moda', ui-serif, Georgia, serif;
+        font-size: clamp(1rem, 4vw, 1.3rem);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        color: var(--paper);
+        line-height: 1.25;
+        margin-bottom: 0.2rem;
+      }
+      .caption-hint {
+        font-size: 0.6rem;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        opacity: 0.6;
+      }
+
+      /* ── TRAY ── */
+      #tray-slot {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.6rem;
+        flex-shrink: 0;
+      }
+
+      /* ── BALLOT CARDS ── */
+      .ballot-row {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        align-items: flex-end;
+      }
+      .ballot-card {
+        width: clamp(90px, 24vw, 120px);
+        aspect-ratio: 2/3;
+        border-radius: 10px;
+        border: 2px solid;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 350ms var(--ease-spring),
+          box-shadow 250ms;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .ballot-card:hover {
+        transform: translateY(-4px) scale(1.02);
+      }
+      .ballot-card:active {
+        transform: scale(0.95);
+      }
+      .ballot-card.selected {
+        transform: translateY(-10px) scale(1.04);
+      }
+
+      .ballot-ja {
+        background-color: var(--paper);
+        background-image:
+          linear-gradient(
+            118deg,
+            transparent 38%,
+            color-mix(in oklch, var(--ink-600) 18%, transparent) 40%,
+            transparent 43%
+          ),
+          linear-gradient(
+            62deg,
+            transparent 64%,
+            color-mix(in oklch, var(--ink-600) 12%, transparent) 65.5%,
+            transparent 68%
+          ),
+          radial-gradient(120% 80% at 30% 15%, var(--paper), var(--marble));
+        border-color: var(--brass-strong);
+        color: var(--ink-950);
+        box-shadow:
+          0 4px 12px oklch(0 0 0 / 0.5),
+          inset 0 1px 0 oklch(1 0 0 / 0.6);
+      }
+      .ballot-nein {
+        background-image:
+          radial-gradient(
+            120% 60% at 50% 0%,
+            color-mix(in oklch, var(--paper) 9%, transparent),
+            transparent 60%
+          ),
+          linear-gradient(170deg, var(--ink-800), var(--ink-950));
+        border-color: var(--brass);
+        color: var(--paper);
+        box-shadow:
+          0 4px 12px oklch(0 0 0 / 0.6),
+          inset 0 1px 0 oklch(1 0 0 / 0.08);
+      }
+      .ballot-label {
+        font-family: 'Bodoni Moda', ui-serif, Georgia, serif;
+        font-size: clamp(1.3rem, 5vw, 1.7rem);
+        font-weight: 700;
+        line-height: 1;
+      }
+      .ballot-sub {
+        font-size: 0.48rem;
+        font-weight: 600;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        opacity: 0.6;
+      }
+      .seal-ring {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        border: 1px solid color-mix(in oklch, var(--brass-strong) 80%, transparent);
+        box-shadow: inset 0 0 0 2px color-mix(in oklch, var(--brass) 22%, transparent);
+        display: grid;
+        place-items: center;
+      }
+
+      /* Vote status chips */
+      .vote-chips-row {
+        display: flex;
+        gap: 0.3rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        max-width: 360px;
+      }
+      .vote-chip {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem 0.55rem;
+        border-radius: 999px;
+        font-size: 0.55rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        animation: fade-up 300ms ease-out var(--delay, 0ms) both;
+      }
+      .chip-ja {
+        background: color-mix(in oklch, var(--liberal-deep) 60%, var(--ink-800));
+        border: 1px solid color-mix(in oklch, var(--liberal) 40%, transparent);
+        color: var(--liberal);
+      }
+      .chip-nein {
+        background: color-mix(in oklch, var(--fascist-deep) 60%, var(--ink-800));
+        border: 1px solid color-mix(in oklch, var(--fascist) 40%, transparent);
+        color: var(--fascist);
+      }
+      .chip-wait {
+        background: var(--ink-800);
+        border: 1px solid color-mix(in oklch, var(--ink-600) 35%, transparent);
+        color: var(--paper-muted);
+      }
+
+      /* ── CLOSE-UP TRAY ── */
+      .closeup-tray {
+        width: 100%;
+        max-width: 400px;
+        border-radius: 12px;
+        border: 1px solid color-mix(in oklch, var(--brass) 45%, transparent);
+        background:
+          radial-gradient(
+            120% 45% at 50% 0%,
+            color-mix(in oklch, var(--brass) 9%, transparent),
+            transparent
+          ),
+          linear-gradient(180deg, var(--ink-900), var(--ink-950));
+        box-shadow:
+          inset 0 1px 0 color-mix(in oklch, var(--paper) 10%, transparent),
+          0 8px 32px oklch(0 0 0 / 0.6);
+        padding: 1rem 1rem 1.25rem;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.75rem;
+        position: relative;
+      }
+      .closeup-tray::before {
+        content: '';
+        position: absolute;
+        left: 1.5rem;
+        right: 1.5rem;
+        top: 0.5rem;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          color-mix(in oklch, var(--brass) 35%, transparent) 50%,
+          transparent
+        );
+      }
+
+      /* ── DISPATCH BOX ── */
+      .dispatch-box {
+        position: relative;
+        isolation: isolate;
+        border-radius: 14px;
+        padding: 1.25rem 0.75rem 0.75rem;
+        background:
+          radial-gradient(
+            90% 70% at 50% 40%,
+            color-mix(in oklch, var(--fascist-deep), var(--fascist) 16%),
+            transparent
+          ),
+          linear-gradient(
+            180deg,
+            color-mix(in oklch, var(--fascist-deep), var(--ink-950) 55%),
+            var(--fascist-deep) 30%,
+            color-mix(in oklch, var(--fascist-deep), var(--ink-950) 35%)
+          );
+        box-shadow:
+          0 0 0 1px var(--brass-strong),
+          0 0 0 3px color-mix(in oklch, var(--ink-950) 70%, transparent),
+          0 0 0 4px color-mix(in oklch, var(--brass) 45%, transparent),
+          inset 0 14px 18px -10px oklch(0 0 0 / 0.7),
+          0 12px 24px oklch(0 0 0 / 0.6);
+        width: 100%;
+        max-width: 320px;
+      }
+      .dispatch-box::before {
+        content: '';
+        position: absolute;
+        inset: -0.5rem -0.25rem auto;
+        z-index: -1;
+        height: 1rem;
+        border-radius: 10px 10px 4px 4px;
+        background: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--fascist), var(--fascist-deep) 45%),
+          var(--fascist-deep)
+        );
+        box-shadow:
+          inset 0 1px 0 color-mix(in oklch, var(--paper) 25%, transparent),
+          inset 0 -2px 0 var(--brass-strong);
+      }
+      .dispatch-box::after {
+        content: '';
+        position: absolute;
+        inset: 0.75rem 0.375rem 0.375rem;
+        z-index: 0;
+        pointer-events: none;
+        border: 1px solid color-mix(in oklch, var(--brass) 22%, transparent);
+        border-radius: 8px;
+      }
+      .dispatch-label {
+        position: absolute;
+        top: -1.1rem;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.48rem;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: var(--brass);
+        white-space: nowrap;
+      }
+      .policy-cards-row {
+        display: flex;
+        gap: 0.6rem;
+        justify-content: center;
+        position: relative;
+        z-index: 1;
+      }
+      .policy-card {
+        flex: 1;
+        max-width: 80px;
+        aspect-ratio: 2/3;
+        border-radius: 8px;
+        border: 1.5px solid;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.3rem;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 350ms var(--ease-spring),
+          opacity 250ms,
+          box-shadow 200ms;
+        user-select: none;
+      }
+      .policy-card:hover:not(.selected-discard) {
+        transform: translateY(-6px) scale(1.04);
+      }
+      .policy-card:active:not(.selected-discard) {
+        transform: scale(0.96);
+      }
+      .policy-liberal {
+        background: linear-gradient(
+          180deg,
+          var(--liberal),
+          color-mix(in oklch, var(--liberal-deep), var(--liberal) 40%)
+        );
+        border-color: color-mix(in oklch, var(--liberal) 70%, transparent);
+        color: var(--paper);
+        box-shadow:
+          0 4px 10px oklch(0 0 0 / 0.5),
+          0 0 8px color-mix(in oklch, var(--liberal) 25%, transparent);
+      }
+      .policy-fascist {
+        background: linear-gradient(
+          180deg,
+          var(--fascist),
+          color-mix(in oklch, var(--fascist-deep), var(--fascist) 40%)
+        );
+        border-color: color-mix(in oklch, var(--fascist) 70%, transparent);
+        color: var(--paper);
+        box-shadow:
+          0 4px 10px oklch(0 0 0 / 0.5),
+          0 0 8px color-mix(in oklch, var(--fascist) 25%, transparent);
+      }
+      .policy-card.selected-discard {
+        opacity: 0.35;
+        transform: scale(0.88) rotate(-3deg) translateY(6px);
+        pointer-events: none;
+      }
+      .policy-name {
+        font-size: 0.42rem;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        line-height: 1;
+        color: var(--paper);
+      }
+
+      /* ── PRIMARY BUTTON ── */
+      .primary-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        width: 100%;
+        max-width: 300px;
+        padding: 0.8rem 1.5rem;
+        border-radius: 999px;
+        border: none;
+        cursor: pointer;
+        font-family: 'Geist', ui-sans-serif, sans-serif;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        position: relative;
+        overflow: hidden;
+        transition:
+          transform 200ms var(--ease-spring),
+          box-shadow 200ms;
+        background-image: linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--brass), var(--paper) 35%),
+          var(--brass) 45%,
+          var(--brass-strong)
+        );
+        color: var(--ink-950);
+        box-shadow:
+          inset 0 1px 0 color-mix(in oklch, var(--paper) 70%, transparent),
+          inset 0 -2px 0 color-mix(in oklch, var(--ink-950) 25%, transparent),
+          0 4px 14px oklch(0 0 0 / 0.5);
+      }
+      .primary-btn:hover {
+        transform: translateY(-1px);
+        box-shadow:
+          inset 0 1px 0 color-mix(in oklch, var(--paper) 70%, transparent),
+          0 6px 18px oklch(0 0 0 / 0.6);
+      }
+      .primary-btn:active {
+        transform: scale(0.97);
+      }
+      .primary-btn:disabled {
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      .primary-btn::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+          100deg,
+          transparent 35%,
+          color-mix(in oklch, var(--paper) 85%, transparent) 50%,
+          transparent 65%
+        );
+        mix-blend-mode: overlay;
+        translate: 110% 0;
+        animation: foil-sheen 1.6s var(--ease-camera) 1s backwards;
+      }
+      @keyframes foil-sheen {
+        from {
+          translate: -110% 0;
+        }
+      }
+
+      .secondary-btn {
+        padding: 0.6rem 1.2rem;
+        border-radius: 999px;
+        border: 1px solid color-mix(in oklch, var(--brass) 40%, transparent);
+        background: transparent;
+        color: var(--paper-muted);
+        font-family: 'Geist', ui-sans-serif, sans-serif;
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          transform 200ms,
+          border-color 200ms,
+          color 200ms;
+      }
+      .secondary-btn:hover {
+        border-color: var(--brass);
+        color: var(--brass);
+        transform: translateY(-1px);
+      }
+
+      /* ── OVERLAYS ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 500;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 2rem 1.5rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 500ms;
+      }
+      .overlay.active {
+        opacity: 1;
+        pointer-events: all;
+      }
+
+      /* Enactment */
+      #enactment-screen {
+        background: radial-gradient(
+          55% 55% at 50% 50%,
+          color-mix(in oklch, var(--fascist-deep) 90%, transparent),
+          var(--ink-950) 80%
+        );
+      }
+      #enactment-screen.liberal-win-screen {
+        background: radial-gradient(
+          55% 55% at 50% 50%,
+          color-mix(in oklch, var(--liberal-deep) 90%, transparent),
+          var(--ink-950) 80%
+        );
+      }
+      .enactment-policy {
+        width: 90px;
+        aspect-ratio: 2/3;
+        border-radius: 12px;
+        border: 2px solid;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        animation: policy-land 700ms var(--ease-spring) 200ms both;
+      }
+      .enact-fascist {
+        background: linear-gradient(180deg, var(--fascist), var(--fascist-deep));
+        border-color: color-mix(in oklch, var(--fascist) 70%, transparent);
+        box-shadow:
+          0 0 40px color-mix(in oklch, var(--fascist) 55%, transparent),
+          0 0 0 4px color-mix(in oklch, var(--fascist) 20%, transparent);
+      }
+      .enact-liberal {
+        background: linear-gradient(180deg, var(--liberal), var(--liberal-deep));
+        border-color: color-mix(in oklch, var(--liberal) 70%, transparent);
+        box-shadow:
+          0 0 40px color-mix(in oklch, var(--liberal) 55%, transparent),
+          0 0 0 4px color-mix(in oklch, var(--liberal) 20%, transparent);
+      }
+      @keyframes policy-land {
+        from {
+          transform: translateY(-40px) scale(0.75);
+          opacity: 0;
+        }
+        to {
+          transform: none;
+          opacity: 1;
+        }
+      }
+      .enactment-headline {
+        font-family: 'Bodoni Moda', ui-serif, Georgia, serif;
+        font-size: clamp(1.2rem, 5vw, 1.6rem);
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: 0.02em;
+        animation: fade-up 500ms ease-out 400ms both;
+        max-width: 320px;
+        line-height: 1.3;
+      }
+      .enactment-sub {
+        font-size: 0.6rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        animation: fade-up 400ms ease-out 500ms both;
+      }
+      .overlay-dismiss {
+        font-size: 0.6rem;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        opacity: 0.55;
+        cursor: pointer;
+        animation: fade-up 300ms ease-out 600ms both;
+      }
+      @keyframes fade-up {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      /* Execution */
+      #execution-screen {
+        background: radial-gradient(
+          55% 50% at 50% 50%,
+          color-mix(in oklch, var(--fascist-deep) 90%, transparent),
+          var(--ink-950) 80%
+        );
+      }
+      .executed-portrait {
+        width: 88px;
+        height: 88px;
+        border-radius: 50%;
+        border: 3px solid color-mix(in oklch, var(--ink-600) 50%, transparent);
+        background: var(--ink-800);
+        display: grid;
+        place-items: center;
+        animation: portrait-grey 700ms ease-out 200ms both;
+        position: relative;
+      }
+      .executed-x {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        animation: fade-up 400ms ease-out 300ms both;
+      }
+      @keyframes portrait-grey {
+        from {
+          opacity: 1;
+          filter: grayscale(0);
+        }
+        to {
+          opacity: 0.3;
+          filter: grayscale(1);
+        }
+      }
+
+      /* Game over */
+      #gameover-screen {
+        overflow-y: auto;
+        justify-content: flex-start;
+        padding-top: 2.5rem;
+        background:
+          radial-gradient(
+            50% 40% at 20% 0%,
+            color-mix(in oklch, var(--liberal-deep) 55%, transparent),
+            transparent
+          ),
+          radial-gradient(
+            50% 40% at 80% 0%,
+            color-mix(in oklch, var(--fascist-deep) 55%, transparent),
+            transparent
+          ),
+          var(--ink-950);
+      }
+      .gameover-title {
+        font-family: 'Bodoni Moda', ui-serif, Georgia, serif;
+        font-size: clamp(1.6rem, 6vw, 2.2rem);
+        font-weight: 700;
+        text-align: center;
+        letter-spacing: 0.02em;
+        animation: fade-up 500ms ease-out 200ms both;
+      }
+      .gameover-sub {
+        font-size: 0.6rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--brass);
+        animation: fade-up 400ms ease-out 400ms both;
+        text-align: center;
+      }
+      .reveal-grid {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1rem;
+        justify-content: center;
+        width: 100%;
+        max-width: 560px;
+        padding: 0 0.5rem;
+      }
+      .reveal-card {
+        width: 70px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.4rem;
+        animation: fade-up 400ms ease-out var(--delay, 0ms) both;
+      }
+      .reveal-avatar {
+        width: 56px;
+        height: 56px;
+        border-radius: 50%;
+        border: 2px solid color-mix(in oklch, var(--ink-600) 60%, transparent);
+        background: var(--ink-800);
+        display: grid;
+        place-items: center;
+        position: relative;
+      }
+      .reveal-role-badge {
+        position: absolute;
+        bottom: -6px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 0.38rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        padding: 1px 5px 1.5px;
+        border-radius: 2px;
+        white-space: nowrap;
+      }
+      .role-liberal {
+        background: var(--liberal-deep);
+        color: var(--liberal);
+        border: 1px solid color-mix(in oklch, var(--liberal) 50%, transparent);
+      }
+      .role-fascist {
+        background: var(--fascist-deep);
+        color: var(--fascist);
+        border: 1px solid color-mix(in oklch, var(--fascist) 50%, transparent);
+      }
+      .role-hitler {
+        background: oklch(0.3 0.12 20);
+        color: oklch(0.75 0.19 24);
+        border: 1px solid oklch(0.6 0.19 24 / 0.5);
+      }
+      .reveal-name {
+        font-size: 0.55rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        text-align: center;
+      }
+
+      /* ── STATE SWITCHER ── */
+      #state-switcher {
+        position: fixed;
+        bottom: calc(1.25rem + env(safe-area-inset-bottom));
+        right: 1rem;
+        z-index: 998;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 0.3rem;
+      }
+      #switcher-pill {
+        background: var(--ink-800);
+        border: 1px solid color-mix(in oklch, var(--brass) 35%, transparent);
+        border-radius: 999px;
+        padding: 0.4rem 0.9rem;
+        font-size: 0.6rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--brass);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        box-shadow: 0 2px 8px oklch(0 0 0 / 0.5);
+        transition: background 150ms;
+      }
+      #switcher-pill:hover {
+        background: var(--ink-700);
+      }
+      #switcher-menu {
+        display: none;
+        flex-direction: column;
+        gap: 0.25rem;
+        background: var(--ink-800);
+        border: 1px solid color-mix(in oklch, var(--brass) 25%, transparent);
+        border-radius: 10px;
+        padding: 0.4rem;
+        box-shadow: 0 8px 24px oklch(0 0 0 / 0.6);
+      }
+      #switcher-menu.open {
+        display: flex;
+      }
+      .switcher-item {
+        font-size: 0.58rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--paper-muted);
+        padding: 0.4rem 0.75rem;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          background 150ms,
+          color 150ms;
+      }
+      .switcher-item:hover {
+        background: var(--ink-700);
+        color: var(--paper);
+      }
+      .switcher-item.active {
+        color: var(--brass);
+      }
+
+      /* ── DESKTOP ENHANCEMENTS ── */
+      @media (min-width: 640px) {
+        #tracks-bar {
+          padding: 0.6rem 1.5rem 0.5rem;
+          gap: 0.75rem;
+        }
+        .track-plaque {
+          max-width: 340px;
+        }
+        .slot {
+          max-height: 32px;
+        }
+
+        #lineup {
+          padding: 0.65rem 2rem;
+          gap: 0.75rem;
+        }
+        .portrait-card {
+          width: 72px;
+        }
+        .portrait-avatar {
+          width: 58px;
+          height: 58px;
+        }
+        .char-svg {
+          width: 42px;
+          height: 42px;
+        }
+        .portrait-name {
+          font-size: 0.6rem;
+          max-width: 72px;
+        }
+
+        .closeup-tray {
+          max-width: 480px;
+          padding: 1.25rem 1.5rem 1.75rem;
+        }
+        .dispatch-box {
+          max-width: 400px;
+        }
+        .policy-card {
+          max-width: 95px;
+        }
+        .reveal-grid {
+          max-width: 640px;
+        }
+        .reveal-card {
+          width: 85px;
+        }
+        .reveal-avatar {
+          width: 64px;
+          height: 64px;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        /* Single-column centered, wider max-widths */
+        #desk-content {
+          padding: 1.5rem 3rem 1.75rem;
+          gap: 1rem;
+          align-items: center;
+        }
+        #action-caption {
+          text-align: center;
+          max-width: 560px;
+        }
+        .caption-action {
+          font-size: clamp(1.3rem, 2.5vw, 1.7rem);
+        }
+        .caption-hint {
+          font-size: 0.7rem;
+        }
+        .closeup-tray {
+          max-width: 560px;
+          padding: 1.5rem 2rem 2rem;
+        }
+        .dispatch-box {
+          max-width: 460px;
+        }
+        .policy-card {
+          max-width: 100px;
+        }
+
+        #lineup {
+          padding: 0.75rem 3rem;
+          gap: 1.25rem;
+          justify-content: center;
+        }
+        .portrait-card {
+          width: 84px;
+        }
+        .portrait-avatar {
+          width: 68px;
+          height: 68px;
+        }
+        .char-svg {
+          width: 50px;
+          height: 50px;
+        }
+        .portrait-name {
+          font-size: 0.65rem;
+          max-width: 84px;
+        }
+      }
+
+      /* ── REDUCED MOTION ── */
+      @media (prefers-reduced-motion: reduce) {
+        *:not(.motion-essential),
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- SVG Symbol Defs -->
+    <svg style="display: none" aria-hidden="true">
+      <defs>
+        <symbol id="glyph-dove" viewBox="0 0 24 24">
+          <path
+            d="M12 3c-2 0-4 1.2-5 3L4 9.5c-1 1.2-1.3 2.8-.8 4.2L4.5 17a2 2 0 0 0 1.9 1.5H8l1 3h6l1-3h1.6a2 2 0 0 0 1.9-1.5l1.3-3.3c.5-1.4.2-3-.8-4.2L17 6c-1-1.8-3-3-5-3Z"
+            fill="currentColor"
+            opacity="0.9"
+          />
+          <path
+            d="M9.5 10.5q2.5-1.5 5 0"
+            stroke="currentColor"
+            stroke-width="1.2"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <circle cx="11" cy="8" r="0.9" fill="currentColor" />
+          <path
+            d="M12 3c1-2 3-2.5 4.5-1.5"
+            stroke="currentColor"
+            stroke-width="1.2"
+            fill="none"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="glyph-lizard" viewBox="0 0 24 24">
+          <path
+            d="M4 14c0-4.5 3.5-6.5 5.5-6.5h5c2 0 5.5 2 5.5 6.5 0 2.5-1.5 4-3 4.5l1 2H16l-.5-2h-7L8 20.5H6l1-2C5.5 18 4 16.5 4 14Z"
+            fill="currentColor"
+            opacity="0.88"
+          />
+          <circle cx="8.5" cy="11" r="1" fill="var(--ink-950)" />
+          <circle cx="15.5" cy="11" r="1" fill="var(--ink-950)" />
+          <path
+            d="M4 13.5C2 12.5 1 10.5 2 9c1-1.5 3-1 3 .5"
+            stroke="currentColor"
+            stroke-width="1.2"
+            fill="none"
+            stroke-linecap="round"
+          />
+          <path
+            d="M20 13.5c2-1 3-3 2-4.5-1-1.5-3-1-3 .5"
+            stroke="currentColor"
+            stroke-width="1.2"
+            fill="none"
+            stroke-linecap="round"
+          />
+        </symbol>
+        <symbol id="pwr-eye" viewBox="0 0 12 12">
+          <path
+            d="M1 6C2.5 3 9.5 3 11 6 9.5 9 2.5 9 1 6Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1"
+          />
+          <circle cx="6" cy="6" r="1.8" fill="currentColor" />
+        </symbol>
+        <symbol id="pwr-elect" viewBox="0 0 12 12">
+          <path d="M7 1 L4 6.5H7L5 11 L9 5H6Z" fill="currentColor" />
+        </symbol>
+        <symbol id="pwr-peek" viewBox="0 0 12 12">
+          <rect
+            x="1"
+            y="3"
+            width="6"
+            height="8"
+            rx="1"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1"
+          />
+          <rect x="4" y="1" width="6" height="8" rx="1" fill="currentColor" opacity="0.5" />
+        </symbol>
+        <symbol id="pwr-skull" viewBox="0 0 12 12">
+          <path
+            d="M6 1C3.2 1 1 3.2 1 5.5c0 1.5.8 2.8 2 3.5v2h6v-2c1.2-.7 2-2 2-3.5C11 3.2 8.8 1 6 1Z"
+            fill="currentColor"
+          />
+          <circle cx="4" cy="5.5" r="1" fill="var(--ink-950)" />
+          <circle cx="8" cy="5.5" r="1" fill="var(--ink-950)" />
+          <rect x="4.5" y="9.5" width="3" height="1" fill="var(--ink-950)" />
+        </symbol>
+        <symbol id="pwr-win" viewBox="0 0 12 12">
+          <path d="M3 1h6v5a3 3 0 0 1-6 0V1Z" fill="currentColor" />
+          <path
+            d="M1 2h2v3a1.5 1.5 0 0 1-2 0Z M9 2h2v3a1.5 1.5 0 0 1-2 0Z"
+            fill="currentColor"
+            opacity="0.6"
+          />
+          <rect x="4" y="8" width="4" height="1" fill="currentColor" opacity="0.7" />
+          <rect x="3" y="9" width="6" height="1.5" rx="0.3" fill="currentColor" opacity="0.7" />
+        </symbol>
+        <!-- Characters -->
+        <symbol id="char-ada" viewBox="0 0 44 44">
+          <circle cx="22" cy="16" r="8" fill="currentColor" opacity="0.85" />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+        <symbol id="char-sam" viewBox="0 0 44 44">
+          <rect x="14" y="8" width="16" height="16" rx="3" fill="currentColor" opacity="0.85" />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+        <symbol id="char-lin" viewBox="0 0 44 44">
+          <ellipse cx="22" cy="15" rx="11" ry="8" fill="currentColor" opacity="0.85" />
+          <rect x="9" y="10" width="26" height="4" rx="2" fill="currentColor" opacity="0.55" />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+        <symbol id="char-max" viewBox="0 0 44 44">
+          <path d="M22 6l9 18H13Z" fill="currentColor" opacity="0.85" />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+        <symbol id="char-zoe" viewBox="0 0 44 44">
+          <circle cx="22" cy="16" r="8" fill="currentColor" opacity="0.85" />
+          <path
+            d="M15 15h3.5M18.5 15a3 3 0 0 0 7 0M25.5 15H29"
+            stroke="currentColor"
+            stroke-width="1.8"
+            fill="none"
+            stroke-linecap="round"
+            opacity="0.75"
+          />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+        <symbol id="char-kit" viewBox="0 0 44 44">
+          <circle cx="22" cy="16" r="8" fill="currentColor" opacity="0.85" />
+          <ellipse cx="22" cy="10" rx="11" ry="4" fill="currentColor" opacity="0.5" />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+        <symbol id="char-bo" viewBox="0 0 44 44">
+          <rect x="13" y="7" width="18" height="18" rx="6" fill="currentColor" opacity="0.85" />
+          <path d="M6 42C6 30 10 26 22 26s16 4 16 16Z" fill="currentColor" opacity="0.65" />
+        </symbol>
+      </defs>
+    </svg>
+
+    <!-- GAME -->
+    <div id="game">
+      <!-- TOP: Tracks -->
+      <div id="tracks-bar">
+        <div class="track-plaque track-liberal">
+          <div class="track-label">
+            <svg aria-hidden="true"><use href="#glyph-dove" /></svg>
+            <span style="color: var(--liberal)">Liberal</span>
+            <span style="color: var(--paper-muted); margin-left: auto" id="lib-count">0 / 5</span>
+          </div>
+          <div class="track-slots" id="liberal-slots">
+            <div class="slot"></div>
+            <div class="slot"></div>
+            <div class="slot"></div>
+            <div class="slot"></div>
+            <div class="slot">
+              <div class="slot-icon">
+                <svg style="color: var(--liberal)"><use href="#pwr-win" /></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="election-tracker">
+          <div class="tracker-label">Election</div>
+          <div class="tracker-pips">
+            <div class="tracker-pip" id="et0"></div>
+            <div class="tracker-pip" id="et1"></div>
+            <div
+              class="tracker-pip"
+              id="et2"
+              style="border-color: color-mix(in oklch, var(--fascist) 35%, transparent)"
+            ></div>
+          </div>
+        </div>
+
+        <div class="track-plaque track-fascist">
+          <div class="track-label">
+            <svg aria-hidden="true"><use href="#glyph-lizard" /></svg>
+            <span style="color: var(--fascist)">Fascist</span>
+            <span style="color: var(--paper-muted); margin-left: auto" id="fas-count">0 / 6</span>
+          </div>
+          <div class="track-slots" id="fascist-slots">
+            <div class="slot"></div>
+            <div class="slot">
+              <div class="slot-icon">
+                <svg style="color: color-mix(in oklch, var(--fascist) 55%, transparent)">
+                  <use href="#pwr-eye" />
+                </svg>
+              </div>
+              <div class="slot-power">Invest</div>
+            </div>
+            <div class="slot">
+              <div class="slot-icon">
+                <svg style="color: color-mix(in oklch, var(--fascist) 55%, transparent)">
+                  <use href="#pwr-elect" />
+                </svg>
+              </div>
+              <div class="slot-power">Elect</div>
+            </div>
+            <div class="slot">
+              <div class="slot-icon">
+                <svg style="color: color-mix(in oklch, var(--fascist) 55%, transparent)">
+                  <use href="#pwr-peek" />
+                </svg>
+              </div>
+              <div class="slot-power">Peek</div>
+            </div>
+            <div class="slot">
+              <div class="slot-icon">
+                <svg style="color: color-mix(in oklch, var(--fascist) 55%, transparent)">
+                  <use href="#pwr-skull" />
+                </svg>
+              </div>
+              <div class="slot-power">Exec</div>
+            </div>
+            <div class="slot">
+              <div class="slot-icon">
+                <svg style="color: color-mix(in oklch, var(--fascist) 55%, transparent)">
+                  <use href="#pwr-skull" />
+                </svg>
+              </div>
+              <div class="slot-power">Exec</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LINEUP -->
+      <div id="lineup"></div>
+
+      <!-- DESK -->
+      <div id="desk">
+        <div id="desk-lamp-css" aria-hidden="true"></div>
+        <div id="desk-edge"></div>
+        <div id="desk-content">
+          <!-- Ambient dossier (shown when waiting) -->
+          <div class="desk-ambient" id="desk-ambient" aria-hidden="true">
+            <div class="ambient-envelope">
+              <div class="ambient-seal"></div>
+            </div>
+            <div class="ambient-label">Your Dossier</div>
+          </div>
+
+          <div id="action-caption">
+            <div class="caption-action" id="caption-main">Waiting on Zoe to pick a Chancellor</div>
+            <div class="caption-hint" id="caption-hint">Zoe is President · Round 1</div>
+          </div>
+
+          <div id="tray-slot"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- OVERLAYS -->
+    <div id="enactment-screen" class="overlay" role="dialog" aria-modal="true">
+      <div id="enact-card" class="enactment-policy enact-fascist">
+        <div class="seal-ring" style="width: 40px; height: 40px">
+          <svg width="24" height="24" aria-hidden="true" style="color: var(--paper)">
+            <use href="#glyph-lizard" />
+          </svg>
+        </div>
+        <div
+          style="
+            font-family: 'Bodoni Moda', serif;
+            font-size: 0.6rem;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--paper);
+          "
+        >
+          Fascist
+        </div>
+      </div>
+      <div class="enactment-headline" id="enact-headline">
+        Ada and Sam enacted a Fascist policy.
+      </div>
+      <div class="enactment-sub" id="enact-sub">Fascist track: 1 of 6</div>
+      <div class="overlay-dismiss" id="enact-dismiss" role="button" tabindex="0">
+        Tap to continue
+      </div>
+    </div>
+
+    <div id="execution-screen" class="overlay" role="dialog" aria-modal="true">
+      <div class="executed-portrait" id="exec-portrait">
+        <svg width="52" height="52" aria-hidden="true" style="color: oklch(0.68 0.12 70)">
+          <use href="#char-kit" />
+        </svg>
+        <div class="executed-x">
+          <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+            <line
+              x1="10"
+              y1="10"
+              x2="34"
+              y2="34"
+              stroke="oklch(0.68 0.16 25)"
+              stroke-width="3.5"
+              stroke-linecap="round"
+            />
+            <line
+              x1="34"
+              y1="10"
+              x2="10"
+              y2="34"
+              stroke="oklch(0.68 0.16 25)"
+              stroke-width="3.5"
+              stroke-linecap="round"
+            />
+          </svg>
+        </div>
+      </div>
+      <div class="enactment-headline">Kit was executed.</div>
+      <div class="enactment-sub">The game continues.</div>
+      <div class="overlay-dismiss" id="exec-dismiss" role="button" tabindex="0">
+        Tap to continue
+      </div>
+    </div>
+
+    <div id="gameover-screen" class="overlay" role="dialog" aria-modal="true">
+      <div class="gameover-title" id="gameover-title">Fascists win.</div>
+      <div class="gameover-sub" id="gameover-sub">Hitler was elected Chancellor</div>
+      <div class="reveal-grid" id="reveal-grid"></div>
+      <button
+        class="primary-btn"
+        style="max-width: 200px; margin-top: 0.5rem"
+        onclick="goToState('nominate')"
+      >
+        Play again
+      </button>
+    </div>
+
+    <!-- STATE SWITCHER -->
+    <div id="state-switcher">
+      <div id="switcher-menu">
+        <div class="switcher-item active" onclick="goToState('nominate')">1. Nominate</div>
+        <div class="switcher-item" onclick="goToState('vote')">2. Vote</div>
+        <div class="switcher-item" onclick="goToState('legislative')">3. Legislative</div>
+        <div class="switcher-item" onclick="goToState('enact')">4. Enactment</div>
+        <div class="switcher-item" onclick="goToState('execute')">5. Execution</div>
+        <div class="switcher-item" onclick="goToState('gameover')">6. Game over</div>
+      </div>
+      <div id="switcher-pill" role="button" tabindex="0">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">
+          <circle cx="2" cy="6" r="1.5" fill="currentColor" />
+          <circle cx="6" cy="6" r="1.5" fill="currentColor" />
+          <circle cx="10" cy="6" r="1.5" fill="currentColor" />
+        </svg>
+        States
+      </div>
+    </div>
+
+    <script>
+      const PLAYERS = [
+        { id: 'ada', name: 'Ada', char: '#char-ada', color: 'oklch(0.62 0.12 165)', isYou: true },
+        { id: 'sam', name: 'Sam', char: '#char-sam', color: 'oklch(0.68 0.14 15)', isYou: false },
+        { id: 'lin', name: 'Lin', char: '#char-lin', color: 'oklch(0.60 0.11 140)', isYou: false },
+        { id: 'max', name: 'Max', char: '#char-max', color: 'oklch(0.68 0.10 240)', isYou: false },
+        { id: 'zoe', name: 'Zoe', char: '#char-zoe', color: 'oklch(0.68 0.12 340)', isYou: false },
+        { id: 'kit', name: 'Kit', char: '#char-kit', color: 'oklch(0.72 0.12 70)', isYou: false },
+        { id: 'bo', name: 'Bo', char: '#char-bo', color: 'oklch(0.65 0.12 290)', isYou: false },
+      ];
+
+      const ROLES = {
+        ada: 'Liberal',
+        sam: 'Liberal',
+        lin: 'Fascist',
+        max: 'Liberal',
+        zoe: 'Hitler',
+        kit: 'Fascist',
+        bo: 'Liberal',
+      };
+
+      let voteChoice = null;
+      let votesIn = {};
+      let discardChoice = null;
+      let liberalCount = 0;
+      let fascistCount = 0;
+
+      /* ── Lineup ── */
+      function renderLineup({
+        president = null,
+        chancellor = null,
+        voted = [],
+        termLimited = [],
+        executed = [],
+      } = {}) {
+        const el = document.getElementById('lineup');
+        el.innerHTML = PLAYERS.map((p) => {
+          const isPres = president === p.id;
+          const isChan = chancellor === p.id;
+          const isVoted = voted.includes(p.id);
+          const isExec = executed.includes(p.id);
+          const isTL = termLimited.includes(p.id);
+
+          const badge = isPres
+            ? `<div class="portrait-badge badge-president">President</div>`
+            : isChan
+              ? `<div class="portrait-badge badge-chancellor">Chancellor</div>`
+              : isTL && !isExec
+                ? `<div class="portrait-badge badge-term-limited">Last term</div>`
+                : '';
+
+          const voted_mark = isVoted
+            ? `<style>.portrait-card[data-id="${p.id}"] .portrait-avatar::after{content:'✓';position:absolute;bottom:-3px;right:-3px;width:15px;height:15px;border-radius:50%;background:var(--ink-800);border:1px solid color-mix(in oklch,var(--brass) 60%,transparent);font-size:8px;display:flex;align-items:center;justify-content:center;color:var(--brass);line-height:15px;text-align:center;}</style>`
+            : '';
+
+          return `${voted_mark}
+      <div class="portrait-card${p.isYou ? ' is-you' : ''}${isPres ? ' is-president' : ''}${isChan ? ' is-chancellor' : ''}${isVoted ? ' voted' : ''}${isExec ? ' executed' : ''}" data-id="${p.id}">
+        ${badge}
+        <div class="portrait-avatar">
+          <svg class="char-svg" aria-hidden="true" style="color:${p.color}"><use href="${p.char}"/></svg>
+        </div>
+        <div class="portrait-name">${p.name}${p.isYou ? ' · You' : ''}</div>
+      </div>`;
+        }).join('');
+      }
+
+      /* ── Track update ── */
+      function updateTracks() {
+        document.querySelectorAll('#liberal-slots .slot').forEach((s, i) => {
+          s.classList.toggle('filled-liberal', i < liberalCount);
+        });
+        document.querySelectorAll('#fascist-slots .slot').forEach((s, i) => {
+          s.classList.toggle('filled-fascist', i < fascistCount);
+        });
+        document.getElementById('lib-count').textContent = `${liberalCount} / 5`;
+        document.getElementById('fas-count').textContent = `${fascistCount} / 6`;
+      }
+
+      /* ── Caption ── */
+      function setCaption(main, hint) {
+        document.getElementById('caption-main').textContent = main;
+        document.getElementById('caption-hint').textContent = hint;
+      }
+
+      /* ── Ambient ── */
+      function setAmbient(show) {
+        document.getElementById('desk-ambient').style.display = show ? '' : 'none';
+      }
+
+      /* ── NOMINATE ── */
+      function renderNominate() {
+        setCaption('Waiting on Zoe to pick a Chancellor', 'Zoe is President · Round 1');
+        renderLineup({ president: 'zoe' });
+        setAmbient(true);
+        document.getElementById('tray-slot').innerHTML = '';
+      }
+
+      /* ── VOTE ── */
+      function renderVote() {
+        voteChoice = null;
+        votesIn = {};
+        setCaption('Vote on Zoe and Ada', 'Zoe is President · Ada is Chancellor nominee');
+        renderLineup({ president: 'zoe', chancellor: 'ada' });
+        setAmbient(false);
+        renderVoteTray();
+      }
+
+      function renderVoteTray() {
+        const tray = document.getElementById('tray-slot');
+        const voted = Object.keys(votesIn);
+
+        tray.innerHTML = `
+    <div class="closeup-tray">
+      <div class="vote-chips-row">
+        ${PLAYERS.map(
+          (p, i) => `
+          <div class="vote-chip ${voted.includes(p.id) ? 'chip-ja' : 'chip-wait'}" style="--delay:${i * 40}ms">
+            ${p.name}${voted.includes(p.id) ? ' ✓' : ''}
+          </div>
+        `,
+        ).join('')}
+      </div>
+      <div class="ballot-row" role="group" aria-label="Cast your vote">
+        <div class="ballot-card ballot-ja ${voteChoice === 'ja' ? 'selected' : ''}"
+             role="button" tabindex="0" aria-pressed="${voteChoice === 'ja'}"
+             onclick="castVote('ja')" onkeydown="if(event.key==='Enter')castVote('ja')">
+          <div class="seal-ring">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="color:var(--liberal-deep)">
+              <path d="M3 9l4 4 8-8" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="ballot-label">Ja!</div>
+          <div class="ballot-sub">— Ballot —</div>
+        </div>
+        <div class="ballot-card ballot-nein ${voteChoice === 'nein' ? 'selected' : ''}"
+             role="button" tabindex="0" aria-pressed="${voteChoice === 'nein'}"
+             onclick="castVote('nein')" onkeydown="if(event.key==='Enter')castVote('nein')">
+          <div class="seal-ring" style="border-color:color-mix(in oklch,var(--brass) 70%,transparent)">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" style="color:var(--paper-muted)">
+              <path d="M4 4l10 10M14 4L4 14" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="ballot-label">Nein</div>
+          <div class="ballot-sub">— Ballot —</div>
+        </div>
+      </div>
+      ${
+        voteChoice
+          ? `<button class="primary-btn" onclick="revealVotes()">Confirm vote</button>`
+          : `<div style="font-size:0.6rem;color:var(--paper-muted);opacity:0.6;text-align:center;letter-spacing:0.08em;text-transform:uppercase">Tap a ballot</div>`
+      }
+    </div>
+  `;
+      }
+
+      function castVote(choice) {
+        voteChoice = choice;
+        PLAYERS.forEach((p) => {
+          if (!p.isYou) votesIn[p.id] = Math.random() > 0.4 ? 'ja' : 'nein';
+        });
+        votesIn['ada'] = choice;
+        renderLineup({ president: 'zoe', chancellor: 'ada', voted: Object.keys(votesIn) });
+        renderVoteTray();
+      }
+
+      function revealVotes() {
+        const ja = Object.entries(votesIn)
+          .filter(([, v]) => v === 'ja')
+          .map(([k]) => k);
+        const nein = Object.entries(votesIn)
+          .filter(([, v]) => v === 'nein')
+          .map(([k]) => k);
+        const passed = ja.length > nein.length;
+        const tray = document.getElementById('tray-slot');
+        tray.innerHTML = `
+    <div class="closeup-tray">
+      <div style="font-family:'Bodoni Moda',serif;font-size:1.1rem;font-weight:700;text-align:center;color:${passed ? 'var(--liberal)' : 'var(--fascist)'}">
+        ${passed ? 'Ja! Government elected.' : 'Nein. Election failed.'}
+      </div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;justify-content:center">
+        <div>
+          <div style="font-size:0.5rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--liberal);margin-bottom:0.3rem">Ja! (${ja.length})</div>
+          <div style="display:flex;flex-direction:column;gap:0.25rem">
+            ${ja.map((id) => `<div class="vote-chip chip-ja">${PLAYERS.find((p) => p.id === id)?.name}</div>`).join('')}
+          </div>
+        </div>
+        <div>
+          <div style="font-size:0.5rem;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--fascist);margin-bottom:0.3rem">Nein (${nein.length})</div>
+          <div style="display:flex;flex-direction:column;gap:0.25rem">
+            ${nein.map((id) => `<div class="vote-chip chip-nein">${PLAYERS.find((p) => p.id === id)?.name}</div>`).join('')}
+          </div>
+        </div>
+      </div>
+      <button class="primary-btn" onclick="goToState('legislative')">Continue</button>
+    </div>
+  `;
+      }
+
+      /* ── LEGISLATIVE ── */
+      function renderLegislative() {
+        discardChoice = null;
+        setCaption('Discard one policy', 'You are President · Pass 2 to Sam');
+        renderLineup({ president: 'ada', chancellor: 'sam' });
+        setAmbient(false);
+
+        const policies = [
+          { type: 'liberal', label: 'Liberal' },
+          { type: 'fascist', label: 'Fascist' },
+          { type: 'fascist', label: 'Fascist' },
+        ];
+
+        document.getElementById('tray-slot').innerHTML = `
+    <div class="dispatch-box">
+      <div class="dispatch-label">Your Policies</div>
+      <div class="policy-cards-row" id="policy-row">
+        ${policies
+          .map(
+            (p, i) => `
+          <div class="policy-card policy-${p.type}"
+               role="button" tabindex="0" data-idx="${i}"
+               aria-label="${p.label} policy"
+               onclick="pickDiscard(${i})"
+               onkeydown="if(event.key==='Enter')pickDiscard(${i})">
+            <div class="seal-ring" style="width:28px;height:28px">
+              <svg width="16" height="16" aria-hidden="true" style="color:var(--paper)">
+                <use href="${p.type === 'liberal' ? '#glyph-dove' : '#glyph-lizard'}"/>
+              </svg>
+            </div>
+            <div class="policy-name">${p.label}</div>
+          </div>
+        `,
+          )
+          .join('')}
+      </div>
+    </div>
+    <div id="discard-hint" style="font-size:0.6rem;color:var(--paper-muted);opacity:0.65;text-align:center;letter-spacing:0.08em;text-transform:uppercase">Tap a policy to discard</div>
+    <button class="primary-btn" id="pass-btn" disabled onclick="goToState('enact')">Pass to Sam</button>
+  `;
+      }
+
+      function pickDiscard(idx) {
+        discardChoice = idx;
+        document.getElementById('pass-btn').disabled = false;
+        document.getElementById('discard-hint').textContent = `Policy ${idx + 1} marked to discard`;
+        document.querySelectorAll('.policy-card').forEach((el, i) => {
+          el.classList.toggle('selected-discard', i === idx);
+        });
+      }
+
+      /* ── ENACTMENT ── */
+      function showEnactment() {
+        fascistCount = Math.min(fascistCount + 1, 6);
+        updateTracks();
+        document.getElementById('enact-headline').textContent =
+          'Ada and Sam enacted a Fascist policy.';
+        document.getElementById('enact-sub').textContent = `Fascist track: ${fascistCount} of 6`;
+        const s = document.getElementById('enactment-screen');
+        s.classList.add('active');
+        document.getElementById('enact-dismiss').onclick = () => {
+          s.classList.remove('active');
+          goToState('nominate');
+        };
+      }
+
+      /* ── EXECUTION ── */
+      function showExecution() {
+        const s = document.getElementById('execution-screen');
+        s.classList.add('active');
+        document.getElementById('exec-dismiss').onclick = () => {
+          s.classList.remove('active');
+          goToState('nominate');
+        };
+      }
+
+      /* ── GAME OVER ── */
+      function showGameOver() {
+        const grid = document.getElementById('reveal-grid');
+        grid.innerHTML = PLAYERS.map((p, i) => {
+          const role = ROLES[p.id];
+          const badgeCls =
+            role === 'Liberal'
+              ? 'role-liberal'
+              : role === 'Hitler'
+                ? 'role-hitler'
+                : 'role-fascist';
+          return `
+      <div class="reveal-card" style="--delay:${80 + i * 60}ms">
+        <div class="reveal-avatar">
+          <svg width="38" height="38" aria-hidden="true" style="color:${p.color}"><use href="${p.char}"/></svg>
+          <div class="reveal-role-badge ${badgeCls}">${role}</div>
+        </div>
+        <div class="reveal-name">${p.name}${p.isYou ? ' · You' : ''}</div>
+      </div>
+    `;
+        }).join('');
+        const s = document.getElementById('gameover-screen');
+        s.classList.add('active');
+      }
+
+      /* ── STATE MACHINE ── */
+      function hideOverlays() {
+        document.querySelectorAll('.overlay').forEach((el) => el.classList.remove('active'));
+      }
+
+      function goToState(state) {
+        hideOverlays();
+        document.querySelectorAll('.switcher-item').forEach((el, i) => {
+          const states = ['nominate', 'vote', 'legislative', 'enact', 'execute', 'gameover'];
+          el.classList.toggle('active', states[i] === state);
+        });
+        document.getElementById('switcher-menu').classList.remove('open');
+
+        switch (state) {
+          case 'nominate':
+            renderNominate();
+            break;
+          case 'vote':
+            renderVote();
+            break;
+          case 'legislative':
+            renderLegislative();
+            break;
+          case 'enact':
+            renderNominate();
+            requestAnimationFrame(() => setTimeout(showEnactment, 50));
+            break;
+          case 'execute':
+            renderNominate();
+            requestAnimationFrame(() => setTimeout(showExecution, 50));
+            break;
+          case 'gameover':
+            renderNominate();
+            requestAnimationFrame(() => setTimeout(showGameOver, 50));
+            break;
+        }
+      }
+
+      /* ── SWITCHER ── */
+      document.getElementById('switcher-pill').addEventListener('click', () => {
+        const m = document.getElementById('switcher-menu');
+        m.classList.toggle('open');
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#state-switcher'))
+          document.getElementById('switcher-menu').classList.remove('open');
+      });
+
+      /* ── INIT ── */
+      goToState('nominate');
+    </script>
+  </body>
+</html>

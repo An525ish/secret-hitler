@@ -77,10 +77,10 @@ function Round({ frame, who }: { frame: RoundFrame } & Pick<Props, 'who'>) {
         </p>
       )}
       {policy ? (
-        <p className="flex items-center gap-2">
+        <div className="flex items-center gap-2">
           <PolicyCard policy={policy} size="xs" />
           Enacted
-        </p>
+        </div>
       ) : (
         vetoed && (
           <p>

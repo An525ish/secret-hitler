@@ -16,7 +16,7 @@ const STEPS: readonly { title: string; icon: Glyph; body: string }[] = [
   {
     title: 'Your role is secret',
     icon: EyeOff,
-    body: 'Hold the Role button to peek. Let go and it hides. Fascists know each other. Liberals know nobody.',
+    body: 'Tap the envelope at your seat, then hold to peek. Let go and it hides. Fascists know each other. Liberals know nobody.',
   },
   {
     title: 'Elect a government',

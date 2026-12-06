@@ -1,0 +1,292 @@
+/*
+ * The chamber in session, drawn flat in stage percents inside the camera's world layer: the
+ * floor (the one tilted plane), the carpet the benches stand on, the rostrum's rays and glow, all
+ * static. Benches are `bench-tile`s on the label layer; only their lamp layers and drape change,
+ * by opacity, once per event.
+ */
+
+/*
+ * The floor: one black and ivory checker plane tilted back about the rostrum's line (`--far` down
+ * the plane, 2 % down the stage), its perspective in its own transform, lit from the lamp. It
+ * runs far past the room on every side, under the pills, the rails and the caption: `--far` of
+ * it recedes behind the rostrum toward the horizon, fogging out past its row 275cqh back (55 %
+ * over the box, `FOG_TOP` in `framing.ts`, which the camera never shows past), and below the
+ * line it runs 125cqh (deeper would pass the eye).
+ */
+@utility floor-plane {
+  --far: 400cqh;
+  --shade: color-mix(in oklch, var(--color-ink-950) 65%, transparent);
+  position: absolute;
+  top: calc(2% - var(--far));
+  left: -525%;
+  width: 1100%;
+  height: calc(125cqh + var(--far));
+  pointer-events: none;
+  transform-origin: 50% var(--far);
+  transform: perspective(110cqh) rotateX(52deg);
+  background:
+    linear-gradient(180deg, var(--color-ink-950), transparent calc(var(--far) - 275cqh)),
+    radial-gradient(
+      45cqmin 22cqh at 50% calc(var(--far) + 8cqh),
+      color-mix(in oklch, var(--color-brass) 18%, transparent),
+      transparent
+    ),
+    linear-gradient(90deg, var(--shade) 38.7%, transparent 45.5% 59%, var(--shade) 65.8%),
+    repeating-conic-gradient(
+        color-mix(in oklch, var(--color-marble) 11%, var(--color-ink-900)) 0 25%,
+        var(--color-ink-950) 0 50%
+      )
+      50% var(--far) / 10cqmin 10cqmin;
+}
+
+/*
+ * The carpet the benches stand on: the bench ellipse (`--rx-p --ry-p`, `--rx-l --ry-l` in stage
+ * percent, from `FLOOR`) widened by its band so the benches sit mid-band, gold-edged on both
+ * sides and open at the far end for the rostrum. Place it with `seat-at` on the floor's centre.
+ */
+@utility floor-carpet {
+  --rx: var(--rx-p);
+  --ry: var(--ry-p);
+  --band: 4cqmin;
+  width: calc(var(--rx) * 2% + var(--band));
+  height: calc(var(--ry) * 2% + var(--band));
+  border-radius: 50%;
+  border: var(--band) solid var(--color-ink-800);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-brass) 40%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 40%, transparent);
+  mask-image: conic-gradient(from -30deg, transparent 0 60deg, black 60deg);
+  pointer-events: none;
+
+  @container (orientation: landscape) {
+    --rx: var(--rx-l);
+    --ry: var(--ry-l);
+  }
+}
+
+/* The speaker's jade lamp lit over the rostrum: a static bloom. */
+@utility rostrum-glow {
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--color-jade) 34%, transparent),
+    color-mix(in oklch, var(--color-jade) 10%, transparent) 55%,
+    transparent
+  );
+}
+
+/*
+ * One bench on the label layer, centred on its point (`cam-label`). Everything inside is in
+ * `em`, a fifth of the bench width. `--bench` is a bench at the front of the floor, shrunk with
+ * depth (higher up the stage is further back) and kept inside the closest seat spacing (`--gap-p`
+ * / `--gap-l` from `seatGap`); `--you` grows your own. Nearer benches stack over further ones.
+ * The size here is `BENCH_SIZE` in `benchBox.ts`, what the camera keeps whole or out of shot.
+ */
+@utility bench-tile {
+  --gap: var(--gap-p);
+  --bench: clamp(3.25rem, min(27cqw, 15cqh, var(--gap) * 1.5cqmin), 7.5rem);
+  --depth: calc(0.6 + var(--sy) * 0.005);
+  z-index: calc(var(--sy));
+  width: 5em;
+  min-width: 2.75rem;
+  font-size: calc(var(--bench) * var(--depth) * var(--you, 1) / 5);
+
+  @container (orientation: landscape) {
+    --gap: var(--gap-l);
+    --bench: clamp(3.25rem, min(11.5cqw, 20cqh, var(--gap) * 1.5cqmin), 8.5rem);
+  }
+}
+
+/*
+ * An executed player's bench: a dark velvet drape over figure and desk, hung in folds. It is just
+ * there on load; `bench-drape-in` fades it in for an execution the table watched.
+ */
+@utility bench-drape {
+  position: absolute;
+  inset: 4% 6% 0;
+  pointer-events: none;
+  border-radius: 0.6em 0.6em 0.15em 0.15em;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--color-ink-950) 85%, transparent) 0 0.35em,
+      color-mix(in oklch, var(--color-ink-800) 80%, transparent) 0.5em 0.7em,
+      color-mix(in oklch, var(--color-ink-950) 85%, transparent) 0.85em 1em
+    ),
+    linear-gradient(180deg, transparent, var(--color-ink-950));
+  opacity: 0.85;
+}
+
+@utility bench-drape-in {
+  transition: opacity 500ms ease-out;
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+/*
+ * A living bench's vote lamp on the desk rim, built of glass layers that only cross-fade: lit at
+ * rest, dim amber once its player has voted (`data-vote-lamp="voted"`), and a `lamp-flare`
+ * mounted over it when the house divides or the lights come up. Turns on once, in order (`--i`),
+ * with the same keyframes as the lobby's `chamber-light`.
+ */
+@utility bench-lamp {
+  position: absolute;
+  left: 50%;
+  top: 13.5%;
+  width: 12%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  animation: chamber-light 400ms ease-out both;
+  animation-delay: calc(700ms + var(--i, 0) * 90ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-delay: 0s;
+  }
+}
+
+@utility lamp-lit {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper),
+    var(--color-brass) 45%,
+    transparent
+  );
+  box-shadow: 0 0 0.6em 0.15em color-mix(in oklch, var(--color-brass) 55%, transparent);
+  transition: opacity 300ms ease-out;
+
+  [data-vote-lamp='voted'] > & {
+    opacity: 0;
+  }
+}
+
+@utility lamp-amber {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--color-brass-strong) 90%, var(--color-ink-950)),
+    color-mix(in oklch, var(--color-brass-strong) 55%, var(--color-ink-950)) 70%,
+    transparent
+  );
+  box-shadow: 0 0 0.35em 0.05em color-mix(in oklch, var(--color-brass-strong) 40%, transparent);
+  opacity: 0;
+  transition: opacity 300ms ease-out;
+
+  [data-vote-lamp='voted'] > & {
+    opacity: 1;
+  }
+}
+
+/* A bloom round the lamp, its light from `lamp-ja`, `lamp-nein` or `lamp-house`. */
+@utility lamp-flare {
+  position: absolute;
+  inset: -180%;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+/* Ja!: brass-gold. */
+@utility lamp-ja {
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper) 0 10%,
+    var(--color-brass) 20%,
+    color-mix(in oklch, var(--color-brass) 45%, transparent) 38%,
+    transparent
+  );
+}
+
+/* Nein: cool marble-white. */
+@utility lamp-nein {
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper) 0 12%,
+    var(--color-marble) 20%,
+    color-mix(in oklch, var(--color-marble) 35%, transparent) 38%,
+    transparent
+  );
+}
+
+/* House lights at game over, settled at half strength. */
+@utility lamp-house {
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper) 0 12%,
+    color-mix(in oklch, var(--color-brass) 60%, var(--color-paper)) 22%,
+    color-mix(in oklch, var(--color-brass) 35%, transparent) 42%,
+    transparent
+  );
+  opacity: 0.5;
+}
+
+/*
+ * The house divides: every lamp flares at once, holds about 2.5 s, then rests. Pair it with
+ * `motion-essential`: reduced motion keeps the same hold, lit without a fade.
+ */
+@utility lamp-divide {
+  opacity: 0;
+  animation: lamp-divide 3.1s ease-out both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: lamp-divide-still;
+    animation-timing-function: steps(1, end);
+  }
+}
+
+@keyframes lamp-divide {
+  0% {
+    opacity: 0;
+  }
+  6%,
+  87% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes lamp-divide-still {
+  0%,
+  90% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/*
+ * The house lights come up once, all together, to full, and hold through the win poster (big
+ * moments run 4 to 5 s) before they settle, so the table sees them when the poster lifts.
+ */
+@utility lamp-house-flare {
+  animation: lamp-house 6s ease-out both;
+}
+
+@keyframes lamp-house {
+  from {
+    opacity: 0;
+  }
+  4%,
+  80% {
+    opacity: 1;
+  }
+}
+
+/* A vote lamp that is out: a dark socket on the desk's rim. */
+@utility bench-lamp-out {
+  position: absolute;
+  left: 50%;
+  top: 13.5%;
+  width: 12%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-ink-950) 60%, var(--color-ink-700));
+}

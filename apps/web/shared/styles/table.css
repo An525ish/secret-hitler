@@ -1,7 +1,7 @@
 /*
- * Table coordinates. Objects read unitless stage percents: `--px --py` in a portrait size
+ * Stage coordinates. Objects read unitless stage percents: `--px --py` in a portrait size
  * container, `--lx --ly` in a landscape one, so placement is right on the first frame.
- * `seat-at` places a fixed object (lamp, pool, piles) by its centre.
+ * `seat-at` places a fixed object (rostrum, carpet, piles) by its centre.
  */
 @utility seat-at {
   --sx: var(--px);
@@ -18,22 +18,7 @@
 }
 
 /*
- * A seat's width and medallion (`--seat-m`), kept apart from its neighbours and inside the stage.
- * `--gap-p` / `--gap-l` are the closest seat spacing along a side, in stage percent (`seatGap`).
- * 2.5rem is the tile around the medallion: padding, border, gap and the name tag.
- */
-@utility seat-tile {
-  --seat-m: clamp(1.75rem, min(12cqmin, var(--gap-p) * 1cqh - 2.5rem, 24cqh - 2.5rem), 5.5rem);
-  width: clamp(3.75rem, 20cqw, 10rem);
-
-  @container (orientation: landscape) {
-    --seat-m: clamp(1.75rem, min(12cqmin, var(--gap-l) * 1cqw - 1rem, 20cqh - 2.5rem), 5.5rem);
-    width: clamp(3.75rem, min(20cqw, var(--gap-l) * 1cqw - 0.5rem), 10rem);
-  }
-}
-
-/*
- * Objects that travel across the table (placards, spotlights, ballots, card backs): moved with
+ * Objects that travel across the floor (placards, spotlights, ballots, card backs): moved with
  * `translate` only. `--travel` sets the glide (900 ms by default). An object given a
  * `--from-px --from-py --from-lx --from-ly` point enters from there instead of appearing in place.
  */
@@ -64,7 +49,23 @@
   }
 }
 
-/* A table object leaving the view: it fades where it lies, then its owner unmounts it. */
+/* A box in stage percent: `--bx --by --bw --bh` with `-p` (portrait) or `-l` (landscape). */
+@utility stage-rect {
+  position: absolute;
+  left: calc(var(--bx-p) * 1%);
+  top: calc(var(--by-p) * 1%);
+  width: calc(var(--bw-p) * 1%);
+  height: calc(var(--bh-p) * 1%);
+
+  @container (orientation: landscape) {
+    left: calc(var(--bx-l) * 1%);
+    top: calc(var(--by-l) * 1%);
+    width: calc(var(--bw-l) * 1%);
+    height: calc(var(--bh-l) * 1%);
+  }
+}
+
+/* A floor object leaving the view: it fades where it lies, then its owner unmounts it. */
 @utility fade-away {
   animation: fade-away 200ms ease-out forwards;
 }
@@ -76,51 +77,170 @@
 }
 
 /*
- * The long walnut table. Insets come from `--rect-p` (portrait) and `--rect-l` (landscape),
- * which the caller sets from `TABLE_RECT` so the camera clamp and the wood agree.
+ * A desk prop arriving from elsewhere on the stage: `--dx-p --dy-p` (portrait) or `--dx-l --dy-l`
+ * (landscape) is the offset in stage percent to where it starts, scaled into the bench (benches
+ * grow at half the camera's zoom). `--rest-x --rest-y` is its own resting translate. With no
+ * offset it just pops in.
  */
-@utility table-wood {
-  --grain: 90deg;
-  position: absolute;
-  inset: var(--rect-p);
-  border-radius: 2rem;
-  background:
-    var(--noise),
-    repeating-linear-gradient(
-      var(--grain),
-      color-mix(in oklch, var(--color-ink-950) 14%, transparent) 0 1px,
-      transparent 1px 7px,
-      color-mix(in oklch, var(--color-paper) 4%, transparent) 7px 8px,
-      transparent 8px 13px
-    ),
-    linear-gradient(
-      var(--grain),
-      var(--color-wood-deep),
-      var(--color-wood) 35% 65%,
-      var(--color-wood-deep)
-    );
-  background-blend-mode: soft-light, normal, normal;
-  outline: 1px solid color-mix(in oklch, var(--color-ink-950) 45%, transparent);
-  outline-offset: -0.75rem;
-  box-shadow:
-    inset 0 2px 0 color-mix(in oklch, var(--color-paper) 20%, transparent),
-    inset 0 -4px 8px color-mix(in oklch, var(--color-ink-950) 55%, transparent),
-    0 0 0 1px color-mix(in oklch, var(--color-ink-950) 70%, transparent),
-    0 36px 50px -18px color-mix(in oklch, var(--color-ink-950) 90%, transparent);
+@utility desk-travel {
+  --dx: var(--dx-p, 0);
+  --dy: var(--dy-p, 0);
+  --k: calc(var(--cam-z, 1) / (1 + (var(--cam-z, 1) - 1) * 0.5));
+  translate: var(--rest-x, 0) var(--rest-y, 0);
+  transition:
+    translate var(--travel, 700ms) var(--ease-spring),
+    scale 300ms var(--ease-spring),
+    opacity 200ms ease-out;
 
   @container (orientation: landscape) {
-    --grain: 0deg;
-    inset: var(--rect-l);
+    --dx: var(--dx-l, 0);
+    --dy: var(--dy-l, 0);
+  }
+
+  @starting-style {
+    translate: calc(var(--rest-x, 0px) + var(--dx) * var(--k) * 1cqw)
+      calc(var(--rest-y, 0px) + var(--dy) * var(--k) * 1cqh);
+    scale: var(--enter-scale, 0.4);
+    opacity: var(--enter-opacity, 0);
   }
 }
 
-/* The static pool of warm light the table sits in, centred on the `Lamp`. */
-@utility table-pool {
-  background: radial-gradient(
-    closest-side,
-    color-mix(in oklch, var(--color-brass) 12%, transparent),
-    transparent
+/* A brass office sign standing on a desk. Size it with `font-size`; colour from the caller. */
+@utility desk-sign {
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  padding: 0.18em 0.45em 0.14em;
+  border-radius: 0.15em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow:
+    0 0.14em 0 var(--color-ink-950),
+    0 0.3em 0.35em -0.1em color-mix(in oklch, var(--color-ink-950) 85%, transparent);
+}
+
+/*
+ * A ballot in a voter's raised hand, beside their head, sized by the bench (`em`). It rises off
+ * the desk once cast; `ballot-lying` lays it on the desk once the votes are counted.
+ */
+@utility held-ballot {
+  position: absolute;
+  left: 3.74em;
+  top: 0.05em;
+  width: max(1.5em, 0.875rem);
+  aspect-ratio: 5 / 7;
+  rotate: 6deg;
+  transition:
+    translate 400ms var(--ease-spring),
+    rotate 400ms var(--ease-spring),
+    scale 400ms var(--ease-spring),
+    opacity 200ms ease-out;
+
+  @starting-style {
+    translate: 0 1.6em;
+    rotate: -14deg;
+    opacity: 0;
+  }
+}
+
+@utility ballot-lying {
+  translate: -3.4em 2.55em;
+  rotate: -12deg;
+  scale: 0.72;
+}
+
+/* The ballot's face turning up at the division: one flip, on the face only. */
+@utility ballot-flip {
+  animation: ballot-flip 260ms var(--ease-spring) both;
+}
+
+@keyframes ballot-flip {
+  from {
+    scale: 0 1;
+    translate: 0 -0.5em;
+  }
+}
+
+/*
+ * The sealed dispatch box on a desk: oxblood lacquer in a brass rim, a brass band where the lid
+ * closes with the clasp on it, a pip per card on the front (`dispatch-pip`). Sized by width.
+ */
+@utility stage-dispatch {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8%;
+  aspect-ratio: 8 / 5;
+  padding-bottom: 11%;
+  border-radius: 12% / 18%;
+  background:
+    linear-gradient(
+      180deg,
+      transparent 0 33%,
+      var(--color-brass-strong) 33% 38%,
+      color-mix(in oklch, var(--color-ink-950) 50%, transparent) 38% 41%,
+      transparent 41%
+    ),
+    radial-gradient(
+      80% 50% at 50% 15%,
+      color-mix(in oklch, var(--color-fascist), var(--color-fascist-deep) 50%),
+      transparent
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-fascist-deep), var(--color-fascist) 30%),
+      var(--color-fascist-deep) 45%,
+      color-mix(in oklch, var(--color-fascist-deep), var(--color-ink-950) 45%)
+    );
+  box-shadow:
+    0 0 0 1px var(--color-brass-strong),
+    inset 0 1px 0 color-mix(in oklch, var(--color-paper) 30%, transparent),
+    0 0.12em 0.2em -0.05em color-mix(in oklch, var(--color-ink-950) 85%, transparent);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 27%;
+    width: 16%;
+    height: 20%;
+    translate: -50% 0;
+    border-radius: 20%;
+    background: linear-gradient(180deg, var(--color-brass), var(--color-brass-strong));
+  }
+}
+
+@utility dispatch-pip {
+  width: 11%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-paper), var(--color-brass) 60%);
+  transition: opacity 200ms ease-out;
+}
+
+/* The deck's gilt edge under its top card: one line per policy left in it (`--cards`). */
+@utility deck-edge {
+  height: calc(var(--cards, 0) * 0.16cqmin);
+  border-radius: 0 0 0.3cqmin 0.3cqmin;
+  background: repeating-linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--color-brass) 55%, var(--color-ink-900)) 0 0.06cqmin,
+    var(--color-ink-950) 0.06cqmin 0.16cqmin
   );
+}
+
+/* The discard tray: a shallow brass-rimmed lacquer tray the discards lie in. */
+@utility discard-tray {
+  border-radius: 0.5cqmin;
+  background: linear-gradient(180deg, var(--color-ink-900), var(--color-ink-700));
+  box-shadow:
+    0 0 0 1px var(--color-brass),
+    inset 0 -0.5cqmin 0 var(--color-brass-strong),
+    inset 0 0.3cqmin 0.6cqmin color-mix(in oklch, var(--color-ink-950) 70%, transparent);
 }
 
 /* The warm glow that travels to whoever must act. */
@@ -138,12 +258,4 @@
   box-shadow:
     0 0 0 2px var(--color-brass),
     0 0 22px 2px oklch(0.82 0.13 85 / 0.55);
-}
-
-/* An empty, pressed-in slot waiting for a card. */
-@utility slot-recess {
-  background: oklch(0 0 0 / 0.32);
-  box-shadow:
-    inset 0 2px 5px oklch(0 0 0 / 0.65),
-    0 1px 0 oklch(1 0 0 / 0.08);
 }

@@ -44,7 +44,7 @@ function turnKind(game: PlayerView): TurnKind | null {
 }
 
 /**
- * What rises from the bottom bar for this viewer: an unseen investigation result, then the turn,
+ * What rises from the caption for this viewer: an unseen investigation result, then the turn,
  * then claims when they are the only move, then the replay.
  */
 export function closeUpFor({ game, seenInvestigation }: CloseUpInput): CloseUpKind | null {

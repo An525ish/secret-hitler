@@ -15,7 +15,7 @@ const FAN = ['-rotate-6 translate-y-1', '-ml-4', '-ml-4 rotate-6 translate-y-1']
 /**
  * The top three policies, face down in a fan. One hold over the fan stands all three up with
  * their faces showing, top card first; letting go lays them down and unmounts the faces.
- * "Done" is the bottom bar's commit.
+ * "Done" is the caption's commit.
  */
 export function PeekCloseUp({ game }: Props) {
   const peek = usePeekHold();
@@ -30,8 +30,8 @@ export function PeekCloseUp({ game }: Props) {
         aria-expanded={peek.revealed}
         aria-controls={readoutId}
         {...peek.handlers}
-        // A 5:7 card as tall as the tray leaves under its title, padding and the hint line.
-        className="no-callout flex touch-none justify-center rounded-card pt-3 select-none [--card-w:clamp(2.5rem,(var(--cover)*var(--stage-h)_-_6rem)*5/7,6rem)]"
+        // A 5:7 card as tall as the tray's room leaves under the well's edges and the hint line.
+        className="no-callout flex touch-none justify-center px-5 pt-3 pb-2 select-none tray-well active:scale-99 [--card-w:clamp(2.5rem,(var(--room)_-_3.75rem)*5/7,6.5rem)]"
       >
         {policies.map((policy, i) => (
           <span key={i} aria-hidden className={cn('tilt-row block', FAN[i])}>
@@ -46,7 +46,7 @@ export function PeekCloseUp({ game }: Props) {
           </span>
         ))}
       </button>
-      <p className="text-center text-sm text-paper-muted">
+      <p className="text-center text-xs/4 text-paper-muted">
         Hold to look. The top card is on the left.
       </p>
       <p id={readoutId} aria-live="polite" className="sr-only">

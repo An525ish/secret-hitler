@@ -41,9 +41,10 @@ const still = (target: ShotTarget, zoom: number, grade: Grade = 'none') => ({
   drift: false,
   grade,
 });
-const waiting = (target: ShotTarget, zoom: number = Z.waiting, grade: Grade = 'none') => ({
+/** A bystander's shot: the whole chamber, drifting toward `target`. */
+const waiting = (target: ShotTarget, grade: Grade = 'none') => ({
   target,
-  zoom,
+  zoom: Z.wide,
   drift: true,
   grade,
 });
@@ -62,18 +63,19 @@ function executive(power: Power, state = newGame(), presidentId = presidentOf(st
 
 test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and close-up', () => {
   assert.deepEqual(Z, {
-    wide: 1,
+    fit: 0.3,
     crane: 0.94,
-    waiting: 1.25,
+    wide: 1.3,
+    seat: 1.25,
     deck: 1.4,
     pairMax: 1.4,
     max: 1.6,
   });
   assert.equal(DRIFT, 0.04);
   assert.deepEqual(CLOSEUP_COVER, {
-    compact: { turn: 0.5, claims: 0.22, gameOver: 0.7 },
-    medium: { turn: 0.42, claims: 0.2, gameOver: 0.55 },
-    wide: { turn: 0.38, claims: 0.18, gameOver: 0.5 },
+    compact: { turn: 0.5, claims: 0.3, gameOver: 0.55 },
+    medium: { turn: 0.42, claims: 0.24, gameOver: 0.55 },
+    wide: { turn: 0.38, claims: 0.22, gameOver: 0.5 },
   });
   const tiers: Tier[] = ['compact', 'medium', 'wide'];
   for (const tier of tiers) {
@@ -87,6 +89,28 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
       assert.equal(coverFor(kind, tier, 'gameOver'), cover.gameOver, `${tier} ${kind}`);
     }
   }
+});
+
+test('coverFor: the claims tray fits its chips on short stages, and never outgrows a turn', () => {
+  // Title 40 px, prompt 16 + 6, one row of chips 50, padding 12.
+  const content = 124;
+  // Camera box heights (the screen less the pills' band and the caption): 320 × 568 and
+  // 375 × 667 phones, a 1024 × 768 tablet, a 1280 × 800 desktop, a 768 × 1024 tablet.
+  const stages: [Tier, number][] = [
+    ['compact', 382],
+    ['compact', 465],
+    ['wide', 596],
+    ['wide', 628],
+    ['medium', 808],
+  ];
+  for (const [tier, height] of stages) {
+    const cover = coverFor('claims', tier, 'legislativePresident', height);
+    assert.ok(cover * height >= content, `${tier} ${height}: ${cover * height} px`);
+    assert.ok(cover <= CLOSEUP_COVER[tier].turn, `${tier} ${height}`);
+  }
+  // A 915 × 412 landscape phone's box (196 px) is too short: claims stop at the turn's share.
+  assert.equal(coverFor('claims', 'medium', 'legislativePresident', 196), 0.42);
+  assert.equal(coverFor('claims', 'wide', 'voting', 2000), CLOSEUP_COVER.wide.claims);
 });
 
 test('shotFor: the President nominates from the wide shot; the rest wait on them', () => {
@@ -109,6 +133,25 @@ test('shotFor: keys name the phase, the log length and the target, and repeat', 
   assert.equal(waitingKeys.size, 1);
 });
 
+test('shotFor: keep holds your bench, then whoever the table waits on, once each', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  const bystander = other(president);
+  assert.deepEqual(shot(fresh, bystander).keep, [bystander, president]);
+  assert.deepEqual(shot(fresh, president).keep, [president]);
+
+  const { state: voting, chancellorId } = nominateNext(fresh);
+  const voter = watchers(voting, president, chancellorId)[0]!;
+  assert.deepEqual(shot(voting, voter).keep, [voter, president, chancellorId]);
+  assert.deepEqual(shot(voting, chancellorId).keep, [chancellorId, president]);
+
+  const after = voteAll(voting, 'nein');
+  const [vote] = momentsSince(view(after, voter).log, view(voting, voter).log.length);
+  assert.ok(vote);
+  const next = presidentOf(after);
+  assert.deepEqual(shot(after, voter, vote).keep, [...new Set([voter, next])]);
+});
+
 test('shotFor: voters frame the government, everyone else watches the ballots land', () => {
   const { state, chancellorId } = nominateNext(newGame());
   const government = pair(presidentOf(state), chancellorId);
@@ -125,13 +168,13 @@ test('shotFor: whoever holds the cards gets their own seat, the rest wait on the
   const { state: voting, chancellorId } = nominateNext(newGame());
   const discarding = voteAll(voting);
   const president = presidentOf(discarding);
-  assert.deepEqual(framed(shot(discarding, president)), still(seat(president), Z.waiting));
+  assert.deepEqual(framed(shot(discarding, president)), still(seat(president), Z.seat));
   for (const id of watchers(discarding, president)) {
     assert.deepEqual(framed(shot(discarding, id)), waiting(seat(president)), id);
   }
 
   const enacting = play(discarding, { type: 'discard', actorId: president, index: 0 });
-  assert.deepEqual(framed(shot(enacting, chancellorId)), still(seat(chancellorId), Z.waiting));
+  assert.deepEqual(framed(shot(enacting, chancellorId)), still(seat(chancellorId), Z.seat));
   for (const id of watchers(enacting, chancellorId)) {
     assert.deepEqual(framed(shot(enacting, id)), waiting(seat(chancellorId)), id);
   }
@@ -148,11 +191,7 @@ test('shotFor: the President answering a veto frames the Chancellor and themselv
 
   assert.deepEqual(framed(shot(state, president)), still(pair(chancellorId, president), Z.pairMax));
   for (const id of watchers(state, president)) {
-    assert.deepEqual(
-      framed(shot(state, id)),
-      waiting(pair(president, chancellorId), Z.pairMax),
-      id,
-    );
+    assert.deepEqual(framed(shot(state, id)), waiting(pair(president, chancellorId)), id);
   }
 });
 
@@ -172,7 +211,7 @@ test('shotFor: execution lights every shot crimson for everyone', () => {
   const president = presidentOf(state);
   assert.deepEqual(framed(shot(state, president)), still(WIDE, Z.wide, 'execution'));
   for (const id of watchers(state, president)) {
-    assert.deepEqual(framed(shot(state, id)), waiting(seat(president), Z.waiting, 'execution'), id);
+    assert.deepEqual(framed(shot(state, id)), waiting(seat(president), 'execution'), id);
   }
 });
 
@@ -191,7 +230,7 @@ test('shotFor: an executive view with no power falls back to the President for e
   for (const id of [president, ...watchers(state, president)]) {
     const game = { ...view(state, id), power: null };
     const result = shotFor({ game, viewer: id, moment: null });
-    assert.deepEqual(framed(result), still(seat(president), Z.waiting), id);
+    assert.deepEqual(framed(result), still(seat(president), Z.seat), id);
   }
 });
 
@@ -204,12 +243,12 @@ test('shotFor: open claims never move the camera off the next President', () => 
   assert.deepEqual(framed(shot(state, president)), waiting(seat(next)));
 });
 
-test('shotFor: game over cranes out for every seat', () => {
+test('shotFor: game over cranes out to the whole room for every seat', () => {
   const state = newGame();
   for (const id of watchers(state)) {
     const game = { ...view(state, id), phase: 'gameOver' as const, actions: [] };
     const result = shotFor({ game, viewer: id, moment: null });
-    assert.deepEqual(framed(result), still(CRANE, Z.crane), id);
+    assert.deepEqual(framed(result), still(CRANE, Z.wide), id);
   }
 });
 

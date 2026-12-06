@@ -4,82 +4,126 @@ import { MAX_PLAYERS, MIN_PLAYERS, type PlayerId } from '@secret-hitler/core';
 export type Point = { x: number; y: number };
 export type Orientation = 'portrait' | 'landscape';
 
-const CENTER: Point = { x: 50, y: 50 };
-/** Landscape tables seat one player at each end from this count up. */
-const END_SEATS_FROM = 8;
-
-/** The `table-wood` rectangle: `[start, end]` on each axis. */
-export const TABLE_RECT: Record<Orientation, { x: [number, number]; y: [number, number] }> = {
-  portrait: { x: [30, 70], y: [18, 82] },
-  landscape: { x: [18, 82], y: [30, 70] },
-};
-
-export const PILES: Record<Orientation, { deck: Point; discard: Point; lamp: Point }> = {
-  portrait: { deck: { x: 50, y: 36 }, discard: { x: 50, y: 64 }, lamp: CENTER },
-  landscape: { deck: { x: 36, y: 50 }, discard: { x: 64, y: 50 }, lamp: CENTER },
-};
-
-/** `k` evenly spaced values over [24, 76], both ends included. Every table side has k >= 2. */
-const spread = (k: number) => Array.from({ length: k }, (_, i) => 24 + (i * 52) / (k - 1));
+/** The middle of the chamber floor, the same in both orientations. */
+export const CENTER: Point = { x: 50, y: 50 };
 
 /**
- * Tall table: viewer at the near end, then up the left side, the far end, down the right side.
- * The end seats sit 12 in from the edge so a whole tile (about 20 % of a 320 × 568 stage) shows.
+ * The horseshoe the benches stand on: an ellipse round `CENTER`, radii in stage percent. Your
+ * bench is its near end (straight below the centre); the far end is left open for the rostrum.
  */
-function portrait(n: number): Point[] {
+export const FLOOR: Record<Orientation, { rx: number; ry: number }> = {
+  portrait: { rx: 37, ry: 33 },
+  landscape: { rx: 38, ry: 31 },
+};
+
+/** A box in stage percent: its top-left corner and size. */
+export type Rect = { x: number; y: number; w: number; h: number };
+
+/**
+ * The far end of the chamber, in the horseshoe's open end. `lamp` centres the rostrum (the jade
+ * lamp on its desk, the tracker on its front); `deck` and `discard` stand on the desk either side
+ * of the lamp. `bounds` covers all of it: the tap target for the boards sheet.
+ */
+export const ROSTRUM: Record<
+  Orientation,
+  { lamp: Point; deck: Point; discard: Point; bounds: Rect }
+> = {
+  portrait: {
+    lamp: { x: 50, y: 10 },
+    deck: { x: 35, y: 10 },
+    discard: { x: 65, y: 10 },
+    bounds: { x: 28, y: 3.5, w: 44, h: 13 },
+  },
+  landscape: {
+    lamp: { x: 50, y: 11 },
+    deck: { x: 41.5, y: 11 },
+    discard: { x: 58.5, y: 11 },
+    bounds: { x: 37, y: 1.5, w: 26, h: 19 },
+  },
+};
+
+/** The rostrum's lamp and the deck and discard on its desk: where cards come from and go. */
+export const PILES: Record<Orientation, { deck: Point; discard: Point; lamp: Point }> = {
+  portrait: pilesOf('portrait'),
+  landscape: pilesOf('landscape'),
+};
+
+function pilesOf(o: Orientation) {
+  const { deck, discard, lamp } = ROSTRUM[o];
+  return { deck, discard, lamp };
+}
+
+/**
+ * Where each arm runs, in degrees on the ellipse (90 is your bench, 270 the rostrum, screen y
+ * down): from `front` past your bench to `gap` short of the rostrum. `aspect` is a typical stage
+ * width over height, so benches are spaced evenly on screen rather than in percent.
+ */
+const ARMS: Record<Orientation, { front: number; gap: number; aspect: number }> = {
+  portrait: { front: 28, gap: 22, aspect: 0.8 },
+  landscape: { front: 26, gap: 22, aspect: 2.2 },
+};
+
+/** Samples per arm when measuring it: under a degree apart, finer than anyone can see. */
+const STEPS = 180;
+
+function onFloor(deg: number, o: Orientation): Point {
+  const rad = (deg * Math.PI) / 180;
+  const { rx, ry } = FLOOR[o];
+  return { x: CENTER.x + rx * Math.cos(rad), y: CENTER.y + ry * Math.sin(rad) };
+}
+
+/** `k` points from `from` to `to` degrees, both ends included, evenly spaced on screen. */
+function arm(k: number, from: number, to: number, o: Orientation): Point[] {
+  const { aspect } = ARMS[o];
+  const marks = [{ deg: from, walked: 0 }];
+  let prev = onFloor(from, o);
+  for (let i = 1; i <= STEPS; i++) {
+    const deg = from + ((to - from) * i) / STEPS;
+    const next = onFloor(deg, o);
+    const walked = marks[i - 1]!.walked + Math.hypot((next.x - prev.x) * aspect, next.y - prev.y);
+    marks.push({ deg, walked });
+    prev = next;
+  }
+  const length = marks[STEPS]!.walked;
+  return Array.from({ length: k }, (_, j) => {
+    const target = (length * (j + 0.5)) / k;
+    const deg = marks.find((m) => m.walked >= target - 1e-9)?.deg ?? to;
+    const { x, y } = onFloor(deg, o);
+    return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 };
+  });
+}
+
+/**
+ * Your bench at the near end, then clockwise on screen: up the left arm to the rostrum, then down
+ * the right arm back to you. The left arm takes the odd bench.
+ */
+function horseshoe(n: number, o: Orientation): Point[] {
+  const { front, gap } = ARMS[o];
   const others = n - 1;
-  const far = others % 2 === 1;
-  const side = spread((far ? others - 1 : others) / 2);
-  return [
-    { x: 50, y: 88 },
-    ...side.toReversed().map((y) => ({ x: 12, y })),
-    ...(far ? [{ x: 50, y: 12 }] : []),
-    ...side.map((y) => ({ x: 88, y })),
-  ];
+  const left = arm(Math.ceil(others / 2), 90 + front, 270 - gap, o);
+  const right = arm(Math.floor(others / 2), 270 + gap, 450 - front, o);
+  return [onFloor(90, o), ...left, ...right];
 }
 
-/** Wide table: viewer mid bottom row, then leftward, the left end, the top row, the right end. */
-function landscape(n: number): Point[] {
-  const ends = n >= END_SEATS_FROM;
-  const rest = ends ? n - 2 : n;
-  const bottom = spread(Math.ceil(rest / 2)).map((x) => ({ x, y: 90 }));
-  const top = spread(Math.floor(rest / 2)).map((x) => ({ x, y: 10 }));
-  const viewer = Math.floor(bottom.length / 2);
-  return [
-    ...bottom.slice(0, viewer + 1).toReversed(),
-    ...(ends ? [{ x: 6, y: 50 }] : []),
-    ...top,
-    ...(ends ? [{ x: 94, y: 50 }] : []),
-    ...bottom.slice(viewer + 1).toReversed(),
-  ];
-}
-
-/** Seat points: index 0 is the viewer (or player 0 on the table), the rest clockwise on screen. */
+/** Bench points: index 0 is the viewer (or player 0 on the table), the rest clockwise on screen. */
 export function seatPositions(n: number, orientation: Orientation): Point[] {
   if (!Number.isInteger(n) || n < MIN_PLAYERS || n > MAX_PLAYERS) {
-    throw new RangeError(`No table for ${n} players`);
+    throw new RangeError(`No chamber for ${n} players`);
   }
-  return orientation === 'portrait' ? portrait(n) : landscape(n);
+  return horseshoe(n, orientation);
 }
 
-/**
- * Closest spacing between two seats on one table side, in stage percent along that side
- * (portrait sides run down the stage, landscape rows across it). 100 when no side has two.
- */
+/** Closest distance between two benches, in stage percent. */
 export function seatGap(n: number, orientation: Orientation): number {
-  const portraitSides = orientation === 'portrait';
   const points = seatPositions(n, orientation);
   let gap = 100;
   for (const [i, a] of points.entries()) {
-    for (const b of points.slice(i + 1)) {
-      const sameSide = portraitSides ? a.x === b.x : a.y === b.y;
-      if (sameSide) gap = Math.min(gap, Math.abs(portraitSides ? a.y - b.y : a.x - b.x));
-    }
+    for (const b of points.slice(i + 1)) gap = Math.min(gap, Math.hypot(a.x - b.x, a.y - b.y));
   }
   return gap;
 }
 
-/** Lerp from `p` toward the table centre: 0 stays at `p`, 1 reaches the centre. */
+/** Lerp from `p` toward the floor's centre: 0 stays at `p`, 1 reaches the centre. */
 export function toward(p: Point, t: number): Point {
   return { x: p.x * (1 - t) + CENTER.x * t, y: p.y * (1 - t) + CENTER.y * t };
 }

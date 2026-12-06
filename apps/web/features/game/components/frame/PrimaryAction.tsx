@@ -16,7 +16,7 @@ type Props = {
 };
 
 /**
- * The bottom bar's one commit: a hold for irreversible picks, a tap for the rest, and a hint
+ * The caption's one commit: a hold for irreversible picks, a tap for the rest, and a hint
  * naming what to pick while nothing legal is picked. Renders nothing when there is no commit.
  */
 export function PrimaryAction({ game, hostId, pick, onAccepted }: Props) {

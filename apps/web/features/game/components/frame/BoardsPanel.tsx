@@ -1,60 +1,48 @@
 'use client';
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useImperativeHandle, useState, type Ref } from 'react';
 import type { BoardView } from '@secret-hitler/core';
+import { Button, Dialog } from '@/shared/components/ui';
+import type { Opener } from '../../types';
+import type { Tier } from '../../utils/camera';
 import { BoardSummary } from '../board/BoardSummary';
 
 type Props = {
-  id: string;
   board: BoardView;
-  open: boolean;
-  /** The toggle. A tap on it is not an outside tap, so the toggle's own click decides. */
-  anchorRef: RefObject<HTMLElement | null>;
-  /** `true` when Escape closed it, so the caller can hand focus back to the toggle. */
-  onClose: (restoreFocus: boolean) => void;
+  tier: Tier;
+  /** Lets the rails and the room's tracker, deck and discard open the sheet. */
+  ref?: Ref<Opener>;
 };
 
-const pileCounts = (board: BoardView) => `Deck ${board.drawCount} · Discard ${board.discardCount}`;
+const piles = (board: BoardView) =>
+  `Deck: ${board.drawCount} cards. Discard: ${board.discardCount}.`;
 
 /**
- * The full board, dropped from under the top bar over the stage. A non-modal disclosure: focus
- * stays put, and Escape or a tap anywhere outside closes it. Positioned against the top bar.
+ * The boards sheet: both tracks with every power, the election tracker and the pile counts.
+ * Keeps its open state to itself, so opening it never re-renders the room.
  */
-export function BoardsPanel({ id, board, open, anchorRef, onClose }: Props) {
-  const panelRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (e: PointerEvent) => {
-      if (!(e.target instanceof Node)) return;
-      if (panelRef.current?.contains(e.target) || anchorRef.current?.contains(e.target)) return;
-      onClose(false);
-    };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose(true);
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    document.addEventListener('keydown', onKeyDown);
-    return () => {
-      document.removeEventListener('pointerdown', onPointerDown);
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [open, anchorRef, onClose]);
+export function BoardsPanel({ board, tier, ref }: Props) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);
 
   return (
-    // Clips the panel while it slides out from under the bar; the bottom padding keeps its shadow.
-    <div className="pointer-events-none absolute inset-x-0 top-full overflow-hidden pb-4">
-      <div
-        ref={panelRef}
-        id={id}
-        hidden={!open}
-        className="pointer-events-auto max-h-[var(--stage-h,20rem)] overflow-y-auto overscroll-contain border-b border-ink-700 bg-ink-900 px-3 py-3 shadow-card transition-[translate] duration-250 ease-spring starting:-translate-y-full @[40rem]:px-6"
-      >
-        <div className="mx-auto flex max-w-lg flex-col gap-3">
-          <BoardSummary board={board} />
-          <p className="text-badge text-paper-muted">{pileCounts(board)}</p>
+    <Dialog
+      open={open}
+      onClose={close}
+      title="Board"
+      description={piles(board)}
+      className="w-[min(100%-1rem,34rem)] p-5"
+    >
+      {/* Mounted only while open: showing a hidden board would replay every stamp. */}
+      {open && (
+        <div className="flex flex-col gap-4">
+          <BoardSummary board={board} compact={tier !== 'wide'} />
+          <Button variant="secondary" onClick={close}>
+            Back to the game
+          </Button>
         </div>
-      </div>
-    </div>
+      )}
+    </Dialog>
   );
 }

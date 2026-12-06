@@ -1,33 +1,36 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PlayerView, RoomView } from '@secret-hitler/core';
 import { useIdentity, useIdentityHydrated } from '@/features/identity';
 import { TutorialOverlay } from '@/features/tutorial';
 import { useMomentQueue } from '../hooks/useMomentQueue';
 import { useTurnPick } from '../hooks/useTurnPick';
+import type { Opener } from '../types';
 import { shotFor } from '../utils/camera';
 import { closeUpFor, lastInvestigationIndex } from '../utils/closeUp';
 import { turnActions } from '../utils/view';
 import { CloseUpHost } from './closeups/CloseUpHost';
-import { BottomBar } from './frame/BottomBar';
+import { BoardsPanel } from './frame/BoardsPanel';
+import { CaptionFade } from './frame/CaptionFade';
 import { GameFrame } from './frame/GameFrame';
+import { GameMenu } from './frame/GameMenu';
 import { PrimaryAction } from './frame/PrimaryAction';
-import { TopBar } from './frame/TopBar';
+import { RoleHost } from './frame/RoleHost';
 import { MomentHost } from './moments/MomentHost';
 import { MomentPoster } from './moments/MomentPoster';
-import { RoleDialog } from './RoleDialog';
 import { Stage } from './stage/Stage';
 
 type Props = { room: RoomView; game: PlayerView };
 
 /**
- * A seat's game screen: the board above, the table under the camera, your close-up rising over
- * it, and the caption, commit and log below. Big moments, the role and the tutorial sit on top.
+ * A seat's game screen: the chamber filling the screen between the two policy rails, the menu
+ * top-right, your close-up rising over it, and the caption, commit and log floating at the bottom.
+ * Big moments, the role and the tutorial sit on top. Sheets keep their open state to themselves
+ * and the room opens them through stable callbacks, so opening one never re-renders the stage.
  */
 export function Game({ room, game }: Props) {
   const turnKey = `${game.phase}:${game.log.length}`;
-  const [roleOpen, setRoleOpen] = useState(() => game.log.length <= 1);
   // Starts at the newest result, so a refresh never shows an old investigation again.
   const [seenInvestigation, setSeenInvestigation] = useState(() => lastInvestigationIndex(game));
   const turn = useTurnPick(game, turnKey);
@@ -36,92 +39,106 @@ export function Game({ room, game }: Props) {
   const tutorialSeen = useIdentity((s) => s.tutorialSeen);
   const markTutorialSeen = useIdentity((s) => s.markTutorialSeen);
   const showTutorial = hydrated && !tutorialSeen && game.phase !== 'gameOver';
+  const boards = useRef<Opener>(null);
+  const role = useRef<Opener>(null);
+  const onBoards = useCallback(() => boards.current?.open(), []);
+  const onRole = useCallback(() => role.current?.open(), []);
 
   // A cast ballot keeps its vote tray, under the turn it opened in, until the fly-out ends.
   const closeUp = turn.cast ? 'vote' : closeUpFor({ game, seenInvestigation });
   // The dossier covers any later turn until it is closed, so that turn's commit waits too.
   const commit = closeUp !== 'investigation';
-  const shot = shotFor({ game, viewer: game.viewerId, moment: moments.current });
+  const moment = moments.current;
+  const shot = useMemo(
+    () => shotFor({ game, viewer: game.viewerId, moment }),
+    [game, moment],
+  );
 
   return (
-    <>
-      <GameFrame closeUp={closeUp} phase={game.phase}>
-        {({ tier, cover }) => ({
-          top: (
-            <TopBar
+    <GameFrame
+      closeUp={closeUp}
+      phase={game.phase}
+      board={game.board}
+      onBoards={onBoards}
+      overlay={
+        <>
+          <TutorialOverlay open={showTutorial} onDone={markTutorialSeen} />
+          <RoleHost
+            ref={role}
+            game={game}
+            youId={room.youId}
+            roster={room.seats}
+            held={showTutorial}
+          />
+        </>
+      }
+    >
+      {({ tier, cover }) => ({
+        menu: (
+          <GameMenu
+            code={room.code}
+            canEnd={room.youId === room.hostId && game.phase !== 'gameOver'}
+          />
+        ),
+        stage: (
+          <Stage
+            game={game}
+            roster={room.seats}
+            shot={shot}
+            yourTurn={turnActions(game).length > 0}
+            cover={cover}
+            picking={turn.picking}
+            onBoards={onBoards}
+            onRole={onRole}
+            className="absolute inset-0"
+          />
+        ),
+        tray: (
+          <>
+            <CloseUpHost
+              key={turn.cast?.key ?? turnKey}
+              room={room}
+              game={game}
               tier={tier}
-              game={game}
-              code={room.code}
-              isHost={room.youId === room.hostId}
-              onRole={() => setRoleOpen(true)}
+              kind={closeUp}
+              pick={turn.pick}
+              onChoose={turn.choose}
+              cast={turn.cast?.vote ?? null}
+              onInvestigationClosed={() => setSeenInvestigation(lastInvestigationIndex(game))}
             />
-          ),
-          stage: (
-            <Stage
-              game={game}
-              roster={room.seats}
-              shot={shot}
-              yourTurn={turnActions(game).length > 0}
-              cover={cover}
-              picking={turn.picking}
-              className="absolute inset-0"
-            />
-          ),
-          tray: (
-            <>
-              <CloseUpHost
-                key={turn.cast?.key ?? turnKey}
-                room={room}
-                game={game}
-                tier={tier}
-                kind={closeUp}
-                pick={turn.pick}
-                onChoose={turn.choose}
-                cast={turn.cast?.vote ?? null}
-                onInvestigationClosed={() => setSeenInvestigation(lastInvestigationIndex(game))}
-              />
-              <MomentHost game={game} tier={tier} queue={moments} />
-            </>
-          ),
-          bottom: (
-            <BottomBar
-              tier={tier}
-              game={game}
-              hostId={room.hostId}
-              primary={
-                commit ? (
-                  <PrimaryAction
-                    game={game}
-                    hostId={room.hostId}
-                    pick={turn.pick}
-                    onAccepted={turn.clear}
-                  />
-                ) : null
-              }
-              moment={
-                moments.current && moments.cover === 'caption' ? (
-                  <MomentPoster
-                    key={moments.current.at}
-                    moment={moments.current}
-                    game={game}
-                    tier={tier}
-                    onDone={moments.skip}
-                  />
-                ) : null
-              }
-            />
-          ),
-        })}
-      </GameFrame>
-
-      <TutorialOverlay open={showTutorial} onDone={markTutorialSeen} />
-
-      <RoleDialog
-        game={game}
-        youId={room.youId}
-        open={roleOpen && !showTutorial}
-        onClose={() => setRoleOpen(false)}
-      />
-    </>
+            <MomentHost game={game} tier={tier} queue={moments} />
+          </>
+        ),
+        caption: (
+          <CaptionFade
+            tier={tier}
+            game={game}
+            hostId={room.hostId}
+            primary={
+              commit ? (
+                <PrimaryAction
+                  game={game}
+                  hostId={room.hostId}
+                  pick={turn.pick}
+                  onAccepted={turn.clear}
+                />
+              ) : null
+            }
+            moment={
+              moment && moments.cover === 'caption' ? (
+                <MomentPoster
+                  key={moment.at}
+                  moment={moment}
+                  game={game}
+                  tier={tier}
+                  onDone={moments.skip}
+                />
+              ) : null
+            }
+          />
+        ),
+        sheets: <BoardsPanel ref={boards} board={game.board} tier={tier} />,
+      })}
+    </GameFrame>
   );
 }

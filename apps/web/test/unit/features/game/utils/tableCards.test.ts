@@ -2,24 +2,26 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GameState, PlayerId } from '@secret-hitler/core';
 import {
+  dispatchBox,
   tableCards,
-  type CardSpot,
+  type DispatchBox,
   type TableCard,
 } from '../../../../../features/game/utils/tableCards.ts';
 import { SEATS, newGame, play, presidentOf, view, voteAll } from '../../../../helpers/views.ts';
 
-/** Card backs are public, so all seated players must see the same cards. */
+/** Card backs and the box are public, so all seated players must see the same ones. */
 const VIEWERS = SEATS.map((s) => s.id);
 const SLOTS = [0, 1, 2];
 
-function cardsFor(state: GameState): TableCard[] {
-  const all = VIEWERS.map((id) => tableCards(view(state, id)));
-  for (const cards of all) assert.deepEqual(cards, all[0]);
+function same<T>(of: (game: ReturnType<typeof view>) => T, state: GameState): T {
+  const all = VIEWERS.map((id) => of(view(state, id)));
+  for (const each of all) assert.deepEqual(each, all[0]);
   return all[0]!;
 }
 
+const cardsFor = (state: GameState): TableCard[] => same(tableCards, state);
+const boxFor = (state: GameState): DispatchBox | null => same(dispatchBox, state);
 const keys = (cards: TableCard[]) => cards.map((c) => c.key);
-const seat = (id: PlayerId, slot: number): CardSpot => ({ kind: 'seat', id, slot });
 const chancellorOf = (state: GameState) => view(state, 'a').chancellorId!;
 
 /** The President nominates their first legal Chancellor. */
@@ -58,56 +60,50 @@ test('tableCards: nothing on the table while nominating or voting', () => {
   const fresh = newGame();
   assert.deepEqual(cardsFor(fresh), []);
   assert.deepEqual(cardsFor(nominate(fresh)), []);
+  assert.equal(boxFor(fresh), null);
+  assert.equal(boxFor(nominate(fresh)), null);
 });
 
-test('tableCards: the President holds three backs in a fan while discarding', () => {
+test('dispatchBox: the sealed box holds three cards in front of the President, no loose backs', () => {
   const state = elect(newGame());
-  const president = presidentOf(state);
-  assert.deepEqual(
-    cardsFor(state),
-    SLOTS.map((i) => ({ key: `s1-c${i}`, spot: seat(president, i) })),
-  );
+  assert.deepEqual(boxFor(state), { key: 's1-box', id: presidentOf(state), cards: 3 });
+  assert.deepEqual(cardsFor(state), []);
 });
 
-test('tableCards: after the discard, one back is on the discard pile and two are with the Chancellor', () => {
+test('dispatchBox: after the discard the box goes to the Chancellor and one back leaves for the pile', () => {
   const held = elect(newGame());
-  const state = discard(held, presidentOf(held));
-  const chancellor = chancellorOf(state);
-  assert.deepEqual(cardsFor(state), [
-    { key: 's1-c0', spot: { kind: 'discard' } },
-    { key: 's1-c1', spot: seat(chancellor, 0) },
-    { key: 's1-c2', spot: seat(chancellor, 1) },
-  ]);
+  const president = presidentOf(held);
+  const state = discard(held, president);
+  assert.deepEqual(boxFor(state), { key: 's1-box', id: chancellorOf(state), cards: 2 });
+  assert.deepEqual(cardsFor(state), [{ key: 's1-c0', spot: { kind: 'discard', from: president } }]);
 });
 
-test('tableCards: keys hold for the whole session, so the same cards travel', () => {
-  const held = elect(newGame());
-  const passed = discard(held, presidentOf(held));
-  assert.deepEqual(keys(cardsFor(passed)), keys(cardsFor(held)));
-});
-
-test('tableCards: a veto request leaves the cards where the Chancellor phase put them', () => {
+test('dispatchBox: a veto request leaves the box and the discard where they were', () => {
   const held = elect(newGame());
   const game = view(discard(held, presidentOf(held)), 'a');
-  assert.deepEqual(tableCards({ ...game, phase: 'vetoPending' }), tableCards(game));
+  const veto = { ...game, phase: 'vetoPending' as const };
+  assert.deepEqual(dispatchBox(veto), dispatchBox(game));
+  assert.deepEqual(tableCards(veto), tableCards(game));
 });
 
-test('tableCards: the cards leave the table once the Chancellor enacts', () => {
+test('dispatchBox: box and discard leave the table once the Chancellor enacts', () => {
   const held = elect(newGame());
   const passed = discard(held, presidentOf(held));
-  assert.deepEqual(cardsFor(discard(passed, chancellorOf(passed))), []);
+  const enacted = discard(passed, chancellorOf(passed));
+  assert.deepEqual(cardsFor(enacted), []);
+  assert.equal(boxFor(enacted), null);
 });
 
-test('tableCards: the next session gets fresh keys, and a failed vote does not start one', () => {
+test('dispatchBox: the next session gets fresh keys, and a failed vote does not start one', () => {
   const first = elect(newGame());
   const passed = discard(first, presidentOf(first));
   const enacted = discard(passed, chancellorOf(passed));
   const failed = voteAll(nominate(enacted), 'nein');
   assert.equal(view(failed, 'a').phase, 'nominating');
   const second = elect(failed);
-  assert.deepEqual(keys(cardsFor(second)), ['s2-c0', 's2-c1', 's2-c2']);
-  const before = new Set(keys(cardsFor(first)));
-  assert.ok(keys(cardsFor(second)).every((k) => !before.has(k)));
+  assert.equal(boxFor(second)?.key, 's2-box');
+  const discarded = discard(second, presidentOf(second));
+  assert.deepEqual(keys(cardsFor(discarded)), ['s2-c0']);
 });
 
 test('tableCards: peek lifts three backs off the deck toward the President, only during the peek', () => {
@@ -136,18 +132,28 @@ test('tableCards: other powers and game over put no cards on the table', () => {
 });
 
 type KeysOf<T> = T extends unknown ? keyof T : never;
-/** Fails to compile if a card or spot ever gains a `policy` field. */
-const backsOnly: 'policy' extends KeysOf<TableCard | CardSpot> ? false : true = true;
+/** Fails to compile if a card, spot or box ever gains a `policy` field. */
+const backsOnly: 'policy' extends KeysOf<TableCard | TableCard['spot'] | DispatchBox>
+  ? false
+  : true = true;
 
 test('tableCards: backs only, no policy anywhere', () => {
   assert.equal(backsOnly, true);
   const held = elect(newGame());
   const states = [held, discard(held, presidentOf(held)), reachPeek()];
   const cards = states.flatMap(cardsFor);
-  assert.equal(cards.length, 9);
+  assert.equal(cards.length, 4);
   for (const card of cards) {
     assert.deepEqual(Object.keys(card).sort(), ['key', 'spot']);
-    for (const key of Object.keys(card.spot)) assert.ok(['id', 'kind', 'slot'].includes(key), key);
+    for (const key of Object.keys(card.spot)) {
+      assert.ok(['from', 'id', 'kind', 'slot'].includes(key), key);
+    }
     assert.doesNotMatch(JSON.stringify(card), /policy|liberal|fascist/i);
+  }
+  const boxes = states.map(boxFor).filter((b) => b !== null);
+  assert.equal(boxes.length, 2);
+  for (const box of boxes) {
+    assert.deepEqual(Object.keys(box).sort(), ['cards', 'id', 'key']);
+    assert.doesNotMatch(JSON.stringify(box), /policy|liberal|fascist/i);
   }
 });

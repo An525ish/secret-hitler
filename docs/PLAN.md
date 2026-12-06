@@ -15,7 +15,7 @@ Mobile-first, realtime, browser-only. No install, no account. Open a link, pick 
 
 ### Later (not v1)
 
-Accounts, stats, public matchmaking, custom roles/variants, AI bots, i18n, native apps, text chat, table mode (a big-screen public board for a TV or laptop). Each needs a reason before it gets built.
+Accounts, stats, public matchmaking, custom roles/variants, AI bots, i18n, native apps, text chat, table mode (a big-screen public board for a TV or laptop), a private case board (mark who you suspect while you wait, kept on your phone only, shown against the truth in the replay), a ballot urn vote ceremony. Each needs a reason before it gets built.
 
 ### Not doing
 
@@ -116,7 +116,7 @@ Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason
 
 A 1930s Art Deco parliament chamber, drawn in CSS 3D. Black lacquer and obsidian, marble floors, gold foil, velvet benches and a jade speaker's lamp on the rostrum. Players sit on benches in a horseshoe seen in perspective; brass split-flap boards carry the room code, the tracks and the big headlines. Players are original character silhouettes. Two faction colors carry the whole game: lapis for Liberals, oxblood for Fascists.
 
-The revamp lands screen by screen (landing first). Screens not yet revamped keep their Poster Noir pieces (wood table, kraft card backs, stamps) until their step; they share the retuned tokens, so the app stays coherent in between.
+The revamp lands screen by screen (landing, lobby, then the game). Screens not yet revamped keep their Poster Noir pieces (kraft card backs, stamps) until their step; they share the retuned tokens, so the app stays coherent in between.
 
 - Colors (OKLCH tokens, names kept): ink (cool obsidian), paper (marble ivory), Liberal lapis with a deep print lapis, Fascist oxblood with a deep print oxblood, Hitler accent, `brass` as gold foil for the one interactive accent, `marble` for floors, `jade` for the speaker's lamp. `wood` and `kraft` stay until the stage is rebuilt.
 - 3D is CSS only: one perspective scene, a floor plane tilted with `rotateX`, lighting baked into gradients, nothing that loops. Static once the entrance plays, so idle pages cost no battery. No WebGL.
@@ -125,34 +125,36 @@ The revamp lands screen by screen (landing first). Screens not yet revamped keep
 - Motion: physical. Cards flip, slide, and stack with spring physics. Big moments (enactment, execution, win) get a 1-2 s staged sequence; everything else under 250 ms. All of it respects `prefers-reduced-motion`.
 - Haptics via `navigator.vibrate` where supported (Android). Optional sound, off by default, behind one Sound button in the landing, lobby and game headers: effects in the game, and a looping theme on the landing and lobby that fades out when the game starts (loaded only once sound is on). The track is the official Secret Hitler trailer music, credited in the footer and How to play; its licence is unconfirmed, so permission from Goat, Wolf & Cabbage is pending and the track is replaced if they decline.
 
-### Layout: a stage between letterbox bars
+### Layout: one full-screen stage
 
 ```
 ┌──────────────────────────────┐
-│ ▓ L ●●○○○  F ●●●○○○  ○○○ ✉ ☰ │  top bar: board as pips, tap to expand
-├──────────────────────────────┤
-│        the long table        │  stage: seats around the table under the lamp,
-│   seats, placards, ballots   │  a camera frames whoever must act
-│  ┌ close-up: your cards ┐    │  your move rises from the bottom edge
-├──────────────────────────────┤
-│ ▓ PICK YOUR CHANCELLOR       │  bottom bar: caption, one commit (hold),
-│ ▓ [ Nominate Alex ] · log    │  the newest log line
+│                        (☰)   │  the menu (room code, invite, sound, rules, end
+│L│ rostrum: lamp·deck·bin │F│ │  game) floats top-right; the Liberal track is a
+│▣│ tracker ○○●            │▣│ │  rail pinned to the left edge, the Fascist track
+│▢│ bench  bench   bench   │▣│ │  to the right, filling top to bottom (tap: the
+│▢│ ┌ close-up: your cards┐│▢│ │  boards sheet); the room sits between them;
+│ ░ PICK YOUR CHANCELLOR      ░│  your move rises from the bottom edge; caption,
+│ ░ [ Nominate Alex ] · log   ░│  commit and log float on a fade, not a bar
 └──────────────────────────────┘
 ```
 
-The camera is derived from the view: it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on. Desktop uses the same stage with a horizontal table, printed boards in the top bar and the commit on the right of the bottom bar.
+No letterbox bars and no top bar: the chessboard floor fills the screen to every edge at every zoom (it extends past the room, under the top controls, the rails and the caption), the top controls float on it, and the only fixed chrome is the two policy rails, the menu button and the caption fade. The policy rails are pinned to the screen's side edges and centred vertically between the top controls and the caption, outside the camera, so the score is always in view: the Liberal rail on the left (5 lapis slots), the Fascist rail on the right (6 oxblood slots with their power icons and the veto mark), each filling from the top down to a crowned win slot at the bottom (so the filled slots stay in view when a close-up rises over the rails' lower end), with its count at the top. A newly enacted policy stamps into its slot once, when it lands on screen. Tapping either rail opens the boards sheet. The room sits between the rails: the rostrum at the far end with the jade lamp, the deck (a stack of lacquer backs whose height follows its count) and the discard tray, the election tracker three lamps on the rostrum front (tap: the boards sheet). Players sit at their benches (chair, hands on the desk) and their desk shows what they are doing: a brass President or Chancellor sign, a raised ballot while the table votes, the dispatch box, the dossier; your desk holds your sealed role envelope (tap: your role). Tapping another player's seat, when you are not picking, opens their public record (offices, votes, claims). Performance budget: the floor is one gradient layer, no backdrop blur, no animated filters or shadows, layers isolated with `contain`, benches re-render only when their own facts change, nothing loops.
+
+The game is the lobby's chamber, in session: the same room, so starting a game changes nothing about where anyone sits. The benches are the seats (character, desk with a vote lamp on its rim, brass plaque; the bench is the tap target), you on the front bench, the others round the horseshoe in turn order, the rostrum at the far end. The chamber is drawn flat in the stage's own coordinates (stage percents), with depth baked into gradients and bench scale, so the camera, the seats and every travelling object share one coordinate system. The camera is derived from the view (`view.log` and `view.phase`): it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on; it never frames you or the acting player out of the stage. Desktop uses the same stage, wider, with the caption and commit floating along the bottom.
 
 ### Key moments
 
 1. **Landing: take your seat.** A small chamber in perspective with your lit seat at the front, a neighbour on each side and four benches up each arm of the horseshoe, evenly spaced, so 11 seats show and none stands empty. Your gold nameplate shows the name you type and the character you pick sits in your seat (a spare character takes their bench). A Host a game / Join a game switch picks the one action: Create room, or Join room with a 4-letter code typed into split-flap tiles. Phones: the chamber on top, the form below, the action in a sticky bottom bar. Desktop (64rem+): a full-height split, the chamber and the wordmark on the left, the form in a gold-framed panel on the right, no page scroll.
 2. **Lobby: the chamber fills.** The landing's chamber, seated from the room: you in the lit front seat, and each player who joins sits down on the next bench as its lamp turns on. Nine benches, so ten seats in all; empty ones stay dark, so the room shows how many are missing. Each seated bench carries a brass-lettered lacquer plaque set into its desk front, under the vote lamp on the rim; on phones its letters stop shrinking at a readable size and it may overhang the desk. The room code sits on brass split-flap tiles above it. The speaker's jade lamp on the rostrum stays dark until the room has 5 players, then lights once: the house has quorum. Around it: the summons (Invite via Web Share API with clipboard fallback, Copy link, and a brass-framed QR), the roll call (a five-by-two grid of dossier portraits: yours first with a brass rim, then join order; the host's photo carries a brass Host band, an away player's photo fades with a disconnected mark, and the host can kick from a photo's corner; empty seats lie face down as a lacquer card back (brass rays, an inner rule and a diamond seal, the panel in miniature) and flip over to the portrait when someone takes them, so the grid always shows all ten), and a quorum of ten desk lamps that light as players arrive, marked after the fifth and labelled "5 to start" with the head count beside it (Need 2 more, then 5 players in); Start when 5+. Arriving from the landing (create or join) is one continuous shot: the chamber glides from the landing's spot to the lobby's (a shared-element view transition), the wordmark rises away as the code board drops in, and the form panel slides out as the lobby panel slides in; leaving plays it in reverse. While the socket connects, the lobby is already on screen with your seat, so there is no separate connecting screen. Phones: code, invite row (QR in a dialog), chamber, list, with Start in a sticky bottom bar. Desktop (64rem+): one stage, no columns and no page scroll. The chamber fills the screen and its benches are the roll call: each seated bench carries a tag with the host's brass Host band, an away mark and the host's kick button, read out as the players list, so the dossier grid isn't shown. The code board hangs top-left and the brass-framed QR with the link and Invite top-right, flanking the rostrum. A bottom bar like the game's holds the quorum lamps on the left and Start (or who you're waiting on) on the right.
-3. **Role reveal**: sealed envelope. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
-4. **Nominate**: tap a player, then hold the button to nominate; ineligible players are dimmed with the reason on long-press.
-5. **Vote**: two ballots rise from the bottom edge. Tap one, hold to vote, or swipe it up. When all are in, the ballots flip at every seat.
-6. **Legislative**: cards stay face down; hold a card to tilt it up and look, tap to pick, hold the button to commit. Swipe up is the shortcut. Veto button appears when unlocked.
-7. **Powers**: investigate shows a party card under the peek guard; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s).
-8. **Claims**: one-tap chips after each session, posted to the log.
-9. **Game over**: winner banner, all roles flip face up, then a film-strip replay: one frame per round (government, vote, policy, power, claims), ending on the cast with every role. Swipe or step through it.
+3. **Role reveal**: sealed envelope with a wax seal. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
+4. **Nominate**: the President taps a bench (a ghost Chancellor placard springs to it), then holds the button to nominate; ineligible benches are dimmed with the reason on long-press. The President and Chancellor placards sit at their benches; the President's passes bench to bench round the horseshoe.
+5. **Vote**: two ballots (Ja! and Nein, lacquer and brass) rise from the bottom edge. Tap one, hold to vote, or swipe it up. While votes come in, a bench shows only that its player has voted, never how. When all are in, the house divides: every bench's vote lamp lights at the same instant, with Ja! or Nein on the desk, and the caption reads the count.
+6. **Legislative**: a sealed red dispatch box travels from the deck to the President, then to the Chancellor; the hand is the box opened in your tray. Cards stay face down; hold a card to tilt it up and look, tap to pick, hold the button to commit. Swipe up is the shortcut. Veto button appears when unlocked.
+7. **Enactment**: the Assembly Register, a one-line front page: the masthead, then the headline ticking in on split-flap letters and naming the government ("Lin and Max enact a Fascist policy"), and both tracks. Skippable; reduced motion shows it complete.
+8. **Powers**: investigate shows a party card in a dossier under the peek guard; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s), then the bench's lamp goes out and it stays draped for the rest of the game.
+9. **Claims**: one-tap chips after each session, posted to the log. If an officer's claim is still open when their next turn starts, the move comes first in the tray and the chips sit after it.
+10. **Game over**: winner banner, house lights up, all roles turn face up on the benches, then a film-strip replay: one frame per round (government, vote, policy, power, claims), ending on the cast with every role. Swipe or step through it.
 
 ### Accessibility
 

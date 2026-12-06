@@ -1,0 +1,105 @@
+/*
+ * The policy rails: a lacquered brass column on each side edge of the game screen, the Liberal
+ * track on the left and the Fascist track on the right, centred between the corner row and the
+ * caption. The rail's art is one SVG; these utilities are the button round it, its lift and the
+ * motion inside it.
+ */
+
+/*
+ * A rail's one button, as tall as its art. While a close-up covers the room's lower part
+ * (`--rail-cover` of `--stage-h`, 0 where the tray can't reach the rails), it rises by up to half
+ * the tray's height, never past the room's top, so the filled wells stay in view.
+ * `--rail-art-h` is the art's height at `--rail-w`. Outside the game the vars are unset and it
+ * stays put.
+ */
+@utility policy-rail {
+  container: rail / inline-size;
+  position: relative;
+  display: block;
+  contain: layout paint;
+  translate: 0
+    calc(
+      -1 *
+        min(
+          var(--rail-cover, 0) * var(--stage-h) / 2,
+          max(0px, (var(--stage-h) - var(--rail-art-h)) / 2)
+        )
+    );
+  transition:
+    translate 600ms var(--ease-camera),
+    scale 150ms ease-out;
+
+  &:active {
+    scale: 0.97;
+  }
+
+  &:focus-visible {
+    outline-offset: -3px;
+  }
+}
+
+/* The rail's art: as wide as the rail, never taller than the room between the menu and caption. */
+@utility rail-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: var(--stage-h, 100svh);
+}
+
+/* A filled well's face: the mini card in a narrow rail, the full card once the rail is wide. */
+@utility rail-face-mini {
+  @container rail (min-width: 4rem) {
+    display: none;
+  }
+}
+
+@utility rail-face-full {
+  display: none;
+
+  @container rail (min-width: 4rem) {
+    display: inline;
+  }
+}
+
+/* A policy landing in its well while the rail is on screen: dropped in, once. */
+@utility rail-stamp {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    scale 500ms var(--ease-spring),
+    rotate 500ms var(--ease-spring),
+    opacity 200ms ease-out;
+
+  @starting-style {
+    scale: 1.75;
+    rotate: -12deg;
+    opacity: 0;
+  }
+}
+
+/* A track filled to its win slot on screen: one brass glow over the rail, then gone. */
+@utility rail-win {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(
+      60% 45% at 50% 75%,
+      color-mix(in oklch, var(--color-brass) 55%, transparent),
+      transparent
+    );
+    opacity: 0;
+    animation: rail-win 1400ms ease-out 400ms both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes rail-win {
+  35% {
+    opacity: 1;
+  }
+}

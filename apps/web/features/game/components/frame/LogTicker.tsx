@@ -15,7 +15,7 @@ const TYPE: Record<Tier, string> = {
   wide: 'text-[0.9375rem]',
 };
 
-/** Opens upward over the stage from the bottom bar, which is the positioned ancestor. */
+/** Opens upward over the stage from the caption, which is the positioned ancestor. */
 const DRAWER: Record<Tier, string> = {
   compact: 'inset-x-2 h-[calc(var(--stage-h,20rem)*0.6)]',
   medium: 'inset-x-4 h-[calc(var(--stage-h,20rem)*0.6)]',

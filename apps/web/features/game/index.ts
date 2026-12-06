@@ -1,10 +1,14 @@
 export { Game } from './components/Game';
-export { GameFrame } from './components/frame/GameFrame';
-export { TopBar } from './components/frame/TopBar';
-export { BottomBar } from './components/frame/BottomBar';
 export { Stage } from './components/stage/Stage';
 export { MomentHost } from './components/moments/MomentHost';
 export { MomentPoster } from './components/moments/MomentPoster';
+export { Register } from './components/moments/Register';
+export { CloseUp } from './components/closeups/CloseUp';
+export { HandCloseUp } from './components/closeups/HandCloseUp';
+export { InvestigationCloseUp } from './components/closeups/InvestigationCloseUp';
+export { VoteCloseUp } from './components/closeups/VoteCloseUp';
+export { Claims } from './components/Claims';
+export { PolicyRail } from './components/frame/PolicyRail';
 export { useMomentQueue } from './hooks/useMomentQueue';
 export { Replay } from './components/replay/Replay';
-export { shotFor, Z, type Shot } from './utils/camera';
+export { CLOSEUP_COVER, shotFor, Z, type Shot } from './utils/camera';

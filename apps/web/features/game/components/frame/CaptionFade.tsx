@@ -13,7 +13,7 @@ type Props = {
   hostId?: PlayerId;
   /** The `PrimaryAction`. Its row keeps its height when this renders nothing. */
   primary?: ReactNode;
-  /** A caption moment (D2) drawn in place of the caption. The headline stays for screen readers. */
+  /** A caption moment drawn in place of the caption. The headline stays for screen readers. */
   moment?: ReactNode;
 };
 
@@ -36,10 +36,10 @@ const CAPTION: Record<Tier, string> = {
 };
 
 /**
- * The lower letterbox bar: what is happening (`headline()` only, the live region), the one
- * commit, and the newest log line.
+ * The bottom of the screen, floating on the floor's fade: what is happening (`headline()` only,
+ * the live region), the one commit, and the newest log line.
  */
-export function BottomBar({ tier, game, hostId, primary, moment }: Props) {
+export function CaptionFade({ tier, game, hostId, primary, moment }: Props) {
   const captionId = useId();
   const viewer = game.players.find((p) => p.id === game.viewerId);
   const dead = viewer?.alive === false && game.phase !== 'gameOver';
@@ -58,7 +58,7 @@ export function BottomBar({ tier, game, hostId, primary, moment }: Props) {
           id={captionId}
           aria-live="polite"
           className={cn(
-            'line-clamp-2 font-display leading-none font-bold tracking-wide text-balance uppercase',
+            'line-clamp-2 font-display leading-none font-bold tracking-wide text-balance uppercase text-shadow-ink-950 text-shadow-sm',
             CAPTION[tier],
             Boolean(moment) && 'sr-only',
           )}

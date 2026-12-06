@@ -20,7 +20,9 @@ export function BoardSummary({ board, compact = true, className }: Props) {
         vetoUnlocked={board.vetoUnlocked}
         compact={compact}
       />
-      <ElectionTracker count={board.electionTracker} />
+      <div className="flex justify-center">
+        <ElectionTracker count={board.electionTracker} />
+      </div>
     </section>
   );
 }

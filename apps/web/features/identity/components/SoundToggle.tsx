@@ -33,7 +33,7 @@ export function SoundToggle({ music: withMusic = false }: Props) {
         useIdentity.getState().setSound(!on);
         playSound('turn', !on);
       }}
-      className="grid size-11 shrink-0 place-items-center rounded-pill text-paper-muted transition-[transform,color] duration-150 hover:bg-ink-800 hover:text-paper active:scale-97 aria-pressed:text-brass"
+      className="grid size-11 shrink-0 place-items-center rounded-pill text-paper-muted transition-transform duration-150 hover:bg-ink-800 hover:text-paper active:scale-97 aria-pressed:text-brass"
     >
       <Icon aria-hidden className="size-5" />
     </button>

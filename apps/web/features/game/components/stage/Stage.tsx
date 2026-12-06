@@ -18,19 +18,34 @@ type Props = {
   shot: Shot;
   /** `turnActions(game).length > 0`. */
   yourTurn: boolean;
-  /** Fraction of the stage height the close-up hides, from `coverFor`. 0 turns the scrim off. */
+  /** Fraction of the camera box the close-up hides, from `coverFor`. 0 turns the scrim off. */
   cover: number;
   /** The viewer's pick on the stage. Its `selected` seat also gets the ghost placard. */
   picking?: ComponentProps<typeof SeatLayer>['picking'];
+  /** Opens the boards sheet: the tracks, tracker, deck and discard in the room are its triggers. */
+  onBoards?: () => void;
+  /** Opens your role: the sealed envelope on your desk is its trigger. */
+  onRole?: () => void;
   className?: string;
 };
 
 /**
- * The table under the camera. The room stays put; the world layer pans and zooms, and the seat
- * labels follow it at half the zoom. Presentational: callers pick the shot and the cover.
+ * The chamber under the camera. The room fills the stage and stays put; the world layer pans and
+ * zooms inside `stage-box` (the stage clear of the HUD pills and the caption, see `GameFrame`),
+ * and the benches follow it at half the zoom. Presentational: callers pick the shot and the cover.
  */
-export function Stage({ game, roster, shot, yourTurn, cover, picking = null, className }: Props) {
-  const { ref, orientation } = useStageSize();
+export function Stage({
+  game,
+  roster,
+  shot,
+  yourTurn,
+  cover,
+  picking = null,
+  onBoards,
+  onRole,
+  className,
+}: Props) {
+  const { ref, orientation, ...box } = useStageSize();
   const seats = useMemo(
     () => ({
       portrait: seatMap(game.players, game.viewerId, 'portrait'),
@@ -41,32 +56,44 @@ export function Stage({ game, roster, shot, yourTurn, cover, picking = null, cla
   const camera = useCamera({
     shot,
     seats: seats[orientation],
-    viewport: { orientation, cover },
+    viewport: { orientation, cover, ...box, badges: game.phase === 'gameOver' },
     yourTurn,
   });
 
   return (
     <div
-      ref={ref}
       className={cn('stage-room', camera.className, className)}
       style={{ ...camera.style, '--cover': cover } as CSSProperties}
     >
-      <div className="cam-world" onTransitionEnd={camera.onTransitionEnd}>
-        <div className={cn('drift-world', camera.driftClass)}>
-          <World game={game} seats={seats} selected={picking?.selected ?? null} />
+      <div ref={ref} className="stage-box">
+        <div className="cam-world" onTransitionEnd={camera.onTransitionEnd}>
+          <div className={cn('drift-world', camera.driftClass)}>
+            <World
+              game={game}
+              seats={seats}
+              selected={picking?.selected ?? null}
+              onBoards={onBoards}
+            />
+          </div>
         </div>
-      </div>
-      <div className="cam-labels">
-        <div className={cn('drift-labels', camera.driftClass)}>
-          <SeatLayer game={game} seats={seats} roster={roster} picking={picking} />
+        <div className="cam-labels">
+          <div className={cn('drift-labels', camera.driftClass)}>
+            <SeatLayer
+              game={game}
+              seats={seats}
+              roster={roster}
+              picking={picking}
+              onRole={onRole}
+            />
+          </div>
         </div>
+        <div aria-hidden="true" data-active={cover > 0 || undefined} className="stage-scrim" />
       </div>
       <div
         aria-hidden="true"
         data-active={shot.grade === 'execution' || undefined}
         className="grade-execution"
       />
-      <div aria-hidden="true" data-active={cover > 0 || undefined} className="stage-scrim" />
       {camera.cutKey && <div key={camera.cutKey} className="cam-dip" aria-hidden="true" />}
     </div>
   );

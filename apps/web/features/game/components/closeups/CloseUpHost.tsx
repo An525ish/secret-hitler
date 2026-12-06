@@ -34,14 +34,15 @@ function trayFor(
   kind: CloseUpKind,
   { room, game, tier, pick, onChoose, cast, onInvestigationClosed }: Omit<Props, 'kind'>,
 ): { title: string; body: ReactNode } {
-  // Open claims sit above the turn's content; with no turn left they are the whole tray.
+  // The turn's move comes first, so open claims never push it out of the tray: they follow it,
+  // beside it once the screen is wide. With no turn left they are the whole tray.
   const turn = (title: string, body: ReactNode) => ({
     title,
     body: (
-      <>
-        <Claims game={game} />
-        {body}
-      </>
+      <div className="flex flex-col gap-4 @[40rem]:flex-row @[40rem]:items-center">
+        <div className="min-w-0 flex-1">{body}</div>
+        <Claims game={game} beside />
+      </div>
     ),
   });
 
@@ -78,7 +79,7 @@ function trayFor(
     case 'peek':
       return turn('Top of the deck', <PeekCloseUp game={game} />);
     case 'claims':
-      return turn('Your claim', null);
+      return { title: 'Your claim', body: <Claims game={game} /> };
     case 'gameOver':
       return { title: 'Replay', body: <GameOverCloseUp room={room} game={game} tier={tier} /> };
     default: {

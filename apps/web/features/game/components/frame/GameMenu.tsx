@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Flag, Menu } from 'lucide-react';
+import { BookOpen, Flag, Menu, Share2 } from 'lucide-react';
 import { CLIENT_EVENTS } from '@secret-hitler/core';
 import {
   BUTTON_BASE,
@@ -13,20 +13,32 @@ import {
   HoldButton,
 } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
+import { toast } from '@/shared/lib/toast';
 import { cn } from '@/shared/utils/cn';
+import { shareRoom } from '@/shared/utils/shareRoom';
+import { SoundToggle } from '@/features/identity';
 import { HOLD_MS } from '../../utils/primary';
 
 type Props = {
   code: string;
-  /** The host, before game over. Game over has "Back to lobby" in the bottom bar instead. */
+  /** The host, before game over. Game over has "Back to lobby" in the caption instead. */
   canEnd: boolean;
 };
 
-/** 44 px round icon button for the top bar. Callers add the text color. */
+/** 44 px round icon button. Callers add the text color. */
 export const ICON_BUTTON =
   'grid size-11 shrink-0 place-items-center rounded-pill transition-[scale] duration-150 hover:bg-ink-800 active:scale-97';
 
-/** The top bar's menu button and its dialog: room code, rules, and the host's End game. */
+async function invite(code: string) {
+  const outcome = await shareRoom(code);
+  if (outcome === 'copied') toast('Link copied. Send it to your friends.');
+  if (outcome === 'failed') toast(`Share the code ${code} instead.`, 'error');
+}
+
+/**
+ * The menu button, top-right over the floor, and its dialog: the room code and invite, sound,
+ * the rules, and the host's End game.
+ */
 export function GameMenu({ code, canEnd }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -45,7 +57,7 @@ export function GameMenu({ code, canEnd }: Props) {
         aria-haspopup="dialog"
         aria-label="Menu"
         onClick={() => setOpen(true)}
-        className={cn(ICON_BUTTON, 'text-paper-muted hover:text-paper')}
+        className="grid size-11 shrink-0 place-items-center text-paper hud-pill transition-[scale] duration-150 active:scale-97 @[40rem]:size-12"
       >
         <Menu aria-hidden className="size-5" />
       </button>
@@ -78,6 +90,19 @@ export function GameMenu({ code, canEnd }: Props) {
                 {code}
               </span>
             </p>
+            <Button
+              variant="secondary"
+              icon={<Share2 aria-hidden className="size-5" />}
+              onClick={() => void invite(code)}
+            >
+              Invite players
+            </Button>
+            <div className="flex items-center justify-between gap-3 border-y border-ink-700 py-1">
+              <span aria-hidden className="text-paper-muted">
+                Sound
+              </span>
+              <SoundToggle />
+            </div>
             <Link
               href="/how-to-play"
               target="_blank"

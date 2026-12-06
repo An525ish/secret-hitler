@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CENTER,
+  FLOOR,
   PILES,
-  TABLE_RECT,
+  ROSTRUM,
   seatGap,
   seatMap,
   seatPositions,
@@ -15,173 +17,147 @@ import { newGame, view } from '../../../../helpers/views.ts';
 const COUNTS = [5, 6, 7, 8, 9, 10];
 const ORIENTATIONS: Orientation[] = ['portrait', 'landscape'];
 
-/** Expected seats per side: portrait left / far end / right, landscape bottom / top / ends. */
-const PORTRAIT_SIDES: Record<number, number[]> = {
-  5: [2, 0, 2],
-  6: [2, 1, 2],
-  7: [3, 0, 3],
-  8: [3, 1, 3],
-  9: [4, 0, 4],
-  10: [4, 1, 4],
-};
-const LANDSCAPE_SIDES: Record<number, number[]> = {
-  5: [3, 2, 0],
-  6: [3, 3, 0],
-  7: [4, 3, 0],
-  8: [3, 3, 2],
-  9: [4, 3, 2],
-  10: [4, 4, 2],
-};
-
-const countWhere = (points: Point[], f: (p: Point) => boolean) => points.filter(f).length;
-
 /** Screen-clockwise angle from `from` to `p` around the centre, in [0, 360). y grows downward. */
 function clockwise(from: Point, p: Point): number {
-  const angle = (q: Point) => (Math.atan2(q.y - 50, q.x - 50) * 180) / Math.PI;
+  const angle = (q: Point) => (Math.atan2(q.y - CENTER.y, q.x - CENTER.x) * 180) / Math.PI;
   return (((angle(p) - angle(from)) % 360) + 360) % 360;
 }
 
+/** 1 on the floor's ellipse, under 1 inside it. */
+function onEllipse({ x, y }: Point, o: Orientation): number {
+  const { rx, ry } = FLOOR[o];
+  return ((x - CENTER.x) / rx) ** 2 + ((y - CENTER.y) / ry) ** 2;
+}
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
 for (const o of ORIENTATIONS) {
-  test(`seatPositions(${o}): one point per player, all inside [0, 100]`, () => {
+  test(`seatPositions(${o}): one bench per player, clear of the stage edges`, () => {
     for (const n of COUNTS) {
       const points = seatPositions(n, o);
       assert.equal(points.length, n);
       for (const { x, y } of points) {
-        assert.ok(
-          x >= 0 && x <= 100 && y >= 0 && y <= 100,
-          `n=${n}: (${x}, ${y}) is off the stage`,
-        );
+        assert.ok(x >= 10 && x <= 90 && y >= 10 && y <= 90, `n=${n}: (${x}, ${y}) is too close`);
       }
     }
   });
 
-  test(`seatPositions(${o}): seats run clockwise from the viewer`, () => {
+  test(`seatPositions(${o}): every bench stands on the floor's horseshoe`, () => {
+    for (const n of COUNTS) {
+      for (const p of seatPositions(n, o)) {
+        assert.ok(Math.abs(onEllipse(p, o) - 1) < 0.01, `n=${n}: (${p.x}, ${p.y}) is off it`);
+      }
+    }
+  });
+
+  test(`seatPositions(${o}): the viewer sits at the near end, straight below the centre`, () => {
+    for (const n of COUNTS) {
+      assert.deepEqual(seatPositions(n, o)[0], { x: CENTER.x, y: CENTER.y + FLOOR[o].ry });
+    }
+  });
+
+  test(`seatPositions(${o}): benches run clockwise from the viewer`, () => {
     for (const n of COUNTS) {
       const [viewer, ...rest] = seatPositions(n, o);
       let previous = 0;
       for (const [i, p] of rest.entries()) {
-        const angle = clockwise(viewer, p);
-        assert.ok(angle > previous, `n=${n}: seat ${i + 1} breaks clockwise order`);
+        const angle = clockwise(viewer!, p);
+        assert.ok(angle > previous, `n=${n}: bench ${i + 1} breaks clockwise order`);
         previous = angle;
       }
     }
   });
 
-  test(`seatPositions(${o}): seats sit at least 12 apart`, () => {
+  test(`seatPositions(${o}): the left arm takes the odd bench`, () => {
+    for (const n of COUNTS) {
+      const [, ...rest] = seatPositions(n, o);
+      const left = rest.filter((p) => p.x < CENTER.x).length;
+      assert.equal(left, Math.ceil((n - 1) / 2), `n=${n}`);
+      assert.equal(rest.length - left, Math.floor((n - 1) / 2), `n=${n}`);
+    }
+  });
+
+  test(`seatPositions(${o}): benches sit at least 12 apart`, () => {
     for (const n of COUNTS) {
       const points = seatPositions(n, o);
-      const gaps = points.flatMap((a, i) =>
-        points.slice(i + 1).map((b) => Math.hypot(a.x - b.x, a.y - b.y)),
-      );
-      assert.ok(Math.min(...gaps) >= 12, `n=${n}: two seats are ${Math.min(...gaps)} apart`);
+      const gaps = points.flatMap((a, i) => points.slice(i + 1).map((b) => distance(a, b)));
+      assert.ok(Math.min(...gaps) >= 12, `n=${n}: two benches are ${Math.min(...gaps)} apart`);
+    }
+  });
+
+  test(`seatPositions(${o}): the far end stays open for the rostrum`, () => {
+    const { lamp } = PILES[o];
+    for (const n of COUNTS) {
+      for (const p of seatPositions(n, o)) {
+        assert.ok(p.y > lamp.y + 10, `n=${n}: (${p.x}, ${p.y}) crowds the rostrum`);
+        assert.ok(distance(p, lamp) >= 20, `n=${n}: (${p.x}, ${p.y}) is at the rostrum`);
+      }
     }
   });
 
   test(`seatPositions(${o}): RangeError outside 5 to 10 players`, () => {
     assert.throws(() => seatPositions(4, o), RangeError);
     assert.throws(() => seatPositions(11, o), RangeError);
+    assert.throws(() => seatPositions(7.5, o), RangeError);
+  });
+
+  test(`ROSTRUM(${o}): the lamp tops the floor, deck and discard flank it on the desk`, () => {
+    const { deck, discard, lamp } = ROSTRUM[o];
+    assert.deepEqual(PILES[o], { deck, discard, lamp });
+    assert.equal(lamp.x, CENTER.x);
+    assert.ok(onEllipse(lamp, o) > 1, 'the rostrum stands past the far end');
+    assert.ok(deck.x < CENTER.x && discard.x > CENTER.x);
+    assert.equal(deck.x + discard.x, 2 * CENTER.x, 'deck and discard sit level with the lamp');
+    assert.equal(deck.y, discard.y);
+    for (const p of [deck, discard]) {
+      assert.ok(Math.abs(p.y - lamp.y) < 5, `(${p.x}, ${p.y}) is off the rostrum desk`);
+      assert.ok(onEllipse(p, o) > 1, `(${p.x}, ${p.y}) is down on the floor`);
+    }
+  });
+
+  test(`ROSTRUM(${o}): its bounds hold the lamp and piles, and no bench`, () => {
+    const { bounds } = ROSTRUM[o];
+    const inside = (p: Point) =>
+      p.x > bounds.x && p.x < bounds.x + bounds.w && p.y > bounds.y && p.y < bounds.y + bounds.h;
+    const { lamp, deck, discard } = ROSTRUM[o];
+    for (const [name, p] of Object.entries({ lamp, deck, discard })) {
+      assert.ok(inside(p), name);
+    }
+    for (const n of COUNTS) {
+      for (const p of seatPositions(n, o)) {
+        assert.ok(!inside(p), `n=${n}: (${p.x}, ${p.y}) stands in the rostrum`);
+      }
+    }
+  });
+
+  test(`seatGap(${o}): the closest two benches, shrinking as the chamber fills`, () => {
+    for (const n of COUNTS) {
+      const points = seatPositions(n, o);
+      const closest = Math.min(
+        ...points.flatMap((a, i) => points.slice(i + 1).map((b) => distance(a, b))),
+      );
+      assert.equal(seatGap(n, o), closest, `n=${n}`);
+    }
+    assert.ok(seatGap(10, o) < seatGap(5, o));
   });
 }
-
-test('seatPositions(portrait): the viewer sits at the near end', () => {
-  for (const n of COUNTS) assert.deepEqual(seatPositions(n, 'portrait')[0], { x: 50, y: 88 });
-});
-
-test('seatPositions(portrait): end seats leave room for a whole tile on a 320 × 568 stage', () => {
-  // The tile is about 78 px of a 382 px stage there, so its centre needs 10.3 % to each edge.
-  for (const n of COUNTS) {
-    for (const { y } of seatPositions(n, 'portrait')) {
-      assert.ok(y >= 12 && y <= 88, `n=${n}: a seat at y=${y} is clipped`);
-    }
-  }
-});
-
-test('seatPositions(landscape): the viewer sits mid bottom row', () => {
-  for (const n of COUNTS) {
-    const { x, y } = seatPositions(n, 'landscape')[0];
-    assert.equal(y, 90);
-    assert.ok(x >= 50 && x <= 59, `n=${n}: viewer at x=${x}`);
-  }
-});
-
-test('seatPositions(portrait): seats split left side, far end, right side', () => {
-  for (const n of COUNTS) {
-    const points = seatPositions(n, 'portrait');
-    const sides = [
-      countWhere(points, (p) => p.x === 12),
-      countWhere(points, (p) => p.x === 50 && p.y === 12),
-      countWhere(points, (p) => p.x === 88),
-    ];
-    assert.deepEqual(sides, PORTRAIT_SIDES[n], `n=${n}`);
-  }
-});
-
-test('seatPositions(landscape): seats split bottom row, top row, ends', () => {
-  for (const n of COUNTS) {
-    const points = seatPositions(n, 'landscape');
-    const sides = [
-      countWhere(points, (p) => p.y === 90),
-      countWhere(points, (p) => p.y === 10),
-      countWhere(points, (p) => p.x === 6 || p.x === 94),
-    ];
-    assert.deepEqual(sides, LANDSCAPE_SIDES[n], `n=${n}`);
-  }
-});
 
 test('toward: t = 0 keeps the point, t = 1 reaches the centre', () => {
   for (const o of ORIENTATIONS) {
     for (const p of seatPositions(10, o)) {
       assert.deepEqual(toward(p, 0), p);
-      assert.deepEqual(toward(p, 1), { x: 50, y: 50 });
+      assert.deepEqual(toward(p, 1), CENTER);
     }
   }
   assert.deepEqual(toward({ x: 12, y: 76 }, 0.5), { x: 31, y: 63 });
 });
 
-test('seatMap: the anchor takes seat 0 and the others keep seat order', () => {
+test('seatMap: the anchor takes bench 0 and the others keep seat order', () => {
   for (const n of COUNTS) {
     const players = view(newGame(n), 'c').players;
     const ids = players.map((p) => p.id);
-    const seats = seatMap(players, ids[2], 'portrait');
+    const seats = seatMap(players, ids[2]!, 'portrait');
     assert.deepEqual([...seats.keys()], [...ids.slice(2), ...ids.slice(0, 2)]);
     assert.deepEqual([...seats.values()], seatPositions(n, 'portrait'));
   }
-});
-
-test('TABLE_RECT: the table-wood insets, with every seat around it and none on it', () => {
-  assert.deepEqual(TABLE_RECT, {
-    portrait: { x: [30, 70], y: [18, 82] },
-    landscape: { x: [18, 82], y: [30, 70] },
-  });
-  for (const o of ORIENTATIONS) {
-    const [left, right] = TABLE_RECT[o].x;
-    const [top, bottom] = TABLE_RECT[o].y;
-    for (const n of COUNTS) {
-      for (const { x, y } of seatPositions(n, o)) {
-        const onTable = x > left && x < right && y > top && y < bottom;
-        assert.ok(!onTable, `${o} n=${n}: seat (${x}, ${y}) is on the table`);
-      }
-    }
-  }
-});
-
-test('PILES: deck, discard and lamp lie on the table', () => {
-  for (const o of ORIENTATIONS) {
-    const [left, right] = TABLE_RECT[o].x;
-    const [top, bottom] = TABLE_RECT[o].y;
-    for (const [name, p] of Object.entries(PILES[o])) {
-      assert.ok(
-        p.x > left && p.x < right && p.y > top && p.y < bottom,
-        `${o} ${name} is off the table`,
-      );
-    }
-  }
-});
-
-test('seatGap: the closest spacing between neighbours on one table side', () => {
-  assert.equal(seatGap(5, 'portrait'), 52);
-  assert.equal(seatGap(5, 'landscape'), 26);
-  assert.ok(Math.abs(seatGap(10, 'portrait') - 52 / 3) < 1e-9);
-  assert.ok(Math.abs(seatGap(10, 'landscape') - 52 / 3) < 1e-9);
-  assert.equal(seatGap(8, 'landscape'), 26, 'end seats take two players off the rows');
 });

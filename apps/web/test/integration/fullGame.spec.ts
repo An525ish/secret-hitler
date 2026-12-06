@@ -55,7 +55,9 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
         'roles revealed at the end',
       ).toHaveCount(1);
       await expect(phone.getByRole('heading', { name: 'Replay', exact: true })).toBeVisible();
-      await expect(phone.getByRole('region', { name: 'Game replay' })).toBeVisible();
+      const replay = phone.getByRole('region', { name: 'Game replay' });
+      await expect(replay).toBeVisible();
+      await expect(replay.locator('p div'), 'no block inside a paragraph').toHaveCount(0);
     }
 
     const previous = host.getByRole('button', { name: 'Previous round' });

@@ -1,6 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MOMENT_STAGE, momentsSince } from '../../../../../features/game/utils/moments.ts';
+import {
+  MOMENT_STAGE,
+  momentCue,
+  momentsSince,
+} from '../../../../../features/game/utils/moments.ts';
 import {
   legislate,
   newGame,
@@ -57,6 +61,18 @@ test('momentsSince: a shorter log than what was seen means a new game, read from
   assert.deepEqual(momentsSince(ended, 99), [
     { kind: 'win', at: 1, winner: 'liberal', reason: 'hitlerExecuted' },
   ]);
+});
+
+test('momentCue: three failed elections open with the chaos cue, a government with enact', () => {
+  let chaos = newGame();
+  for (let i = 0; i < 3; i++) chaos = voteAll(nominateNext(chaos).state, 'nein');
+  const forced = momentsSince(view(chaos, 'a').log, 0).filter((m) => m.kind === 'enact');
+  assert.deepEqual(forced.map(momentCue), ['chaos']);
+
+  const fresh = newGame();
+  const chancellor = SEATS.find((s) => s.id !== presidentOf(fresh))!.id;
+  const session = momentsSince(view(legislate(fresh, chancellor), 'a').log, 0);
+  assert.deepEqual(session.map(momentCue), ['vote', 'enact']);
 });
 
 test('MOMENT_STAGE: the vote keeps the table in view, the other moments take the frame', () => {

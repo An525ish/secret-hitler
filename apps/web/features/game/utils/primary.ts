@@ -11,7 +11,7 @@ export const HOLD_MS = { commit: 700, grave: 1500 } as const;
 
 export type PrimaryIntent = { kind: 'act'; payload: GameActionPayload } | { kind: 'end' };
 
-/** The bottom bar's one commit. Disabled until a legal pick exists; the label says what to pick. */
+/** The caption's one commit. Disabled until a legal pick exists; the label says what to pick. */
 export type Primary = { label: string; hold: HoldKind; variant: 'primary' | 'danger' } & (
   { disabled: true; intent: null } | { disabled: false; intent: PrimaryIntent }
 );
@@ -104,7 +104,7 @@ function powerPick(game: PlayerView, pick: TurnPick): Primary | null {
 }
 
 /**
- * The bottom bar's commit for this viewer. Null when there is nothing to commit: waiting, dead,
+ * The caption's commit for this viewer. Null when there is nothing to commit: waiting, dead,
  * claims only, or a guest at game over (see `waitingLine`). Legality comes only from
  * `game.actions`; a pick that matches no legal move leaves the commit disabled.
  */

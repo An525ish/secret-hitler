@@ -6,6 +6,7 @@ import { cue } from '../utils/cue';
 import {
   MOMENT_MS,
   MOMENT_STAGE,
+  momentCue,
   momentsSince,
   type Moment,
   type MomentStage,
@@ -15,7 +16,7 @@ import {
  * Vote reveals, enactments, executions and wins from the server's log, one at a time. Only
  * entries that arrive while mounted play: a refresh never replays history. Each one cues once,
  * ends on its own after `MOMENT_MS`, and Escape or `skip` ends it early. `cover` says where it
- * draws: `full` in `MomentHost`, `caption` in the bottom bar's caption row.
+ * draws: `full` in `MomentHost`, `caption` in the caption fade.
  */
 export function useMomentQueue(game: PlayerView): {
   current: Moment | null;
@@ -26,10 +27,11 @@ export function useMomentQueue(game: PlayerView): {
   const current = momentsSince(game.log, seen)[0] ?? null;
   const at = current?.at;
   const kind = current?.kind;
+  const opening = current ? momentCue(current) : undefined;
 
   useEffect(() => {
-    if (at === undefined || kind === undefined) return;
-    cue(kind);
+    if (at === undefined || kind === undefined || opening === undefined) return;
+    cue(opening);
     const done = () => setSeen(at + 1);
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && done();
     const timer = setTimeout(done, MOMENT_MS[kind]);
@@ -38,7 +40,7 @@ export function useMomentQueue(game: PlayerView): {
       clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
     };
-  }, [at, kind]);
+  }, [at, kind, opening]);
 
   return {
     current,

@@ -71,7 +71,8 @@ export async function takeTurn(page: Page, { claims = true } = {}): Promise<bool
     .getByRole('button', { name: /^Policy 1$/ });
   const refuseVeto = page.getByRole('button', { name: /^Refuse veto/ });
   const done = page.getByRole('button', { name: 'Done', exact: true });
-  const claim = page.getByRole('list', { name: 'Claim what you saw' }).getByRole('button');
+  const claimList = page.getByRole('list', { name: 'Claim what you saw' });
+  const claim = claimList.getByRole('button');
 
   if (await visible(target)) {
     await target.first().click();
@@ -91,6 +92,8 @@ export async function takeTurn(page: Page, { claims = true } = {}): Promise<bool
   } else if (claims && (await visible(claim))) {
     // Claims do not advance the phase, so the caption stays put.
     await claim.first().click();
+    // The chips stay on screen, disabled, until the server answers; the next pass must not see them.
+    await expect(claimList).toBeHidden();
     return true;
   } else {
     return false;

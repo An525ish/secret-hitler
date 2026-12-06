@@ -1,8 +1,13 @@
-import { Trophy } from 'lucide-react';
+'use client';
+
+import { Trophy, Zap } from 'lucide-react';
 import type { Party, Power } from '@secret-hitler/core';
 import { CHAOS_AT, FASCIST_POLICIES_TO_WIN, LIBERAL_POLICIES_TO_WIN } from '@secret-hitler/core';
+import { PolicyFaceSvg } from '../art';
 import { POWER_META, ROLE_META } from '../../constants/game';
+import { useSettled } from '../../hooks/useSettled';
 import { cn } from '../../utils/cn';
+import { stampsIn } from '../../utils/settled';
 
 type Props = {
   party: Party;
@@ -12,41 +17,67 @@ type Props = {
   vetoUnlocked?: boolean;
   /** Square slots for the in-game board, where vertical space is tight. */
   compact?: boolean;
+  /**
+   * The first slot that stamps in when the board appears; earlier ones sit still. Defaults to
+   * `enacted`, so only policies enacted while it is on screen stamp. `--stamp-delay` holds them.
+   */
+  stampFrom?: number;
   className?: string;
 };
 
-const BOARD: Record<Party, string> = { liberal: 'board-liberal', fascist: 'board-fascist' };
+const STAMP =
+  'transition-[scale,rotate,opacity] duration-500 ease-spring delay-(--stamp-delay) starting:scale-175 starting:-rotate-12 starting:opacity-0 motion-reduce:delay-0';
 
+const TINT: Record<Party, string> = {
+  liberal: '[--board-tint:var(--color-liberal-deep)]',
+  fascist: '[--board-tint:var(--color-fascist-deep)]',
+};
+
+const EMBLEM: Record<Party, string> = { liberal: 'text-liberal', fascist: 'text-fascist' };
+
+/**
+ * A policy track as a brass board: lacquer in a gold rule, the count on a split-flap numeral
+ * that falls over when it changes, and a slot per policy. Enacted slots hold the policy card's
+ * own face (`PolicyFaceSvg`); empty Fascist slots show their power, and the last slot is the win.
+ */
 export function Track({
   party,
   enacted,
   powers = [],
   vetoUnlocked = false,
   compact = false,
+  stampFrom,
   className,
 }: Props) {
   const total = party === 'liberal' ? LIBERAL_POLICIES_TO_WIN : FASCIST_POLICIES_TO_WIN;
-  const { label, icon: Icon, surface } = ROLE_META[party];
+  const { label, icon: Icon } = ROLE_META[party];
+  const settled = useSettled(enacted, stampFrom);
 
   return (
     <section
       aria-label={`${label} track: ${enacted} of ${total} policies`}
-      className={cn(
-        'relative isolate overflow-hidden rounded-card border p-2',
-        BOARD[party],
-        className,
-      )}
+      className={cn('brass-board overflow-hidden p-2', TINT[party], className)}
     >
-      <Icon className="pointer-events-none absolute top-1/2 left-1/2 -z-10 aspect-square h-[150%] -translate-x-1/2 -translate-y-1/2 text-paper/8" />
+      <Icon className="pointer-events-none absolute top-1/2 left-1/2 -z-10 aspect-square h-[150%] -translate-x-1/2 -translate-y-1/2 text-brass/6" />
       <p className="mb-1.5 flex items-center justify-between gap-2 px-0.5">
-        <span className="flex items-center gap-1.5 font-display text-sm font-black tracking-[0.18em] text-paper uppercase">
-          <Icon className="size-4" />
-          {label}
+        <span className="flex min-w-0 items-center gap-1.5 font-display text-sm font-black tracking-[0.18em] uppercase">
+          <Icon className={cn('size-4 shrink-0', EMBLEM[party])} />
+          <span className="truncate foil">{label}</span>
         </span>
-        <span className="text-badge text-paper-muted">
-          {party === 'fascist' && vetoUnlocked && <span className="mr-2 text-brass">Veto</span>}
-          <span className="font-display font-bold tracking-wider">
-            {enacted}/{total}
+        <span className="flex shrink-0 items-center gap-2">
+          {party === 'fascist' && vetoUnlocked && (
+            <span className="text-badge font-semibold text-brass">Veto</span>
+          )}
+          <span className="flex items-center gap-0.5 text-[0.9375rem]">
+            <span className="flap-tile h-[1.35em] w-[1.05em]">
+              <span
+                key={enacted}
+                className={cn(stampsIn(enacted - 1, settled, enacted) && 'flap-turn')}
+              >
+                {enacted}
+              </span>
+            </span>
+            <span className="font-display font-bold text-paper-muted">/{total}</span>
           </span>
         </span>
       </p>
@@ -65,29 +96,31 @@ export function Track({
               key={i}
               title={slotLabel ?? undefined}
               className={cn(
-                'slot-recess relative flex items-center justify-center rounded-md',
-                !filled && 'border border-dashed border-paper/25',
-                isWin && 'ring-1 ring-brass/60',
+                'relative flex items-center justify-center board-slot',
+                isWin && 'outline-1 outline-offset-1 outline-brass/70',
                 compact ? 'h-9 @5xl:aspect-5/7 @5xl:h-auto' : 'aspect-5/7',
               )}
             >
               {filled ? (
                 <span
                   className={cn(
-                    surface,
-                    'absolute -inset-px grid place-items-center rounded-md border-2 text-paper shadow-card',
-                    'transition-[scale,rotate,opacity] duration-500 ease-spring starting:scale-175 starting:-rotate-12 starting:opacity-0',
+                    'absolute inset-0 grid place-items-center',
+                    stampsIn(i, settled, enacted) && STAMP,
                   )}
                 >
-                  <span
-                    aria-hidden
-                    className="absolute inset-1 rounded-sm border border-paper/30"
+                  <PolicyFaceSvg
+                    policy={party}
+                    className="h-full max-w-full rounded-[0.3rem] shadow-card"
                   />
-                  <Icon className="size-3/5 max-h-7 @5xl:max-h-none" />
                 </span>
               ) : (
                 PowerIcon && (
-                  <PowerIcon className={cn('text-paper/55', compact ? 'size-5' : 'size-2/5')} />
+                  <PowerIcon
+                    className={cn(
+                      isWin ? 'text-brass' : 'text-brass/60',
+                      compact ? 'size-5' : 'size-2/5',
+                    )}
+                  />
                 )
               )}
               {slotLabel && !filled && <span className="sr-only">{slotLabel}</span>}
@@ -99,7 +132,13 @@ export function Track({
   );
 }
 
+/**
+ * The election tracker as a brass gauge: a lamp per failed election, lit amber in turn, the
+ * last one rimmed red and marked for chaos. A lamp flares once as it lights; lamps already lit
+ * when the gauge appears sit still.
+ */
 export function ElectionTracker({ count, max = CHAOS_AT }: { count: number; max?: number }) {
+  const settled = useSettled(count);
   return (
     <div
       role="meter"
@@ -111,17 +150,25 @@ export function ElectionTracker({ count, max = CHAOS_AT }: { count: number; max?
       className="flex items-center gap-2 text-badge text-paper-muted"
     >
       <span>Election tracker</span>
-      <span className="flex gap-1.5">
-        {Array.from({ length: max }, (_, i) => (
-          <span
-            key={i}
-            aria-hidden
-            className={cn(
-              'size-3 rounded-pill border-2',
-              i < count ? 'border-fascist bg-fascist' : 'border-ink-600',
-            )}
-          />
-        ))}
+      <span
+        aria-hidden
+        className="flex items-center gap-2 rounded-pill border border-brass/30 bg-ink-950 px-2 py-1"
+      >
+        {Array.from({ length: max }, (_, i) => {
+          const chaos = i === max - 1;
+          return (
+            <span key={i} className={cn('size-3.5 tracker-lamp', chaos && 'tracker-chaos')}>
+              {i < count ? (
+                <span
+                  data-still={stampsIn(i, settled, count) ? undefined : ''}
+                  className="tracker-glow"
+                />
+              ) : (
+                chaos && <Zap className="size-2.5 text-fascist" />
+              )}
+            </span>
+          );
+        })}
       </span>
     </div>
   );

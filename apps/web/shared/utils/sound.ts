@@ -1,5 +1,7 @@
 /** Original 8-bit blips in `public/sounds/`, synthesized for this project (a few KB each). */
-export type SoundName = 'turn' | 'flip' | 'enact' | 'execution' | 'win';
+export const SOUNDS = ['turn', 'flip', 'enact', 'chaos', 'flap', 'execution', 'win'] as const;
+
+export type SoundName = (typeof SOUNDS)[number];
 
 /** `null` means no navigator at all (server render). */
 type Nav = { userActivation?: { hasBeenActive: boolean } } | null;

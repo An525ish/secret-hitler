@@ -1,18 +1,41 @@
-import type { PlayerId } from '@secret-hitler/core';
-import { Z, type Shot } from './camera.ts';
-import { PILES, TABLE_RECT, toward, type Orientation, type Point } from './seats.ts';
+import { MAX_PLAYERS, MIN_PLAYERS, type PlayerId } from '@secret-hitler/core';
+import { benchExtent } from './benchBox.ts';
+import { DRIFT, Z, type Shot } from './camera.ts';
+import {
+  fitZoom,
+  itemsAt,
+  keptSpan,
+  loose,
+  place,
+  wholeCount,
+  type Bench,
+  type Edges,
+  type Scene,
+} from './fitting.ts';
+import { CENTER, PILES, ROSTRUM, seatGap, toward, type Orientation, type Point } from './seats.ts';
 
-/** Share of the table's width and height that always stays in the visible stage. */
-const TABLE_KEEP = 0.25;
-
-/** Room kept around a framed pair, in stage percent, split over both sides. */
-const PAIR_MARGIN = 28;
-
-/** `cover` is the fraction of the stage height a close-up hides (0 when none). */
-export type Viewport = { orientation: Orientation; cover: number };
+export { labelScale, type Bench } from './fitting.ts';
 
 /**
- * Translate in percent of the stage, applied after scaling by `z` about the stage centre.
+ * The camera's box (`stage-box`): the stage between the corner row, the policy rails and the
+ * caption, `width` × `height` px. `cover` is the fraction of its height a close-up hides (0 when
+ * none). `above` is the px of stage over the box (the corner row), `left` and `right` the px
+ * beside it (under the rails), out to the screen's edges. `badges`: the benches wear their role
+ * badges (game over).
+ */
+export type Viewport = {
+  orientation: Orientation;
+  cover: number;
+  width: number;
+  height: number;
+  above?: number;
+  left?: number;
+  right?: number;
+  badges?: boolean;
+};
+
+/**
+ * Translate in percent of the box, applied after scaling by `z` about the box centre.
  * `focus` is the framed point in stage percent before the camera, for the drift's origin.
  */
 export type Framing = { x: number; y: number; z: number; focus: Point };
@@ -27,41 +50,52 @@ export type TransitionInput = {
   reducedMotion: boolean;
 };
 
-type Aim = { focus: Point; zoom: number };
+/** Room kept around a framed pair, in stage percent, split over both sides. */
+const PAIR_MARGIN = 28;
+
+/**
+ * The highest stage point the corner row may show: past it the floor fogs toward its horizon
+ * (`floor-plane` in `assembly-stage.css`).
+ */
+export const FOG_TOP = -55;
+
+const EPSILON = 1e-9;
+
+/** Zoom steps tried, outward when no pan keeps every bench clear, inward to clear the fog. */
+const STEP = 0.04;
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-const wideAim = (o: Orientation): Aim => ({ focus: PILES[o].lamp, zoom: Z.wide });
+/** What to look at, how close, and whether every bench must show whole (`all`). */
+type Aim = { focus: Point; zoom: number; all: boolean };
 
-/** Both seats with a margin, zoomed out to fit above the close-up, as far as the crane. */
+const WIDE_AIM: Aim = { focus: CENTER, zoom: Z.wide, all: true };
+
+/** Both seats with a margin, zoomed out to fit above the close-up. */
 function pairAim(a: Point, b: Point, cover: number): Aim {
   const w = Math.abs(a.x - b.x);
   const h = Math.abs(a.y - b.y);
   const visible = 100 * (1 - cover);
   const fit = Math.min(Z.pairMax, 100 / (w + PAIR_MARGIN), visible / (h + PAIR_MARGIN));
-  return { focus: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, zoom: Math.max(Z.crane, fit) };
+  return { focus: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, zoom: fit, all: false };
 }
 
-/** What to look at and how close. `null` when a seat is not on the table. */
-function aim(
-  { target, zoom }: Shot,
-  seats: Map<PlayerId, Point>,
-  { orientation, cover }: Viewport,
-): Aim | null {
+/** `null` when a seat is not on the floor. */
+function aim({ target, zoom }: Shot, seats: Map<PlayerId, Point>, viewport: Viewport): Aim | null {
   switch (target.kind) {
     case 'wide':
     case 'crane':
-      return { focus: PILES[orientation].lamp, zoom };
+      return { focus: CENTER, zoom, all: true };
     case 'deck':
-      return { focus: PILES[orientation].deck, zoom };
+      return { focus: PILES[viewport.orientation].deck, zoom, all: false };
     case 'seat': {
       const p = seats.get(target.id);
-      return p ? { focus: toward(p, 0.2), zoom } : null;
+      return p ? { focus: toward(p, 0.2), zoom, all: false } : null;
     }
     case 'pair': {
       const a = seats.get(target.a);
       const b = seats.get(target.b);
-      return a && b ? pairAim(a, b, cover) : null;
+      return a && b ? pairAim(a, b, viewport.cover) : null;
     }
     default: {
       const unreachable: never = target;
@@ -70,32 +104,118 @@ function aim(
   }
 }
 
-/**
- * Pan on one axis so the focus lands on `mark`, stopping where only TABLE_KEEP of the table
- * (or the whole visible span, if that is shorter) would still show inside `[0, visible]`.
- */
-function pan(f: number, mark: number, visible: number, [start, end]: [number, number], z: number) {
-  const near = 50 + z * (start - 50);
-  const far = 50 + z * (end - 50);
-  const keep = Math.min(TABLE_KEEP * (far - near), visible);
-  return clamp(mark - 50 - z * (f - 50), keep - far, visible - keep - near);
+/** The box in px; a typical phone's until it is first measured. */
+const sized = ({ width, height }: Viewport) =>
+  width > 0 && height > 0 ? { width, height } : { width: 320, height: 640 };
+
+const gaps = new Map<string, number>();
+function gapOf(n: number, o: Orientation) {
+  if (n < MIN_PLAYERS || n > MAX_PLAYERS) return 15;
+  const key = `${n}${o}`;
+  if (!gaps.has(key)) gaps.set(key, seatGap(n, o));
+  return gaps.get(key)!;
+}
+
+/** Every bench on the floor; the first seat is the viewer's, the big one. */
+export function benchesOf(seats: Map<PlayerId, Point>, viewport: Viewport): Bench[] {
+  const { orientation } = viewport;
+  const { width, height } = sized(viewport);
+  const gap = gapOf(seats.size, orientation);
+  return [...seats].map(([id, at], i) => {
+    const reach = benchExtent(orientation, { width, height }, gap, {
+      y: at.y,
+      you: i === 0,
+      badge: viewport.badges === true,
+    });
+    return {
+      id,
+      at,
+      left: (reach.left / width) * 100,
+      right: (reach.right / width) * 100,
+      top: (reach.top / height) * 100,
+      bottom: (reach.bottom / height) * 100,
+    };
+  });
 }
 
 /**
- * The camera transform for a shot. The room never moves, only the table, so the focus lands in
- * the middle of the stage left visible above the close-up unless the table would leave the stage.
+ * The camera transform for a shot. The room never moves, only the world. A wide shot, a crane,
+ * a bystander's drift and game over frame every bench whole above the close-up (the wide shot
+ * the rostrum too), as close as `zoom` allows. A close shot lands its focus mid-box above the
+ * close-up, keeps the benches in `keep` whole and every other bench wholly in or wholly out of
+ * the box, pulling out only when no pan manages that. The corner row never shows fog: when the
+ * box is too short for that and the shot, the camera pushes in and benches that can't show
+ * whole leave the shot.
  */
 export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Viewport): Framing {
-  const { focus, zoom } = aim(shot, seats, viewport) ?? wideAim(viewport.orientation);
-  const z = clamp(zoom, Z.crane, Z.max);
-  const table = TABLE_RECT[viewport.orientation];
+  const aimed = aim(shot, seats, viewport) ?? WIDE_AIM;
+  const { focus, zoom, all } = shot.drift ? { ...WIDE_AIM, zoom: shot.zoom } : aimed;
   const visible = 100 * (1 - viewport.cover);
-  return {
-    x: pan(focus.x, 50, 100, table.x, z),
-    y: pan(focus.y, visible / 2, visible, table.y, z),
-    z,
-    focus,
+  const scene: Scene = {
+    benches: benchesOf(seats, viewport),
+    keep: all ? 'all' : new Set(shot.keep),
+    rostrum: all && shot.target.kind !== 'crane' ? ROSTRUM[viewport.orientation].bounds : null,
+    origin: aimed.focus,
+    growths: shot.drift ? [1, 1 + DRIFT] : [1],
   };
+  const box = sized(viewport);
+  const edges: Edges = {
+    visible,
+    top: (-(viewport.above ?? 0) / box.height) * 100,
+    left: (-(viewport.left ?? 0) / box.width) * 100,
+    right: 100 + ((viewport.right ?? 0) / box.width) * 100,
+  };
+  const fog = (z: number) => edges.top - 50 + z * (50 - FOG_TOP);
+  const result = (p: Point, z: number): Framing => ({ x: p.x, y: p.y, z, focus: aimed.focus });
+
+  type Aimer = (items: ReturnType<typeof itemsAt>, z: number) => Point;
+  const centred: Aimer = (items) => {
+    const span = keptSpan(items)!;
+    return { x: 50 - (span.x[0] + span.x[1]) / 2, y: visible / 2 - (span.y[0] + span.y[1]) / 2 };
+  };
+  const ideal: Aimer = (_, z) => ({
+    x: -z * (focus.x - 50),
+    y: visible / 2 - 50 - z * (focus.y - 50),
+  });
+  const pushIn = (s: Scene, from: number, target: Aimer) => {
+    let best: { framing: Framing; count: number } | null = null;
+    for (const keep of ['kept', 'viewer', 'none'] as const) {
+      for (let step = from; step < Z.max + STEP; step += STEP) {
+        const z = Math.min(step, Z.max);
+        const items = itemsAt(s, z);
+        const placed = place(
+          keep === 'kept' ? items : loose(items, keep === 'viewer'),
+          edges,
+          target(items, z),
+          fog(z),
+        );
+        if (placed && keep !== 'none') return result(placed, z);
+        const count = placed ? wholeCount(items, placed, visible) : -1;
+        if (placed && count > (best?.count ?? -1)) best = { framing: result(placed, z), count };
+      }
+    }
+    return best?.framing ?? result(target(itemsAt(s, from), from), from);
+  };
+
+  const everyone: Scene = { ...scene, keep: 'all' };
+  const whole = (z: number) => {
+    const items = itemsAt(everyone, z);
+    const placed = place(items, edges, centred(items, z), fog(z));
+    return placed ? result(placed, z) : null;
+  };
+  const most = Math.min(zoom, Z.max);
+  const wholeZoom = clamp(fitZoom(everyone, visible, most), Z.fit, Z.max);
+  if (all) return whole(wholeZoom) ?? pushIn(everyone, wholeZoom, centred);
+
+  const first = clamp(fitZoom(scene, visible, most), Z.fit, Z.max);
+  const last = Math.min(first, wholeZoom);
+  for (let step = first; ; step -= STEP) {
+    const z = Math.max(step, last);
+    const placed = place(itemsAt(scene, z), edges, ideal([], z), fog(z));
+    if (placed) return result(placed, z);
+    if (z <= last + EPSILON) break;
+  }
+  return whole(last) ?? pushIn(scene, first, ideal);
 }
 
 /**

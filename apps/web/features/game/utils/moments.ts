@@ -18,6 +18,13 @@ export type Moment =
 
 export type MomentKind = Moment['kind'];
 
+/** The cue a moment opens with: its kind, except a chaos enactment, which nobody enacted. */
+export type MomentCue = MomentKind | 'chaos';
+
+export function momentCue(moment: Moment): MomentCue {
+  return moment.kind === 'enact' && moment.chaos ? 'chaos' : moment.kind;
+}
+
 /** Long enough to read the result aloud at the table (4 to 5 s). Every one can be tapped away. */
 export const MOMENT_MS: Record<MomentKind, number> = {
   vote: 4500,
@@ -29,7 +36,7 @@ export const MOMENT_MS: Record<MomentKind, number> = {
 /** Where a moment points the camera. `subject` is the player it is about (the executed one). */
 type MomentTarget = Extract<ShotTarget, { kind: 'wide' | 'deck' | 'crane' }> | { kind: 'subject' };
 
-/** The stage under a moment. `caption` swaps only the bottom bar's caption, so the table shows. */
+/** The stage under a moment. `caption` swaps only the caption fade's line, so the table shows. */
 export type MomentStage = {
   target: MomentTarget;
   zoom: number;

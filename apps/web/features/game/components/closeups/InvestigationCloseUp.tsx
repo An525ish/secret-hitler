@@ -14,17 +14,22 @@ type Props = {
 };
 
 /**
- * The dossier on the player you investigated: their party card lies face down in a folder.
- * Hold it to look. It stays over any later close-up until you close it.
+ * The dossier on the player you investigated: a kraft folder under a brass clip, their party
+ * card lying face down inside. Hold it to look. It stays over any later close-up until you
+ * close it.
  */
 export function InvestigationCloseUp({ name, party, onClose }: Props) {
   return (
-    <div className="flex items-center gap-4">
-      {/* A 5:7 card as tall as the tray leaves under its title, padding and the folder's edges. */}
-      <div className="relative shrink-0 rounded-card rounded-tl-none surface-paper px-2 pt-5 pb-2 [--card-w:clamp(2.5rem,(var(--cover)*var(--stage-h)_-_5.25rem)*5/7,6rem)]">
-        <span aria-hidden className="absolute -top-3 left-0 h-3 w-12 rounded-t-card bg-paper" />
-        <span aria-hidden className="stamp absolute top-0.5 right-1 text-badge text-fascist">
-          Confidential
+    <div className="flex items-center justify-center gap-4">
+      {/* A 5:7 card as tall as the tray's room leaves under the folder's edges and its tab. */}
+      <div className="relative flex min-w-28 shrink-0 justify-center rounded-card rounded-tl-none px-2.5 pt-5 pb-7 dossier-folder [--card-w:clamp(2.5rem,(var(--room)_-_3.75rem)*5/7,6rem)]">
+        <span aria-hidden className="absolute -top-3 left-0 h-3 w-12 rounded-t-card bg-kraft" />
+        <span
+          aria-hidden
+          className="absolute -top-2 right-3 h-6 w-3 rounded-xs border border-ink-950/30 foil-surface"
+        />
+        <span aria-hidden className="absolute inset-x-0 bottom-1.5 flex justify-center">
+          <span className="stamp px-1 text-[0.5625rem] text-fascist-deep">Confidential</span>
         </span>
         {party && (
           <TiltCard
@@ -34,8 +39,8 @@ export function InvestigationCloseUp({ name, party, onClose }: Props) {
           />
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        <p className="text-sm text-paper-muted">
+      <div className="flex max-w-[16rem] min-w-0 flex-1 flex-col gap-3">
+        <p className="text-sm/5 text-paper-muted">
           Only you see this. Tell the table whatever you like.
         </p>
         <Button variant="secondary" onClick={onClose}>

@@ -1,0 +1,256 @@
+/*
+ * The Assembly's brass boards: the policy tracks, the election gauge, the phone pips and the
+ * split-flap tiles. Lacquer in a gold rule; `--board-tint` (a faction token) warms a track's top.
+ */
+@utility brass-board {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background:
+    radial-gradient(
+        120% 80% at 50% 0%,
+        color-mix(in oklch, var(--board-tint, var(--color-brass)) 30%, transparent),
+        transparent 75%
+      )
+      padding-box,
+    linear-gradient(180deg, var(--color-ink-900), var(--color-ink-950)) padding-box,
+    linear-gradient(
+        160deg,
+        var(--color-brass),
+        color-mix(in oklch, var(--color-brass-strong), var(--color-ink-950) 55%) 45%,
+        var(--color-brass-strong)
+      )
+      border-box;
+  box-shadow: 0 14px 22px -12px oklch(0 0 0 / 0.8);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid color-mix(in oklch, var(--color-brass) 22%, transparent);
+    border-radius: 0.4rem;
+  }
+}
+
+/* A slot pressed into a board, rimmed in brass, waiting for a policy. */
+@utility board-slot {
+  border-radius: 0.3rem;
+  background-color: var(--color-ink-950);
+  box-shadow:
+    inset 0 2px 5px oklch(0 0 0 / 0.7),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 30%, transparent);
+}
+
+/*
+ * One split-flap tile, hinged across the middle; size it in `em`. Children stack in one cell,
+ * so a flap can hold the letters it passes through. Its perspective is for `flap-turn`.
+ */
+@utility flap-tile {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  perspective: 6em;
+  border-radius: 0.16em;
+  background: linear-gradient(180deg, var(--color-ink-800) 50%, var(--color-ink-900) 50%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-paper) 10%, transparent),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 40%, transparent),
+    0 2px 3px oklch(0 0 0 / 0.6);
+  color: var(--color-paper);
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+
+  & > * {
+    grid-area: 1 / 1;
+  }
+
+  /* The hinge runs behind the letter, so it never cuts a stroke (a 1 would read as !). */
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-inline: 0;
+    top: 50%;
+    height: 1px;
+    background-color: oklch(0 0 0 / 0.55);
+  }
+}
+
+/*
+ * A flap's character, keyed by its value: it falls into place once as it mounts. A count sets it
+ * only when it changes after its board appeared, so an opened board shows its count still.
+ */
+@utility flap-turn {
+  transition:
+    rotate 220ms ease-out,
+    opacity 220ms ease-out;
+  transition-delay: var(--stamp-delay, 0ms);
+
+  @starting-style {
+    rotate: x -90deg;
+    opacity: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-delay: 0ms;
+  }
+}
+
+/*
+ * The headline board ticking in. A letter's slot is `--i`; `--flap-step` spaces the slots and
+ * `--flap-start` holds the whole board. Each passing letter (`--k` = 0, 1) shows only while its
+ * own short flap falls; then the real letter lands and stays. Reduced motion: letters only.
+ */
+@utility flap-pass {
+  opacity: 0;
+  animation: flap-pass 80ms linear
+    calc(var(--flap-start, 0ms) + var(--i, 0) * var(--flap-step, 40ms) + var(--k, 0) * 80ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@utility flap-land {
+  animation: flap-land 180ms ease-out
+    calc(var(--flap-start, 0ms) + var(--i, 0) * var(--flap-step, 40ms) + 160ms) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+@keyframes flap-pass {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    scale: 1 0.1;
+  }
+}
+
+@keyframes flap-land {
+  from {
+    opacity: 0;
+    scale: 1 0.1;
+  }
+}
+
+/* An election tracker lamp: a dark socket in a brass rim. `tracker-chaos` rims the last in red. */
+@utility tracker-lamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-ink-950) 55%, var(--color-ink-800));
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 0.7),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 45%, transparent);
+}
+
+@utility tracker-chaos {
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 0.7),
+    0 0 0 1px var(--color-fascist);
+}
+
+/*
+ * The amber bulb in a lit lamp. It mounts when the tracker advances, so the lamp fades up and
+ * flares once; nothing repeats. `data-still` marks a lamp already lit when the gauge appeared.
+ */
+@utility tracker-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper),
+    var(--color-brass) 45%,
+    var(--color-brass-strong)
+  );
+  box-shadow: 0 0 0.45em 0.05em color-mix(in oklch, var(--color-brass) 60%, transparent);
+  transition:
+    opacity 250ms ease-out,
+    scale 300ms var(--ease-spring);
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.4;
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -90%;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklch, var(--color-paper) 75%, transparent),
+      transparent
+    );
+    opacity: 0;
+    animation: tracker-flare 700ms ease-out 150ms both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+
+  &[data-still] {
+    transition: none;
+
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes tracker-flare {
+  from,
+  to {
+    scale: 0.5;
+  }
+  40% {
+    opacity: 1;
+    scale: 1.1;
+  }
+}
+
+/* Phone pips: a tiny brass-rimmed well; the fills carry each faction's pattern at pip scale. */
+@utility pip-slot {
+  border-radius: 0.15rem;
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 0.7),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 45%, transparent);
+}
+
+@utility pip-liberal {
+  background-color: var(--color-liberal-deep);
+  background-image: repeating-linear-gradient(
+    135deg,
+    color-mix(in oklch, var(--color-liberal) 75%, transparent) 0 1.5px,
+    transparent 1.5px 3.5px
+  );
+}
+
+@utility pip-fascist {
+  background-color: var(--color-fascist-deep);
+  background-image: radial-gradient(
+    color-mix(in oklch, var(--color-fascist) 90%, transparent) 0.9px,
+    transparent 1px
+  );
+  background-size: 4px 4px;
+}
+
+/* A thin double brass rule, the Register's line under the masthead. */
+@utility brass-rule {
+  height: 4px;
+  border-block: 1px solid color-mix(in oklch, var(--color-brass) 60%, transparent);
+}

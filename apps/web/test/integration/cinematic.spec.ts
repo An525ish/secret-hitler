@@ -54,9 +54,9 @@ test('on a 320 × 568 phone every seat is on the stage and every target is thumb
       expectInside(await boxOf(seat), stage, `seat ${i + 1}`);
     }
     const you = await boxOf(seats.filter({ hasText: '(you)' }));
-    const bar = await boxOf(president.locator('[data-caption]'));
-    expect(you.y + you.height, 'your seat sits above the bottom bar').toBeLessThanOrEqual(
-      bar.y + 1,
+    const caption = await boxOf(president.locator('[data-caption]'));
+    expect(you.y + you.height, 'your seat sits above the caption').toBeLessThanOrEqual(
+      caption.y + 1,
     );
     for (const button of await seatButtons(president).all()) {
       const { width, height } = await boxOf(button);

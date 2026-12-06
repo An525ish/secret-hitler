@@ -2,37 +2,50 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   CLOSEUP_COVER,
+  DRIFT,
   Z,
+  coverFor,
   type Shot,
   type ShotTarget,
 } from '../../../../../features/game/utils/camera.ts';
 import {
+  FOG_TOP,
   framingFor,
   transitionFor,
+  type Framing,
   type Transition,
-  type Viewport,
 } from '../../../../../features/game/utils/framing.ts';
 import {
+  CENTER,
   PILES,
-  TABLE_RECT,
+  ROSTRUM,
   seatMap,
   toward,
   type Orientation,
   type Point,
 } from '../../../../../features/game/utils/seats.ts';
+import {
+  SCREENS,
+  benchBoxes,
+  boxOf,
+  clearOfEdges,
+  inFrame,
+  rectBoxes,
+  rowAtTop,
+  viewportOf,
+  type Case,
+  type Screen,
+} from '../../../../helpers/screens.ts';
 import { newGame, view } from '../../../../helpers/views.ts';
 
 const COUNTS = [5, 6, 7, 8, 9, 10];
-const ORIENTATIONS: Orientation[] = ['portrait', 'landscape'];
-const TIERS = Object.values(CLOSEUP_COVER);
-const TURN = TIERS.map((c) => c.turn);
-const CLAIMS = TIERS.map((c) => c.claims);
-const GAME_OVER = TIERS.map((c) => c.gameOver);
-/** No tray, then every cover any tier can show. */
-const COVERS = [...new Set([0, ...TURN, ...CLAIMS, ...GAME_OVER])];
-/** Share of the table's width and height that must stay in the visible stage. */
-const KEEP = 0.25;
-const EPSILON = 1e-9;
+const GAME_OVER = Object.values(CLOSEUP_COVER).map((c) => c.gameOver);
+/**
+ * A landscape phone's box (787 × 196 px) is too short to keep the benches in `keep` whole and
+ * still show no fog over the corner row: there the fog wins and benches leave the shot whole.
+ */
+const FOG_BOUND = new Set(['915 × 412']);
+const roomy = (s: Screen) => !FOG_BOUND.has(s.label);
 
 const WIDE: ShotTarget = { kind: 'wide' };
 const CRANE: ShotTarget = { kind: 'crane' };
@@ -47,24 +60,15 @@ const shotOf = (target: ShotTarget, zoom: number, extra: Partial<Shot> = {}): Sh
   drift: false,
   grade: 'none',
   fromMoment: false,
+  keep: [],
   ...extra,
 });
 
-/** Seats for `n` real players anchored on player 'a'. */
+/** Benches for `n` real players, with player 'a' (the viewer) on the front bench. */
 const tableOf = (n: number, o: Orientation) => seatMap(view(newGame(n), 'a').players, 'a', o);
 
-/** Where a stage point ends up on screen: translate after scale about the centre. */
-const onScreen = (p: number, t: number, z: number) => 50 + t + z * (p - 50);
-
-const near = (actual: number, expected: number, tolerance = EPSILON) =>
+const near = (actual: number, expected: number, tolerance: number) =>
   Math.abs(actual - expected) <= tolerance;
-
-/** How much of the table shows inside `[0, visible]` on one axis, and how much must. */
-function tableShown(t: number, z: number, [start, end]: [number, number], visible: number) {
-  const a = onScreen(start, t, z);
-  const b = onScreen(end, t, z);
-  return { shown: Math.min(b, visible) - Math.max(a, 0), keep: Math.min(KEEP * (b - a), visible) };
-}
 
 /** The spec's focus point, worked out independently of the module. */
 function focusOf(target: ShotTarget, seats: Map<string, Point>, o: Orientation): Point {
@@ -75,182 +79,184 @@ function focusOf(target: ShotTarget, seats: Map<string, Point>, o: Orientation):
     const b = seats.get(target.b)!;
     return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
   }
-  return PILES[o].lamp;
+  return CENTER;
 }
 
-type Case = { label: string; shot: Shot; seats: Map<string, Point>; viewport: Viewport };
-
-/** Shots aimed at `targets`, at every count and orientation, over `covers`. */
-function cases(covers: number[], targets: (ids: string[]) => Shot[]): Case[] {
-  return COUNTS.flatMap((n) =>
-    ORIENTATIONS.flatMap((orientation) => {
-      const seats = tableOf(n, orientation);
-      const shots = targets([...seats.keys()]);
-      return covers.flatMap((cover) =>
-        shots.map((shot) => ({
-          label: `n=${n} ${orientation} cover=${cover} ${JSON.stringify(shot.target)}`,
-          shot,
-          seats,
-          viewport: { orientation, cover },
-        })),
-      );
-    }),
-  );
+/** Your bench alone, with each other bench, and with each pair of neighbours. */
+function keeps(ids: string[]): string[][] {
+  const [you, ...others] = ids;
+  const pairs = others.slice(0, -1).map((a, i) => [you!, a, others[i + 1]!]);
+  return [[you!], ...others.map((o) => [you!, o]), ...pairs];
 }
 
-const seatShots = (ids: string[]) =>
-  ids.flatMap((id) => [shotOf(seat(id), Z.waiting), shotOf(seat(id), Z.max)]);
-const pairShots = (ids: string[]) =>
-  ids.flatMap((a, i) => ids.slice(i + 1).map((b) => shotOf(pair(a, b), Z.pairMax)));
-/** Every target the camera has. */
-const everything = (ids: string[]) => [
-  shotOf(WIDE, Z.wide),
-  shotOf(CRANE, Z.crane),
-  shotOf(DECK, Z.deck),
-  ...seatShots(ids),
-  ...pairShots(ids),
+/** The targets a shot can aim at while `keep` must stay whole, at their `shotFor` zooms. */
+function targetsFor(keep: string[]): [ShotTarget, number][] {
+  const [you, a, b] = keep;
+  if (!a) return [[WIDE, Z.wide], [CRANE, Z.wide], [DECK, Z.deck], [seat(you!), Z.seat]];
+  return [[DECK, Z.deck], [seat(a), Z.seat], ...(b ? [[pair(a, b), Z.pairMax] as const] : [])];
+}
+
+const caseOf = (screen: Screen, n: number, cover: number, shot: Shot, badges = false): Case => ({
+  label: `${screen.label} n=${n} cover=${cover.toFixed(3)} keep=${shot.keep} ${JSON.stringify(shot.target)}${shot.drift ? ' drift' : ''}${badges ? ' badges' : ''}`,
+  screen,
+  shot,
+  seats: tableOf(n, screen.orientation),
+  viewport: viewportOf(screen, cover, badges),
+});
+
+/** No tray, a turn's tray and the claims tray (risen on a short box) for the screen's tier. */
+const playCovers = (s: Screen) => [
+  0,
+  CLOSEUP_COVER[s.tier].turn,
+  coverFor('claims', s.tier, 'legislativePresident', boxOf(s).height),
 ];
 
-/** Frame one shot on `n` real seats. */
-const frame = (target: ShotTarget, zoom: number, n: number, orientation: Orientation, cover = 0) =>
-  framingFor(shotOf(target, zoom), tableOf(n, orientation), { orientation, cover });
+/** Every shot the camera takes in play on every screen, still and drifting, and game over. */
+const ALL: Case[] = SCREENS.flatMap((screen) =>
+  COUNTS.flatMap((n) => {
+    const ids = [...tableOf(n, screen.orientation).keys()];
+    const play = playCovers(screen).flatMap((cover) =>
+      keeps(ids).flatMap((keep) =>
+        targetsFor(keep).flatMap(([target, zoom]) =>
+          [false, true].map((drift) => caseOf(screen, n, cover, shotOf(target, zoom, { keep, drift }))),
+        ),
+      ),
+    );
+    const over = GAME_OVER.map((cover) =>
+      caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }), true),
+    );
+    return [...play, ...over];
+  }),
+);
 
-/** Each axis: where the focus lands, where it should, and the table on screen there. */
-function axes({ shot, seats, viewport }: Case) {
-  const { x, y, z, focus } = framingFor(shot, seats, viewport);
-  const visible = 100 * (1 - viewport.cover);
-  const table = TABLE_RECT[viewport.orientation];
-  const f = focusOf(shot.target, seats, viewport.orientation);
-  return {
-    z,
-    focus,
-    expected: f,
-    list: [
-      { name: 'x', f: f.x, t: x, mark: 50, visible: 100, span: table.x },
-      { name: 'y', f: f.y, t: y, mark: visible / 2, visible, span: table.y },
-    ],
-  };
-}
+const frame = (c: Case) => framingFor(c.shot, c.seats, c.viewport);
 
-test('framingFor: wide and crane frame the lamp with no pan; zoom stays in range', () => {
-  for (const orientation of ORIENTATIONS) {
-    const seats = tableOf(5, orientation);
-    const viewport: Viewport = { orientation, cover: 0 };
-    const focus = PILES[orientation].lamp;
-    for (const shot of [shotOf(WIDE, Z.wide), shotOf(CRANE, Z.crane)]) {
-      const framing = framingFor(shot, seats, viewport);
-      assert.deepEqual(framing, { x: 0, y: 0, z: shot.zoom, focus });
+test('framingFor: a wide shot fills the box with every bench and the rostrum whole', () => {
+  for (const screen of SCREENS) {
+    for (const n of COUNTS) {
+      const c = caseOf(screen, n, 0, shotOf(WIDE, Z.wide));
+      const f = frame(c);
+      const boxes = [
+        ...benchBoxes(c, f),
+        ...rectBoxes(c, f, ROSTRUM[screen.orientation].bounds),
+      ];
+      for (const b of boxes) assert.ok(inFrame(b, screen, 0), `${c.label}: ${b.id} cut off`);
+      assert.ok(f.z <= Z.wide + 1e-9 && f.z >= 0.9, `${c.label}: z=${f.z}`);
+      const width = Math.max(...boxes.map((b) => b.right)) - Math.min(...boxes.map((b) => b.left));
+      const height = Math.max(...boxes.map((b) => b.bottom)) - Math.min(...boxes.map((b) => b.top));
+      const box = boxOf(screen);
+      const tight = near(f.z, Z.wide, 1e-9) || near(width, box.width, 0.5) || near(height, box.height, 0.5);
+      assert.ok(tight, `${c.label}: z=${f.z} leaves room to spare`);
     }
-    assert.equal(framingFor(shotOf(WIDE, 3), seats, viewport).z, Z.max);
-    assert.equal(framingFor(shotOf(WIDE, 0.5), seats, viewport).z, Z.crane);
   }
 });
 
-test('framingFor: the focus hits its mark unless a quarter of the table would not show', () => {
-  for (const c of cases(COVERS, everything)) {
-    const { z, focus, expected, list } = axes(c);
-    assert.deepEqual(focus, expected, c.label);
-    assert.ok(z >= Z.crane && z <= Z.max, `${c.label}: z=${z}`);
-    for (const { name, f, t, mark, visible, span } of list) {
-      const ideal = tableShown(mark - 50 - z * (f - 50), z, span, visible);
-      const { shown, keep } = tableShown(t, z, span, visible);
-      const label = `${c.label} ${name}`;
-      assert.ok(shown >= keep - EPSILON, `${label}: only ${shown} of the table shows`);
-      if (ideal.shown >= ideal.keep - EPSILON) {
-        assert.ok(near(onScreen(f, t, z), mark, 2), `${label}: focus off its mark`);
-      } else {
-        assert.ok(near(shown, keep), `${label}: stopped at ${shown}, not at ${keep}`);
+test('framingFor: no bench, sign, ballot or badge is ever half under a rail or the corner row', () => {
+  for (const c of ALL) {
+    const f = frame(c);
+    for (const b of benchBoxes(c, f)) {
+      assert.ok(clearOfEdges(b, c.screen, c.viewport.cover), `${c.label}: ${b.id} at g=${b.g} straddles an edge`);
+    }
+  }
+});
+
+test('framingFor: kept benches (a President discarding: their own) show whole above the tray', () => {
+  for (const c of ALL.filter((k) => roomy(k.screen))) {
+    const f = frame(c);
+    assert.ok(f.z > Z.fit, `${c.label}: pulled out to the floor, z=${f.z}`);
+    const keep = c.shot.drift || c.viewport.badges ? null : new Set(c.shot.keep);
+    for (const b of benchBoxes(c, f).filter((k) => !keep || keep.has(k.id))) {
+      assert.ok(inFrame(b, c.screen, c.viewport.cover), `${c.label}: ${b.id} at g=${b.g} is cut off`);
+    }
+  }
+});
+
+test('framingFor: the corner row never shows the fog past FOG_TOP', () => {
+  for (const c of ALL) {
+    const f = frame(c);
+    for (const g of c.shot.drift ? [1, 1 + DRIFT] : [1]) {
+      const row = rowAtTop(c.screen, f, g);
+      assert.ok(row >= FOG_TOP - 1e-6, `${c.label}: row ${row.toFixed(1)} at the top`);
+    }
+  }
+});
+
+test('framingFor: game over shows every bench and its role badge whole above the replay', () => {
+  for (const screen of SCREENS.filter(roomy)) {
+    for (const n of COUNTS) {
+      for (const cover of GAME_OVER) {
+        const c = caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }), true);
+        const f = frame(c);
+        for (const b of benchBoxes(c, f)) {
+          assert.ok(inFrame(b, screen, cover), `${c.label}: ${b.id} or its badge is cut off`);
+        }
       }
     }
   }
 });
 
-test('framingFor: real shots land on their mark without the table limit', () => {
-  const mild = (cover: number) => cover <= CLOSEUP_COVER.medium.turn;
-  const yours = cases(TURN, ([you]) => [shotOf(seat(you), Z.waiting)]);
-  const real = [
-    ...cases(COVERS, () => [shotOf(WIDE, Z.wide), shotOf(CRANE, Z.crane)]),
-    ...cases(TURN, () => [shotOf(DECK, Z.deck)]),
-    ...cases([0, ...CLAIMS], seatShots),
-    ...yours.filter((c) => c.viewport.orientation === 'portrait' || mild(c.viewport.cover)),
-  ];
-  for (const c of real) {
-    const { z, list } = axes(c);
-    for (const { name, f, t, mark } of list) {
-      assert.ok(near(onScreen(f, t, z), mark, 2), `${c.label} ${name}`);
+test('framingFor: the camera never zooms past what the shot asks, unless the fog forces it', () => {
+  for (const c of ALL.filter((k) => roomy(k.screen))) {
+    const f = frame(c);
+    const asked = c.shot.drift ? Z.wide : c.shot.zoom;
+    assert.ok(f.z <= asked + 1e-9, `${c.label}: z=${f.z} over ${asked}`);
+  }
+});
+
+test('framingFor: the focus hits its mark whenever that pan keeps every rule', () => {
+  for (const c of ALL.filter((k) => !k.shot.drift && !['wide', 'crane'].includes(k.shot.target.kind))) {
+    const f = frame(c);
+    const { orientation, cover } = c.viewport;
+    const aim = focusOf(c.shot.target, c.seats, orientation);
+    assert.deepEqual(f.focus, aim, c.label);
+    const visible = 100 * (1 - cover);
+    const ideal: Framing = {
+      ...f,
+      x: -f.z * (aim.x - 50),
+      y: visible / 2 - 50 - f.z * (aim.y - 50),
+    };
+    const keep = new Set(c.shot.keep);
+    const fine =
+      rowAtTop(c.screen, ideal) >= FOG_TOP &&
+      benchBoxes(c, ideal).every(
+        (b) =>
+          clearOfEdges(b, c.screen, cover) && (!keep.has(b.id) || inFrame(b, c.screen, cover)),
+      );
+    if (!fine) continue;
+    assert.ok(near(f.x, ideal.x, 1e-6) && near(f.y, ideal.y, 1e-6), c.label);
+  }
+});
+
+test('framingFor: a bystander sees the whole chamber, drifting toward the actor', () => {
+  for (const screen of SCREENS) {
+    for (const n of COUNTS) {
+      const seats = tableOf(n, screen.orientation);
+      const president = [...seats.keys()][2]!;
+      const c = caseOf(screen, n, 0, shotOf(seat(president), Z.wide, { drift: true, keep: ['a', president] }));
+      const f = frame(c);
+      assert.ok(f.z <= Z.wide + 1e-9, c.label);
+      assert.deepEqual(f.focus, toward(seats.get(president)!, 0.2), c.label);
+      for (const b of benchBoxes(c, f)) {
+        assert.ok(inFrame(b, screen, 0), `${c.label}: ${b.id} at g=${b.g} is cut off`);
+      }
     }
   }
 });
 
-test('framingFor: a President discarding sees their seat above the tray', () => {
-  const cover = CLOSEUP_COVER.compact.turn;
-  const portrait = frame(seat('a'), Z.waiting, 5, 'portrait', cover);
-  assert.ok(near(portrait.y, -63), `on its mark: ${portrait.y}`);
-  assert.ok(near(onScreen(88, portrait.y, portrait.z), 34.5));
-
-  const landscape = frame(seat('a'), Z.waiting, 5, 'landscape', cover);
-  assert.ok(near(landscape.y, -62.5), `held by the table: ${landscape.y}`);
-  assert.ok(near(onScreen(82, landscape.y, landscape.z), 27.5));
-  assert.ok(near(onScreen(90, landscape.y, landscape.z), 37.5));
-});
-
-test('framingFor: a voting pair sits wholly above the tray whenever it fits at all', () => {
-  for (const { label, shot, seats, viewport } of cases([0, ...TURN, ...CLAIMS], pairShots)) {
-    if (shot.target.kind !== 'pair') continue;
-    const [a, b] = [seats.get(shot.target.a)!, seats.get(shot.target.b)!];
-    const visible = 100 * (1 - viewport.cover);
-    const { x, y, z } = framingFor(shot, seats, viewport);
-    const open = framingFor(shot, seats, { ...viewport, cover: 0 });
-    assert.ok(z >= Z.crane && z <= open.z && open.z <= Z.pairMax, `${label}: z=${z}`);
-    if (Z.crane * Math.abs(a.y - b.y) > visible) {
-      assert.equal(z, Z.crane, `${label}: too tall, pulls all the way out`);
-      continue;
-    }
-    for (const p of [a, b]) {
-      const [sx, sy] = [onScreen(p.x, x, z), onScreen(p.y, y, z)];
-      assert.ok(sx >= 0 && sx <= 100, `${label}: x=${sx}`);
-      assert.ok(sy >= 0 && sy <= visible, `${label}: y=${sy} under the tray`);
-    }
-  }
-});
-
-test('framingFor: a bottom-row pair on desktop rises above the tray, held by the table', () => {
-  const { x, y, z } = frame(pair('a', 'b'), Z.pairMax, 5, 'landscape', CLOSEUP_COVER.wide.turn);
-  assert.equal(z, Z.pairMax);
-  assert.ok(near(x, 18.2) && near(y, -64), `(${x}, ${y})`);
-  assert.ok(near(onScreen(90, y, z), 42));
-  assert.ok(near(onScreen(70, y, z), 14), 'a quarter of the table still shows');
-});
-
-test('framingFor: game over lifts the table above the replay strip or fills the space', () => {
-  for (const orientation of ORIENTATIONS) {
-    const [top, bottom] = TABLE_RECT[orientation].y;
-    for (const cover of GAME_OVER) {
-      const visible = 100 * (1 - cover);
-      const { y, z } = frame(CRANE, Z.crane, 10, orientation, cover);
-      const label = `${orientation} cover=${cover}`;
-      assert.ok(near(onScreen(50, y, z), visible / 2), `${label}: lamp off the mark`);
-      const [a, b] = [onScreen(top, y, z), onScreen(bottom, y, z)];
-      const clear = a >= 0 && b <= visible;
-      const fills = a <= 0 && b >= visible;
-      assert.ok(clear || fills, `${label}: table at [${a}, ${b}]`);
-    }
-  }
-});
-
-test('framingFor: a seat or pair missing from the table falls back to wide', () => {
-  const seats = tableOf(5, 'portrait');
-  for (const cover of COVERS) {
-    const viewport: Viewport = { orientation: 'portrait', cover };
+test('framingFor: a seat or pair missing from the floor falls back to wide', () => {
+  const screen = SCREENS[0]!;
+  const seats = tableOf(5, screen.orientation);
+  for (const cover of playCovers(screen)) {
+    const viewport = viewportOf(screen, cover);
     const wide = framingFor(shotOf(WIDE, Z.wide), seats, viewport);
-    assert.deepEqual(framingFor(shotOf(seat('zz'), Z.waiting), seats, viewport), wide);
+    assert.deepEqual(framingFor(shotOf(seat('zz'), Z.seat), seats, viewport), wide);
     assert.deepEqual(framingFor(shotOf(pair('a', 'zz'), Z.pairMax), seats, viewport), wide);
   }
 });
 
-const plain = (key: string) => shotOf(seat('a'), Z.waiting, { key });
+const plain = (key: string) => shotOf(seat('a'), Z.seat, { key });
 const moment = (key: string) => shotOf(WIDE, Z.wide, { key, fromMoment: true });
-const crane = (key: string) => shotOf(CRANE, Z.crane, { key });
+const crane = (key: string) => shotOf(CRANE, Z.wide, { key });
 
 /** Every shot change (different keys) and how a waiting phone or desktop takes it. */
 const CHANGES: [Shot, Shot, Transition][] = [

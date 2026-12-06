@@ -4,8 +4,11 @@
 @import '../shared/styles/lobby.css';
 @import '../shared/styles/table.css';
 @import '../shared/styles/stage.css';
+@import '../shared/styles/assembly-stage.css';
+@import '../shared/styles/dispatch.css';
 @import '../shared/styles/transitions.css';
-
+@import '../shared/styles/boards.css';
+@import '../shared/styles/rails.css';
 /*
  * The Assembly tokens. The default Tailwind palette is removed so only these colors exist.
  * Measured WCAG contrast vs ink-950: paper 17.4:1, paper-muted 10.1:1, brass 11.4:1,

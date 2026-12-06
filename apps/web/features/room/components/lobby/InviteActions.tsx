@@ -6,7 +6,7 @@ import { Button, Dialog, QrCode } from '@/shared/components/ui';
 import { toast } from '@/shared/lib/toast';
 import { cn } from '@/shared/utils/cn';
 import { joinUrl } from '@/shared/utils/urls';
-import { shareRoom } from '../../utils/shareRoom';
+import { shareRoom } from '@/shared/utils/shareRoom';
 import { CopyLinkButton } from './CopyLinkButton';
 
 /**

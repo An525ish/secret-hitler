@@ -9,7 +9,7 @@ import { MOMENT_STAGE, type Moment, type MomentPosterProps } from '../../utils/m
 import { nameOf } from '../../utils/view';
 import { MomentBody } from './MomentBody';
 
-/** The bottom bar's caption sizes, so a caption moment reads like the caption it replaces. */
+/** The caption fade's sizes, so a caption moment reads like the caption it replaces. */
 const LINE: Record<Tier, string> = {
   compact: 'text-[0.9375rem] @[22.5rem]:text-lg',
   medium: 'text-xl',
@@ -39,8 +39,9 @@ function lineFor(moment: Moment, game: PlayerView): string {
 
 /**
  * THE SLOT: what a big moment looks like. `full` covers the whole screen in a static ink
- * overlay (tap anywhere to skip); `caption` is one line in the bottom bar's caption row, so the
- * stage stays visible. Both take focus on Skip and hand it back when the moment ends.
+ * overlay with an Assembly panel (tap anywhere to skip); `caption` is one line in the bottom
+ * bar's caption row, so the stage stays visible. Both take focus on Skip and hand it back when
+ * the moment ends.
  */
 export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) {
   const skipRef = useRef<HTMLButtonElement>(null);
@@ -60,7 +61,7 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
       onClick={onDone}
       className={cn(
         'min-h-11 shrink-0 rounded-pill text-sm text-paper-muted hover:text-paper',
-        caption ? '-my-2 px-3' : 'px-5',
+        caption ? '-my-2 px-3' : 'border border-brass/40 px-6',
       )}
     >
       Skip
@@ -89,7 +90,7 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
       onClick={onDone}
       className={cn(
         '@container fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 p-6 pt-safe pb-safe',
-        'bg-ink-950/90 text-paper transition-opacity duration-200 starting:opacity-0',
+        'bg-ink-950/95 text-paper transition-opacity duration-200 starting:opacity-0',
       )}
     >
       <div aria-live="polite" className="flex w-full flex-col items-center gap-6">

@@ -1,6 +1,13 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Party, Policy, Role, Vote } from '@secret-hitler/core';
+import {
+  CARD,
+  PolicyArtDefs,
+  PolicyBackArt,
+  PolicyFaceArt,
+  type CardDetail,
+} from '../art';
 import { ROLE_META } from '../../constants/game';
 import { cn } from '../../utils/cn';
 
@@ -16,15 +23,15 @@ const SIZES = {
 
 export type CardSize = keyof typeof SIZES;
 
-const PRINT: Record<CardSize, string> = {
-  xs: 'rounded-sm border shadow-card',
-  sm: 'rounded-card border-2 shadow-card',
-  md: 'rounded-card border-2 shadow-print',
-  lg: 'rounded-card border-2 shadow-print',
-  fluid: 'rounded-card border-2 shadow-print',
+const RIM: Record<CardSize, string> = {
+  xs: 'rounded-sm border',
+  sm: 'rounded-card border',
+  md: 'rounded-card border-2',
+  lg: 'rounded-card border-2',
+  fluid: 'rounded-card border-2',
 };
 
-/** Small cards show only the emblem and label: no captions, no stamp. */
+/** Small cards show only the emblem and label: no seal ring, no inner rule, no caption. */
 function isCompact(size: CardSize) {
   return size === 'xs' || size === 'sm';
 }
@@ -36,19 +43,55 @@ type FrameProps = {
   children?: ReactNode;
 };
 
+/** The role, party and ballot cards' frame. Policy cards draw their own (`CardArt`). */
 function Frame({ size, surface, className, children }: FrameProps) {
   return (
     <div
       className={cn(
-        'flex aspect-5/7 flex-col items-center justify-center gap-[8%] p-[8%] text-paper',
-        PRINT[size],
+        'relative flex aspect-5/7 flex-col items-center justify-center gap-[7%] p-[10%] text-paper shadow-card',
+        RIM[size],
         surface,
         SIZES[size],
         className,
       )}
     >
+      {!isCompact(size) && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-[5%] rounded-[calc(var(--radius-card)*0.6)] border border-brass/45"
+        />
+      )}
       {children}
     </div>
+  );
+}
+
+/** A mark in a brass seal ring; compact cards show the bare mark. */
+function Seal({ size, children }: { size: CardSize; children: ReactNode }) {
+  if (isCompact(size)) return children;
+  return <span className="seal-ring size-[calc(var(--icon)*1.45)] shrink-0">{children}</span>;
+}
+
+function Label({
+  size,
+  className,
+  children,
+}: {
+  size: CardSize;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'font-display leading-none font-black uppercase',
+        size === 'xs' ? 'tracking-normal' : 'tracking-wider',
+        className,
+      )}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -56,37 +99,65 @@ function Face({ role, size, caption }: { role: Role; size: CardSize; caption: st
   const { label, icon: Icon } = ROLE_META[role];
   return (
     <>
-      <Icon className="size-(--icon)" />
-      <span
-        className={cn(
-          'font-display leading-none font-black uppercase',
-          size === 'xs' ? 'tracking-normal' : 'tracking-wider',
-        )}
-      >
-        {label}
-      </span>
+      <Seal size={size}>
+        <Icon className="size-(--icon)" />
+      </Seal>
+      <Label size={size}>{label}</Label>
       <span className="sr-only">{caption}</span>
     </>
   );
 }
 
+/** A small Bodoni line between two hairlines, under the card's name. */
 function Caption({ children }: { children: ReactNode }) {
   return (
-    <span className="text-center font-typewriter text-[0.7em] leading-tight tracking-[0.2em] uppercase opacity-85">
+    <span className="flex items-center gap-[0.35em] font-headline text-[0.6em] leading-none tracking-[0.12em] whitespace-nowrap uppercase italic opacity-90">
+      <span aria-hidden className="h-px w-[1em] bg-current opacity-50" />
       {children}
+      <span aria-hidden className="h-px w-[1em] bg-current opacity-50" />
     </span>
   );
 }
 
+/**
+ * A policy card drawn from the shared art (`PolicyFaceArt`, `PolicyBackArt`): one SVG in the
+ * card's box, full detail from `sm` up and the mini drawing at `xs`.
+ */
+function CardArt({
+  size,
+  className,
+  draw,
+}: {
+  size: CardSize;
+  className?: string | undefined;
+  draw: (p: string, detail: CardDetail) => ReactNode;
+}) {
+  const p = `card-${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  return (
+    <div
+      className={cn(
+        'relative aspect-5/7 overflow-hidden shadow-card',
+        size === 'xs' ? 'rounded-sm' : 'rounded-card',
+        SIZES[size],
+        className,
+      )}
+    >
+      <svg
+        aria-hidden
+        viewBox={`0 0 ${CARD.width} ${CARD.height}`}
+        className="absolute inset-0 size-full"
+      >
+        <PolicyArtDefs p={p} />
+        {draw(p, size === 'xs' ? 'mini' : 'full')}
+      </svg>
+    </div>
+  );
+}
+
+/** Black lacquer under brass rays and a foil diamond, matching the backs on the table. */
 function Back({ size, className }: { size: CardSize; className?: string }) {
   return (
-    <Frame size={size} surface="surface-back" className={className}>
-      {!isCompact(size) && (
-        <span aria-hidden className="stamp text-[0.75em] text-fascist-deep">
-          Secret
-        </span>
-      )}
-    </Frame>
+    <CardArt size={size} className={className} draw={(p, d) => <PolicyBackArt p={p} detail={d} />} />
   );
 }
 
@@ -113,14 +184,14 @@ export function PolicyCard({ policy, size = 'md', faceDown = false, className }:
           showBack && 'rotate-y-180',
         )}
       >
-        <Frame size={size} surface={policy ? ROLE_META[policy].surface : 'surface-back'}>
-          {policy && (
-            <>
-              <Face role={policy} size={size} caption="policy" />
-              {!isCompact(size) && <Caption>Policy</Caption>}
-            </>
-          )}
-        </Frame>
+        {policy ? (
+          <CardArt
+            size={size}
+            draw={(p, d) => <PolicyFaceArt p={p} policy={policy} detail={d} />}
+          />
+        ) : (
+          <Back size={size} />
+        )}
         <Back size={size} className="rotate-y-180" />
       </div>
     </div>
@@ -154,12 +225,13 @@ export function FlipIn({
 }
 
 export function RoleCard({ role, size = 'lg' }: { role: Role; size?: CardSize }) {
-  const party: Party = role === 'liberal' ? 'liberal' : 'fascist';
   return (
     <div role="img" aria-label={`Your role: ${ROLE_META[role].label}`}>
       <Frame size={size} surface={ROLE_META[role].surface}>
         <Face role={role} size={size} caption="role" />
-        {role === 'hitler' && !isCompact(size) && <Caption>{ROLE_META[party].label} party</Caption>}
+        {!isCompact(size) && (
+          <Caption>{role === 'hitler' ? 'Fascist party' : 'Secret role'}</Caption>
+        )}
       </Frame>
     </div>
   );
@@ -177,25 +249,19 @@ export function PartyCard({ party, size = 'md' }: { party: Party; size?: CardSiz
   );
 }
 
+/** Ja! is ivory marble with a check, Nein black lacquer with a cross: never told by color alone. */
 export function VoteCard({ vote, size = 'md' }: { vote: Vote; size?: CardSize }) {
   const ja = vote === 'ja';
   const Icon = ja ? Check : X;
   return (
     <div role="img" aria-label={ja ? 'Ja' : 'Nein'}>
-      <Frame
-        size={size}
-        surface={ja ? 'border-ink-950 bg-paper text-ink-950!' : 'border-paper bg-ink-950'}
-      >
-        <Icon aria-hidden strokeWidth={3} className="size-(--icon)" />
-        <span
-          aria-hidden
-          className={cn(
-            'font-display leading-none font-black',
-            size === 'xs' ? 'tracking-normal' : 'tracking-wider',
-          )}
-        >
+      <Frame size={size} surface={ja ? 'ballot-ja text-ink-950!' : 'ballot-nein'}>
+        <Seal size={size}>
+          <Icon aria-hidden strokeWidth={3} className={cn('size-(--icon)', !ja && 'text-brass')} />
+        </Seal>
+        <Label size={size} className={cn('text-[1.15em]', !ja && 'foil')}>
           {ja ? 'JA!' : 'NEIN'}
-        </span>
+        </Label>
         {!isCompact(size) && <Caption>Ballot</Caption>}
       </Frame>
     </div>

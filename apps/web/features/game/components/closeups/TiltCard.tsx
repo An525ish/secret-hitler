@@ -73,9 +73,12 @@ export function TiltCard({ label, face, faceLabel, picked = false, onPick, onCom
             picked && '-translate-y-[8%]',
           )}
         >
-          <span data-held={peek.revealed || undefined} className="tilt-card block">
+          <span data-held={peek.revealed || undefined} className="tilt-card relative block">
             {/* Keyed apart from a policy face, so the face mounts fresh instead of flipping over. */}
             {peek.revealed ? face : <PolicyCard key="back" policy={null} size="fluid" />}
+            {picked && (
+              <span className="pointer-events-none absolute inset-0 rounded-card glow-brass transition-opacity duration-150 starting:opacity-0" />
+            )}
           </span>
           {picked && tag && (
             <span className="pointer-events-none absolute inset-x-0 top-1/3 flex justify-center">

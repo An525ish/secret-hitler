@@ -1,35 +1,54 @@
 'use client';
 
 import type { CSSProperties, ReactNode } from 'react';
-import type { Phase } from '@secret-hitler/core';
+import type { BoardView, Phase } from '@secret-hitler/core';
 import { useStageSize } from '../../hooks/useStageSize';
 import { coverFor, type Tier } from '../../utils/camera';
 import type { CloseUpKind } from '../../utils/closeUp';
+import { PolicyRail } from './PolicyRail';
 
 type Props = {
   /** The viewer's close-up from `closeUpFor`. Sets the cover with `phase`. */
   closeUp: CloseUpKind | null;
   phase: Phase;
-  /** Fills the rows. Pass `cover` on to `Stage`, so the stage and the tray share one number. */
+  /** The score on the rails. */
+  board: BoardView;
+  /** Opens the boards sheet. Stable, so the rails re-render only when the board changes. */
+  onBoards: () => void;
+  /** Fills the frame. Pass `cover` on to `Stage`, so the camera and the tray share one number. */
   children: (frame: { tier: Tier; cover: number }) => {
-    top: ReactNode;
+    /** Top-right: the menu button. */
+    menu: ReactNode;
+    /** The full-screen chamber. */
     stage: ReactNode;
-    /** Layered over the bottom of the stage: the close-up tray. */
+    /** Rises from the caption's top edge over the stage and the rails: the close-up tray. */
     tray?: ReactNode;
-    bottom: ReactNode;
+    /** The caption, the commit and the log line, floating on the bottom fade. */
+    caption: ReactNode;
+    /** Dialogs that need the tier (the boards sheet). */
+    sheets?: ReactNode;
   };
+  /** Dialogs opened from the room (role, tutorial), so they follow the game's dialog rules. */
+  overlay?: ReactNode;
 };
 
 const REM = 16;
 
-/** Bar heights without the safe areas. Compact grows from 52 / 134 px at 320 to 56 / 146 at 375. */
-const BARS: Record<Tier, { top: string; bottom: string }> = {
+/**
+ * Per tier, without the safe areas: the corner row the menu sits in, the caption under the
+ * commit and log, the width of each policy rail and the gap between a rail and the room.
+ * Compact grows from 52 / 134 px at 320 to 56 / 146 at 375, its rails from 36 px at 320 to
+ * 44 px at 412 (Pixel 7).
+ */
+const CHROME: Record<Tier, { top: string; bottom: string; rail: string; gap: string }> = {
   compact: {
     top: 'clamp(3.25rem, 1.8rem + 7.27cqw, 3.5rem)',
     bottom: 'clamp(8.375rem, 4rem + 21.82cqw, 9.125rem)',
+    rail: 'clamp(2.25rem, 0.51rem + 8.7cqw, 2.75rem)',
+    gap: '0.125rem',
   },
-  medium: { top: '4.5rem', bottom: '9.75rem' },
-  wide: { top: '8.5rem', bottom: '7rem' },
+  medium: { top: '3.75rem', bottom: '9.75rem', rail: '3.5rem', gap: '0.5rem' },
+  wide: { top: '3.75rem', bottom: '7rem', rail: '4.5rem', gap: '0.75rem' },
 };
 
 function tierOf(width: number): Tier {
@@ -39,41 +58,64 @@ function tierOf(width: number): Tier {
 }
 
 /**
- * The letterbox: top bar, stage, bottom bar. Bar heights are fixed per tier, so the stage never
- * resizes between phases. Sets `--cover` (the tray's share of the stage, for the tray's height)
- * and `--stage-h` (the stage row's height, for drawers and panels that open over it).
+ * One full-screen stage with its fixed chrome over it: the two policy rails on the side edges,
+ * centred between the corner row and the caption (lifted clear of a close-up, see `policy-rail`),
+ * the menu button top-right and the caption fade along the bottom. The camera frames the
+ * box between the corner row, the rails and the caption (`stage-box`), whose size is fixed per
+ * tier, so it never resizes between phases. Sets `--hud-top`, `--caption-h`, `--rail-l` and
+ * `--rail-r` (that box's insets), `--rail-w` (a rail's width), `--stage-h` (the box's height)
+ * and `--cover` (the tray's share of it: the tray is `--cover` × `--stage-h` tall, sitting on the
+ * caption and spanning the full width, over the rails' lower end) with `--rail-cover`, what the
+ * rails lift for.
  */
-export function GameFrame({ closeUp, phase, children }: Props) {
+export function GameFrame({ closeUp, phase, board, onBoards, children, overlay }: Props) {
   const { ref, width } = useStageSize();
+  const { ref: boxRef, height: boxHeight } = useStageSize();
   const tier: Tier = tierOf(width);
-  const cover = coverFor(closeUp, tier, phase);
-  const { top, stage, tray, bottom } = children({ tier, cover });
-  const bars = BARS[tier];
+  const cover = coverFor(closeUp, tier, phase, boxHeight);
+  const { menu, stage, tray, caption, sheets } = children({ tier, cover });
+  const chrome = CHROME[tier];
 
   return (
-    <div ref={ref} className="h-dvh overflow-hidden bg-ink-950 [container-type:size]">
-      <div
-        className="grid h-full grid-rows-[var(--bar-top)_minmax(0,1fr)_var(--bar-bottom)]"
-        style={
-          {
-            '--bar-top': `calc(${bars.top} + env(safe-area-inset-top))`,
-            '--bar-bottom': `calc(${bars.bottom} + env(safe-area-inset-bottom))`,
-            '--stage-h': 'calc(100cqh - var(--bar-top) - var(--bar-bottom))',
-            '--cover': cover,
-          } as CSSProperties
-        }
-      >
-        <div className="relative z-20 min-h-0 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-          {top}
+    <div
+      ref={ref}
+      className="relative h-dvh overflow-hidden bg-ink-950 game-screen [container-type:size]"
+      style={
+        {
+          '--hud-top': `calc(${chrome.top} + env(safe-area-inset-top))`,
+          '--caption-h': `calc(${chrome.bottom} + env(safe-area-inset-bottom))`,
+          '--rail-w': chrome.rail,
+          '--rail-l': `calc(${chrome.rail} + ${chrome.gap} + env(safe-area-inset-left))`,
+          '--rail-r': `calc(${chrome.rail} + ${chrome.gap} + env(safe-area-inset-right))`,
+          '--stage-h': 'calc(100cqh - var(--hud-top) - var(--caption-h))',
+          '--cover': cover,
+          // Wide trays are narrower than the room, so they never reach the rails.
+          '--rail-cover': tier === 'wide' ? 0 : cover,
+        } as CSSProperties
+      }
+    >
+      <main id="main" className="absolute inset-0">
+        {stage}
+        <div className="pointer-events-none absolute inset-x-0 top-(--hud-top) bottom-(--caption-h) z-5 flex items-center justify-between">
+          <PolicyRail party="liberal" board={board} onBoards={onBoards} />
+          <PolicyRail party="fascist" board={board} onBoards={onBoards} />
         </div>
-        <main id="main" className="relative z-0 flex min-h-0 flex-col">
-          {stage}
+        {/* Clips the tray as it rises, so it comes up out of the caption's top edge. */}
+        <div
+          ref={boxRef}
+          className="pointer-events-none absolute inset-x-0 top-(--hud-top) bottom-(--caption-h) z-10 [contain:layout_paint] *:pointer-events-auto"
+        >
           {tray}
-        </main>
-        <div className="relative z-10 min-h-0 pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)]">
-          {bottom}
         </div>
+      </main>
+      <div className="absolute inset-x-0 bottom-0 z-20 h-(--caption-h) pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] caption-fade [contain:layout]">
+        {caption}
       </div>
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex h-(--hud-top) items-center justify-end pt-[env(safe-area-inset-top)] pr-[max(var(--hud-pad),env(safe-area-inset-right))] [--hud-pad:0.5rem] *:pointer-events-auto @[40rem]:[--hud-pad:1rem]">
+        {menu}
+      </div>
+      {sheets}
+      {overlay}
     </div>
   );
 }

@@ -6,7 +6,7 @@ type Props = { room: RoomView; game: PlayerView; tier: Tier };
 
 /**
  * The replay tray at game over. Winner and reason are in the caption and the cast frame, roles
- * on the seats; "Back to lobby" (or the guest's waiting line) is in the bottom bar.
+ * on the seats; "Back to lobby" (or the guest's waiting line) is in the caption.
  */
 export function GameOverCloseUp({ room, game, tier }: Props) {
   return <Replay game={game} roster={room.seats} tier={tier} />;

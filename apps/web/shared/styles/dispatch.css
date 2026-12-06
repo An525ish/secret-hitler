@@ -1,0 +1,234 @@
+/*
+ * The close-ups in the Assembly look: the tray, the red dispatch box, the ballots, the role
+ * envelope and the dossier. Lighting is baked into gradients; nothing here animates by itself.
+ */
+
+/*
+ * The sheet your move rises on: ink that thickens out of the floor under one fine gold rule,
+ * which the rounded top corners taper away. No frame and no shadow, so the objects on it lead.
+ * `--room` is the height left under the title for a tray's object; open claims stacked under
+ * the move (phones only, they sit beside it from 40rem) take theirs out first.
+ */
+@utility closeup-tray {
+  --claims-h: 0rem;
+  --room: calc(var(--cover) * var(--stage-h) - 2.25rem - var(--claims-h));
+  isolation: isolate;
+  border-top: 1px solid color-mix(in oklch, var(--color-brass) 45%, transparent);
+  background:
+    radial-gradient(
+      60% 3rem at 50% 0%,
+      color-mix(in oklch, var(--color-brass) 7%, transparent),
+      transparent
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-ink-900) 55%, transparent),
+      color-mix(in oklch, var(--color-ink-950) 88%, transparent) 3.5rem,
+      color-mix(in oklch, var(--color-ink-950) 94%, transparent)
+    );
+
+  &:has([data-claims]) {
+    --claims-h: 5rem;
+  }
+
+  @container (width >= 40rem) {
+    &:has([data-claims]) {
+      --claims-h: 0rem;
+    }
+  }
+}
+
+/* The tray's name: small Bodoni between two hairlines, quiet so the objects lead. */
+@utility tray-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 0.5rem 1.5rem 0.25rem;
+  font-family: var(--font-headline);
+  font-size: 0.6875rem;
+  line-height: 0.875rem;
+  font-style: italic;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-paper-muted);
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 0 1 6rem;
+    min-width: 1rem;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklch, var(--color-paper) 22%, transparent)
+    );
+  }
+
+  &::after {
+    scale: -1 1;
+  }
+}
+
+/* A shallow well in the sheet that loose cards lie in (the peek). */
+@utility tray-well {
+  border-radius: var(--radius-card);
+  background: color-mix(in oklch, var(--color-ink-950) 60%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-paper) 8%, transparent),
+    inset 0 6px 10px -6px color-mix(in oklch, var(--color-ink-950) 90%, transparent);
+}
+
+/*
+ * The opened red dispatch box: oxblood lacquer in a fine brass rim, the raised lid's edge and
+ * its brass clasp standing just above. Padding leaves room for the lid; the cards lie inside.
+ */
+@utility dispatch-box {
+  position: relative;
+  isolation: isolate;
+  border: 1px solid color-mix(in oklch, var(--color-brass-strong) 75%, transparent);
+  border-radius: var(--radius-card);
+  padding: 1rem 0.75rem 0.625rem;
+  background:
+    radial-gradient(
+      90% 70% at 50% 35%,
+      color-mix(in oklch, var(--color-fascist-deep), var(--color-fascist) 14%),
+      transparent
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-fascist-deep), var(--color-ink-950) 60%),
+      var(--color-fascist-deep) 28%,
+      color-mix(in oklch, var(--color-fascist-deep), var(--color-ink-950) 35%)
+    );
+  box-shadow: 0 14px 24px -14px color-mix(in oklch, var(--color-ink-950) 90%, transparent);
+
+  /* The lid's lacquer edge over the back of the box, the clasp at its middle. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -0.4375rem 0.5rem auto;
+    z-index: -1;
+    height: 0.875rem;
+    border-radius: 0.5rem 0.5rem 0.125rem 0.125rem;
+    background:
+      linear-gradient(
+          180deg,
+          color-mix(in oklch, var(--color-brass), var(--color-paper) 35%),
+          var(--color-brass) 45%,
+          var(--color-brass-strong)
+        )
+        50% 100% / 2.25rem 0.625rem no-repeat,
+      linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--color-fascist), var(--color-fascist-deep) 45%),
+        var(--color-fascist-deep)
+      );
+    box-shadow: inset 0 -1px 0 var(--color-brass-strong);
+  }
+
+  /* A fine brass rule round the well. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0.625rem 0.25rem 0.25rem;
+    z-index: -1;
+    pointer-events: none;
+    border: 1px solid color-mix(in oklch, var(--color-brass) 20%, transparent);
+    border-radius: 0.5rem;
+  }
+}
+
+/* Ja!: an ivory marble ballot with faint grey veins in a pale brass rim. */
+@utility ballot-ja {
+  background-color: var(--color-paper);
+  background-image:
+    linear-gradient(
+      118deg,
+      transparent 38%,
+      color-mix(in oklch, var(--color-ink-600) 18%, transparent) 40%,
+      transparent 43%
+    ),
+    linear-gradient(
+      62deg,
+      transparent 64%,
+      color-mix(in oklch, var(--color-ink-600) 12%, transparent) 65.5%,
+      transparent 68%
+    ),
+    radial-gradient(120% 80% at 30% 15%, var(--color-paper), var(--color-marble));
+  border-color: color-mix(in oklch, var(--color-brass-strong) 55%, var(--color-marble));
+}
+
+/* Nein: a black lacquer ballot in a dull brass rim; full gold is left to the picked one. */
+@utility ballot-nein {
+  background-image:
+    radial-gradient(
+      120% 60% at 50% 0%,
+      color-mix(in oklch, var(--color-paper) 9%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(170deg, var(--color-ink-800), var(--color-ink-950));
+  border-color: color-mix(in oklch, var(--color-brass) 40%, var(--color-ink-700));
+}
+
+/* A brass seal ring round a ballot's mark or a card's glyph. */
+@utility seal-ring {
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in oklch, var(--color-brass-strong) 80%, transparent);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklch, var(--color-brass) 22%, transparent),
+    0 1px 0 color-mix(in oklch, var(--color-paper) 12%, transparent);
+}
+
+/* The role envelope's lacquer body, seen from the back. Flaps are drawn over it in SVG. */
+@utility envelope {
+  background:
+    radial-gradient(
+      80% 60% at 50% 45%,
+      color-mix(in oklch, var(--color-brass) 7%, transparent),
+      transparent
+    ),
+    linear-gradient(180deg, var(--color-ink-800), var(--color-ink-900));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-brass) 45%, transparent),
+    inset 0 0 0 5px var(--color-ink-900),
+    inset 0 0 0 6px color-mix(in oklch, var(--color-brass) 18%, transparent);
+}
+
+/* Red sealing wax, a little uneven, lit from the top left. */
+@utility wax-seal {
+  border-radius: 47% 53% 50% 50% / 52% 46% 54% 48%;
+  background: radial-gradient(
+    circle at 35% 30%,
+    color-mix(in oklch, var(--color-fascist), var(--color-paper) 12%),
+    var(--color-fascist-deep) 62%,
+    color-mix(in oklch, var(--color-fascist-deep), var(--color-ink-950) 40%)
+  );
+  box-shadow:
+    inset 0 -2px 3px oklch(0 0 0 / 0.45),
+    0 3px 6px oklch(0 0 0 / 0.55);
+}
+
+/* The investigation folder: kraft board with a faint fibre, lying in the tray. */
+@utility dossier-folder {
+  position: relative;
+  background-color: var(--color-kraft);
+  background-image:
+    repeating-linear-gradient(
+      8deg,
+      color-mix(in oklch, var(--color-ink-950) 6%, transparent) 0 1px,
+      transparent 1px 7px
+    ),
+    linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-paper) 12%, transparent),
+      color-mix(in oklch, var(--color-ink-950) 18%, transparent)
+    );
+  color: var(--color-ink-950);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklch, var(--color-paper) 30%, transparent),
+    var(--shadow-card);
+}

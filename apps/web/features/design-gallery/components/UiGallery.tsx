@@ -1,24 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import { powerTrack } from '@secret-hitler/core';
 import {
   Avatar,
   Badge,
   Button,
   Dialog,
-  ElectionTracker,
   HoldButton,
   Input,
-  PeekGuard,
-  RoleCard,
   Sheet,
-  Track,
   VoteCard,
   type BadgeKind,
 } from '@/shared/components/ui';
 import { ArtGallery } from './ArtGallery';
+import { BoardGallery } from './BoardGallery';
 import { CardGallery } from './CardGallery';
+import { CloseUpGallery } from './CloseUpGallery';
+import { RailGallery } from './RailGallery';
+import { RegisterGallery } from './RegisterGallery';
 import { Section } from './Section';
 import { TableGallery } from './TableGallery';
 
@@ -31,7 +30,7 @@ export function UiGallery() {
 
   return (
     <main id="main" className="mx-auto flex max-w-md flex-col gap-10 px-4 pt-safe pb-48">
-      <h1 className="font-display text-5xl font-black tracking-tight uppercase">Poster Noir</h1>
+      <h1 className="font-display text-5xl font-black tracking-tight uppercase">The Assembly</h1>
 
       <ArtGallery />
       <Section title="Fields">
@@ -60,12 +59,6 @@ export function UiGallery() {
         </div>
       </Section>
 
-      <Section title="Peek guard">
-        <PeekGuard subject="your role" className="mx-auto h-56 w-40">
-          <RoleCard role="hitler" />
-        </PeekGuard>
-      </Section>
-
       <CardGallery />
 
       <Section title="Players">
@@ -90,13 +83,10 @@ export function UiGallery() {
         </div>
       </Section>
 
-      <Section title="Board">
-        <Track party="liberal" enacted={2} />
-        <Track party="fascist" enacted={5} powers={powerTrack(9)} vetoUnlocked />
-        <Track party="fascist" enacted={1} powers={powerTrack(5)} />
-        <ElectionTracker count={2} />
-      </Section>
-
+      <BoardGallery />
+      <RailGallery />
+      <RegisterGallery />
+      <CloseUpGallery />
       <TableGallery />
 
       <Section title="Dialog">

@@ -1,13 +1,14 @@
 /*
- * The stage paints the room and never moves. The transparent world layer pans and zooms; seat
- * labels follow the same projection at half the zoom so names stay sharp. Vars from `useCamera`:
- * --cam-x (× 1cqw), --cam-y (× 1cqh), --cam-z (scale about the stage centre, after which the
- * translate applies), --focus-x / --focus-y (framed point in stage percent), --drift-scale.
+ * The stage paints the room, edge to edge, and never moves. The transparent world layer pans and
+ * zooms; seat labels follow the same projection at half the zoom so names stay sharp. Vars from
+ * `useCamera`: --cam-x (× 1cqw), --cam-y (× 1cqh), --cam-z (scale about the box centre, after
+ * which the translate applies), --focus-x / --focus-y (framed point in stage percent),
+ * --drift-scale. Percents and cq units are the `stage-box`'s.
  */
 @utility stage-room {
   position: relative;
   overflow: hidden;
-  container-type: size;
+  contain: layout paint;
   isolation: isolate;
   background-color: var(--color-ink-950);
   background-image:
@@ -32,6 +33,17 @@
       var(--color-ink-900) 45%,
       var(--color-ink-950) 85%
     );
+}
+
+/*
+ * The camera's frame inside the full-screen room: clear of the corner row (`--hud-top`), the
+ * policy rails (`--rail-l`, `--rail-r`) and the caption (`--caption-h`), all set by `GameFrame`
+ * and 0 elsewhere. The world paints past it.
+ */
+@utility stage-box {
+  position: absolute;
+  inset: var(--hud-top, 0px) var(--rail-r, 0px) var(--caption-h, 0px) var(--rail-l, 0px);
+  container-type: size;
 }
 
 /* Moves and cuts, on the stage root. Followers read the inherited duration and delay. */
@@ -60,9 +72,11 @@
   will-change: var(--cam-will, auto);
 }
 
+/* Its own stacking context: benches stack by depth inside it, under the scrim and the dip. */
 @utility cam-labels {
   position: absolute;
   inset: 0;
+  isolation: isolate;
   pointer-events: none;
 }
 
@@ -124,7 +138,7 @@
 
 /*
  * The waiting drift, once per shot. Two identical names so back-to-back drifting shots restart
- * it by swapping the class: keying the wrappers would remount the table and drop its travel.
+ * it by swapping the class: keying the wrappers would remount the world and drop its travel.
  */
 @utility cam-drift {
   animation: cam-drift 12s ease-out 800ms forwards;
@@ -179,6 +193,33 @@
 
   &[data-active] {
     opacity: 1;
+  }
+}
+
+/* A control floating over the floor: lacquer in a brass rule. Solid, never blurred. */
+@utility hud-pill {
+  contain: layout paint;
+  border-radius: var(--radius-pill);
+  background-color: color-mix(in oklch, var(--color-ink-950) 82%, transparent);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-brass) 35%, transparent),
+    0 1px 3px oklch(0 0 0 / 0.5);
+}
+
+/* The caption's ground: ink rising out of the floor, solid under the commit and the log. */
+@utility caption-fade {
+  background-image: linear-gradient(
+    to top,
+    color-mix(in oklch, var(--color-ink-950) 94%, transparent) 45%,
+    color-mix(in oklch, var(--color-ink-950) 70%, transparent) 75%,
+    transparent
+  );
+}
+
+/* The game's dialogs dim the floor without a backdrop blur, which repaints the whole stage. */
+@utility game-screen {
+  & dialog::backdrop {
+    backdrop-filter: none;
   }
 }
 

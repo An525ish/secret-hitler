@@ -16,6 +16,8 @@ import { Button } from '@/shared/components/ui';
 import { Section } from './Section';
 
 const NAMES = ['Alex', 'Sam', 'Priya', 'Jordan', 'Mei', 'Theo', 'Ruth', 'Omar', 'Ines', 'Kofi'];
+/** Every stage is seen from Alex's bench. */
+const VIEWER = 'p0';
 
 /** Fixed boxes, so each stage's container orientation is known: about 375 × 420 and 900 × 420. */
 const BOXES = [
@@ -30,6 +32,7 @@ type Take = { label: string; shot: Shot };
 
 const shotOf = (game: PlayerView) => shotFor({ game, viewer: game.viewerId, moment: null });
 
+/** Hand-built shots keep the viewer's bench in frame, like real ones. */
 function built(key: string, target: Shot['target'], zoom: number, more?: Partial<Shot>): Shot {
   return {
     key: `gallery:${key}`,
@@ -38,6 +41,7 @@ function built(key: string, target: Shot['target'], zoom: number, more?: Partial
     drift: false,
     grade: 'none',
     fromMoment: false,
+    keep: [VIEWER],
     ...more,
   };
 }
@@ -51,7 +55,7 @@ function takesFor(state: GameState, ids: readonly PlayerId[]): Take[] {
   const voting = nominate ? apply(state, nominate, createSeededRng(1)) : state;
   const far = ids[Math.floor(ids.length / 2)];
   return [
-    { label: 'Whole table', shot: shotOf(president) },
+    { label: 'Whole chamber', shot: shotOf(president) },
     { label: 'Waiting on the President', shot: shotOf(project(state, bystanderId)) },
     { label: 'Vote', shot: shotOf(project(voting, bystanderId)) },
     { label: 'Peek at the deck', shot: built('deck', { kind: 'deck' }, Z.deck) },
@@ -66,13 +70,13 @@ function takesFor(state: GameState, ids: readonly PlayerId[]): Take[] {
   ];
 }
 
-/** A nominating game seen from Alex's seat, with every take framed on this table. */
+/** A nominating game seen from Alex's bench, with every take framed in this chamber. */
 function tableFor(n: number) {
   const seats = NAMES.slice(0, n).map((name, i) => ({ id: `p${i}`, name }));
   const state = createGame(seats, createSeededRng(1));
   const ids = seats.map((s) => s.id);
   const roster: LobbySeat[] = seats.map((s, i) => ({ ...s, avatar: i, connected: true }));
-  return { n, game: project(state, ids[0]), roster, takes: takesFor(state, ids) };
+  return { n, game: project(state, VIEWER), roster, takes: takesFor(state, ids) };
 }
 
 const TABLES = [tableFor(5), tableFor(10)];
@@ -86,7 +90,7 @@ export function TableGallery() {
 
   return (
     <Section title="Table">
-      <p className="text-sm text-paper-muted">Pick a shot. Every table follows it.</p>
+      <p className="text-sm text-paper-muted">Pick a shot. Every chamber follows it.</p>
       <div role="group" aria-label="Shot" className="flex flex-wrap gap-2">
         {LABELS.map((label, i) => (
           <Button

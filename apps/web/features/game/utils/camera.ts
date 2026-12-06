@@ -1,7 +1,7 @@
 import type { Phase, PlayerId, PlayerView } from '@secret-hitler/core';
 import type { CloseUpKind } from './closeUp.ts';
 import { MOMENT_STAGE, type Moment } from './moments.ts';
-import { turnActions } from './view.ts';
+import { spotlightIds, turnActions } from './view.ts';
 
 export type ShotTarget =
   | { kind: 'wide' }
@@ -15,7 +15,9 @@ export type Grade = 'none' | 'execution';
 
 /**
  * What the stage frames. `key` names the situation, so the same view gives the same key and the
- * camera only reframes when it changes. `fromMoment` marks shots set by a big moment.
+ * camera only reframes when it changes. `fromMoment` marks shots set by a big moment. A drifting
+ * shot is a bystander's: the whole chamber, drifting toward `target`. `keep` are the benches that
+ * must stay in frame: yours, then whoever the table waits on.
  */
 export type Shot = {
   key: string;
@@ -24,6 +26,7 @@ export type Shot = {
   drift: boolean;
   grade: Grade;
   fromMoment: boolean;
+  keep: readonly PlayerId[];
 };
 
 export type ShotInput = {
@@ -36,10 +39,15 @@ export type ShotInput = {
 /** Size tier of the game frame, driven by the frame's container width. */
 export type Tier = 'compact' | 'medium' | 'wide';
 
+/**
+ * `fit` is as far out as the camera pulls to keep the benches in `keep` above a close-up. A wide
+ * shot or a crane frames the whole room as close as it fits, up to its zoom.
+ */
 export const Z = {
-  wide: 1,
+  fit: 0.3,
   crane: 0.94,
-  waiting: 1.25,
+  wide: 1.3,
+  seat: 1.25,
   deck: 1.4,
   pairMax: 1.4,
   max: 1.6,
@@ -48,19 +56,36 @@ export const Z = {
 /** Extra scale the waiting drift reaches, once per shot. */
 export const DRIFT = 0.04;
 
-/** Fraction of the stage height a close-up hides, one source for the tray and the framing. */
+/**
+ * Fraction of the camera box (the stage between the corner row, the rails and the caption) a close-up hides,
+ * one source for the tray and the framing.
+ */
 export const CLOSEUP_COVER: Record<Tier, { turn: number; claims: number; gameOver: number }> = {
-  compact: { turn: 0.5, claims: 0.22, gameOver: 0.7 },
-  medium: { turn: 0.42, claims: 0.2, gameOver: 0.55 },
-  wide: { turn: 0.38, claims: 0.18, gameOver: 0.5 },
+  compact: { turn: 0.5, claims: 0.3, gameOver: 0.55 },
+  medium: { turn: 0.42, claims: 0.24, gameOver: 0.55 },
+  wide: { turn: 0.38, claims: 0.22, gameOver: 0.5 },
 };
 
-/** Game over always leaves room for the replay, even on the table, which never gets a close-up. */
-export function coverFor(kind: CloseUpKind | null, tier: Tier, phase: Phase): number {
+/** The claims tray's content in px: its title, the prompt and one row of chips, with slack. */
+export const CLAIMS_TRAY_PX = 128;
+
+/**
+ * Game over always leaves room for the replay, even on the table, which never gets a close-up.
+ * On a short box (`stageHeight` in px) the claims tray rises until its chips fit, but never
+ * past a turn's tray.
+ */
+export function coverFor(
+  kind: CloseUpKind | null,
+  tier: Tier,
+  phase: Phase,
+  stageHeight = 0,
+): number {
   const cover = CLOSEUP_COVER[tier];
   if (phase === 'gameOver') return cover.gameOver;
   if (kind === null) return 0;
-  return kind === 'claims' ? cover.claims : cover.turn;
+  if (kind !== 'claims') return cover.turn;
+  const fit = stageHeight > 0 ? CLAIMS_TRAY_PX / stageHeight : 0;
+  return Math.min(cover.turn, Math.max(cover.claims, fit));
 }
 
 type Framed = { target: ShotTarget; zoom: number; drift: boolean };
@@ -74,16 +99,12 @@ const pair = (a: PlayerId | null, b: PlayerId | null): ShotTarget =>
 
 const still = (target: ShotTarget, zoom: number): Framed => ({ target, zoom, drift: false });
 
-/** The bystander shot: closer on whoever the table waits on, with a slow drift. */
-const waitOn = (target: ShotTarget, zoom: number = Z.waiting): Framed => ({
-  target,
-  zoom,
-  drift: true,
-});
+/** The bystander shot: the whole chamber, drifting slowly toward whoever the table waits on. */
+const waitOn = (target: ShotTarget): Framed => ({ target, zoom: Z.wide, drift: true });
 
 function executiveShot(game: PlayerView, acting: boolean): Framed {
   const president = seat(game.presidentId);
-  if (game.power === null) return still(president, Z.waiting);
+  if (game.power === null) return still(president, Z.seat);
   if (!acting) return waitOn(president);
   switch (game.power) {
     case 'peek':
@@ -111,17 +132,17 @@ function viewShot(game: PlayerView, viewer: PlayerId): Framed {
         ? still(pair(game.presidentId, game.chancellorId), Z.pairMax)
         : still(WIDE, Z.wide);
     case 'legislativePresident':
-      return acting ? still(seat(viewer), Z.waiting) : waitOn(president);
+      return acting ? still(seat(viewer), Z.seat) : waitOn(president);
     case 'legislativeChancellor':
-      return acting ? still(seat(viewer), Z.waiting) : waitOn(seat(game.chancellorId));
+      return acting ? still(seat(viewer), Z.seat) : waitOn(seat(game.chancellorId));
     case 'vetoPending':
       return acting
         ? still(pair(game.chancellorId, viewer), Z.pairMax)
-        : waitOn(pair(game.presidentId, game.chancellorId), Z.pairMax);
+        : waitOn(pair(game.presidentId, game.chancellorId));
     case 'executive':
       return executiveShot(game, acting);
     case 'gameOver':
-      return still({ kind: 'crane' }, Z.crane);
+      return still({ kind: 'crane' }, Z.wide);
     default: {
       const unreachable: never = game.phase;
       return unreachable;
@@ -152,7 +173,7 @@ function momentTarget(moment: Moment): ShotTarget {
   return moment.kind === 'execution' ? seat(moment.targetId) : WIDE;
 }
 
-function momentShot(moment: Moment): Shot {
+function momentShot(moment: Moment, keep: readonly PlayerId[]): Shot {
   const { zoom, grade } = MOMENT_STAGE[moment.kind];
   const target = momentTarget(moment);
   return {
@@ -162,6 +183,7 @@ function momentShot(moment: Moment): Shot {
     drift: false,
     grade,
     fromMoment: true,
+    keep,
   };
 }
 
@@ -170,7 +192,8 @@ function momentShot(moment: Moment): Shot {
  * never move it: the ring on the stage marks them while every other target stays in view.
  */
 export function shotFor({ game, viewer, moment }: ShotInput): Shot {
-  if (moment) return momentShot(moment);
+  const keep = [...new Set([viewer, ...spotlightIds(game)])];
+  if (moment) return momentShot(moment, keep);
   const { target, zoom, drift } = viewShot(game, viewer);
   const grade: Grade =
     game.phase === 'executive' && game.power === 'execution' ? 'execution' : 'none';
@@ -181,5 +204,6 @@ export function shotFor({ game, viewer, moment }: ShotInput): Shot {
     drift,
     grade,
     fromMoment: false,
+    keep,
   };
 }
