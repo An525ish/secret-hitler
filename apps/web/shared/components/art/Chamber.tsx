@@ -1,13 +1,13 @@
 import type { CSSProperties } from 'react';
 import { cn } from '../../utils/cn';
-import { Bench, Rostrum, YourSeat } from './chamberParts';
+import { Bench, Rostrum, YourSeat, type Occupant } from './chamberParts';
 
 type Props = {
   /**
-   * The character on each bench. The first two are your neighbours on the front row, the rest
-   * share the horseshoe, alternating left and right from the front back to the rostrum.
+   * Who sits on each bench (`null` leaves it empty). The first two are your neighbours on the
+   * front row, the rest share the horseshoe, alternating left and right back to the rostrum.
    */
-  benches: readonly number[];
+  benches: readonly (Occupant | null)[];
   /** Your seat at the front: your character (`null` while unknown) and its nameplate text. */
   seat: { avatar: number | null; name: string };
   className?: string;
@@ -96,9 +96,9 @@ export function Chamber({ benches, seat, className }: Props) {
         </div>
         <div className="chamber-carpet" />
         <Rostrum />
-        {benches.map((avatar, i) => {
+        {benches.map((seat, i) => {
           const spot = spots[i];
-          return spot && <Bench key={i} avatar={avatar} order={i} style={placed(spot)} />;
+          return spot && <Bench key={i} seat={seat} order={i} style={placed(spot)} />;
         })}
         <YourSeat
           avatar={seat.avatar}

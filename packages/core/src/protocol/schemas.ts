@@ -33,7 +33,6 @@ export const roomJoinSchema = z.object({
   seatToken: seatTokenSchema.optional(),
 });
 export const lobbyKickSchema = z.object({ playerId: playerIdSchema });
-export const tableWatchSchema = z.object({ code: roomCodeSchema });
 export const emptySchema = z.object({});
 
 /** Engine actions minus `actorId`, which the server fills from the sender's seat. */
@@ -56,5 +55,4 @@ export const gameActionSchema = z.discriminatedUnion('type', [
 export type RoomCreatePayload = z.infer<typeof roomCreateSchema>;
 export type RoomJoinPayload = z.infer<typeof roomJoinSchema>;
 export type LobbyKickPayload = z.infer<typeof lobbyKickSchema>;
-export type TableWatchPayload = z.infer<typeof tableWatchSchema>;
 export type GameActionPayload = z.infer<typeof gameActionSchema>;

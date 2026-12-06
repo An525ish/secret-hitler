@@ -6,19 +6,17 @@ import { cn } from '@/shared/utils/cn';
 import { useCamera } from '../../hooks/useCamera';
 import { useStageSize } from '../../hooks/useStageSize';
 import type { Shot } from '../../utils/camera';
-import type { TransitionInput } from '../../utils/framing';
 import { seatMap } from '../../utils/seats';
 import { SeatLayer } from './SeatLayer';
 import { World } from './World';
 
 type Props = {
   game: PlayerView;
-  /** Avatar and connection per player: `room.seats` or `table.seats`. */
+  /** Avatar and connection per player: `room.seats`. */
   roster: readonly LobbySeat[];
   /** From `shotFor`, or hand-built (gallery). Its `grade` lights the execution vignette. */
   shot: Shot;
-  surface: TransitionInput['surface'];
-  /** `turnActions(game).length > 0`. Always false on the table view. */
+  /** `turnActions(game).length > 0`. */
   yourTurn: boolean;
   /** Fraction of the stage height the close-up hides, from `coverFor`. 0 turns the scrim off. */
   cover: number;
@@ -31,16 +29,7 @@ type Props = {
  * The table under the camera. The room stays put; the world layer pans and zooms, and the seat
  * labels follow it at half the zoom. Presentational: callers pick the shot and the cover.
  */
-export function Stage({
-  game,
-  roster,
-  shot,
-  surface,
-  yourTurn,
-  cover,
-  picking = null,
-  className,
-}: Props) {
+export function Stage({ game, roster, shot, yourTurn, cover, picking = null, className }: Props) {
   const { ref, orientation } = useStageSize();
   const seats = useMemo(
     () => ({
@@ -53,7 +42,6 @@ export function Stage({
     shot,
     seats: seats[orientation],
     viewport: { orientation, cover },
-    surface,
     yourTurn,
   });
 

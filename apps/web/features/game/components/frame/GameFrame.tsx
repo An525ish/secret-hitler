@@ -7,16 +7,14 @@ import { coverFor, type Tier } from '../../utils/camera';
 import type { CloseUpKind } from '../../utils/closeUp';
 
 type Props = {
-  /** The table route: always the `table` tier. Otherwise the tier follows the frame's width. */
-  table?: boolean;
-  /** The viewer's close-up from `closeUpFor`, `null` on the table. Sets the cover with `phase`. */
+  /** The viewer's close-up from `closeUpFor`. Sets the cover with `phase`. */
   closeUp: CloseUpKind | null;
   phase: Phase;
   /** Fills the rows. Pass `cover` on to `Stage`, so the stage and the tray share one number. */
   children: (frame: { tier: Tier; cover: number }) => {
     top: ReactNode;
     stage: ReactNode;
-    /** Layered over the bottom of the stage: the close-up tray, or the TV's replay band. */
+    /** Layered over the bottom of the stage: the close-up tray. */
     tray?: ReactNode;
     bottom: ReactNode;
   };
@@ -32,7 +30,6 @@ const BARS: Record<Tier, { top: string; bottom: string }> = {
   },
   medium: { top: '4.5rem', bottom: '9.75rem' },
   wide: { top: '8.5rem', bottom: '7rem' },
-  table: { top: 'clamp(11rem, 20cqh, 14rem)', bottom: 'clamp(8.75rem, 15.5cqh, 11rem)' },
 };
 
 function tierOf(width: number): Tier {
@@ -46,9 +43,9 @@ function tierOf(width: number): Tier {
  * resizes between phases. Sets `--cover` (the tray's share of the stage, for the tray's height)
  * and `--stage-h` (the stage row's height, for drawers and panels that open over it).
  */
-export function GameFrame({ table = false, closeUp, phase, children }: Props) {
+export function GameFrame({ closeUp, phase, children }: Props) {
   const { ref, width } = useStageSize();
-  const tier: Tier = table ? 'table' : tierOf(width);
+  const tier: Tier = tierOf(width);
   const cover = coverFor(closeUp, tier, phase);
   const { top, stage, tray, bottom } = children({ tier, cover });
   const bars = BARS[tier];

@@ -105,7 +105,7 @@ function powerPick(game: PlayerView, pick: TurnPick): Primary | null {
 
 /**
  * The bottom bar's commit for this viewer. Null when there is nothing to commit: waiting, dead,
- * claims only, the table, or a guest at game over (see `waitingLine`). Legality comes only from
+ * claims only, or a guest at game over (see `waitingLine`). Legality comes only from
  * `game.actions`; a pick that matches no legal move leaves the commit disabled.
  */
 export function primaryFor({ game, hostId, pick }: PrimaryInput): Primary | null {
@@ -141,6 +141,6 @@ export function primaryFor({ game, hostId, pick }: PrimaryInput): Primary | null
 
 /** The caption line a guest sees at game over, where `primaryFor` gives them no button. */
 export function waitingLine({ game, hostId }: Omit<PrimaryInput, 'pick'>): string | null {
-  if (game.phase !== 'gameOver' || game.viewerId === null || game.viewerId === hostId) return null;
+  if (game.phase !== 'gameOver' || game.viewerId === hostId) return null;
   return `Waiting on ${nameOf(game, hostId)} to head back to the lobby.`;
 }

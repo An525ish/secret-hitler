@@ -11,22 +11,16 @@ export interface TestCtx {
   /** Every broadcast, in order. */
   changes: { code: string; version: number }[];
   closed: { connectionId: string; reason: RoomClosedReason }[];
-  watched: { connectionId: string; code: string }[];
-  roomsClosed: string[];
 }
 
 export function makeCtx(limits: Partial<Limits> = {}): TestCtx {
   const changes: TestCtx['changes'] = [];
   const closed: TestCtx['closed'] = [];
-  const watched: TestCtx['watched'] = [];
-  const roomsClosed: string[] = [];
   const ctx: Ctx = {
     store: createMemoryStore(),
     notify: {
       roomChanged: (room) => changes.push({ code: room.code, version: room.version }),
       connectionClosed: (connectionId, reason) => closed.push({ connectionId, reason }),
-      watch: (connectionId, room) => watched.push({ connectionId, code: room.code }),
-      roomClosed: (code) => roomsClosed.push(code),
     },
     rng: createSeededRng(1),
     limits: {
@@ -37,7 +31,7 @@ export function makeCtx(limits: Partial<Limits> = {}): TestCtx {
       ...limits,
     },
   };
-  return { ctx, changes, closed, watched, roomsClosed };
+  return { ctx, changes, closed };
 }
 
 export interface SeededPlayer extends Identity {

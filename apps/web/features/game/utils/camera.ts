@@ -28,14 +28,13 @@ export type Shot = {
 
 export type ShotInput = {
   game: PlayerView;
-  /** `null` is the table view. */
-  viewer: PlayerId | null;
+  viewer: PlayerId;
   /** The big moment playing right now. */
   moment: Moment | null;
 };
 
-/** Size tier of the game frame. The table route is always `table`. */
-export type Tier = 'compact' | 'medium' | 'wide' | 'table';
+/** Size tier of the game frame, driven by the frame's container width. */
+export type Tier = 'compact' | 'medium' | 'wide';
 
 export const Z = {
   wide: 1,
@@ -54,7 +53,6 @@ export const CLOSEUP_COVER: Record<Tier, { turn: number; claims: number; gameOve
   compact: { turn: 0.5, claims: 0.22, gameOver: 0.7 },
   medium: { turn: 0.42, claims: 0.2, gameOver: 0.55 },
   wide: { turn: 0.38, claims: 0.18, gameOver: 0.5 },
-  table: { turn: 0, claims: 0, gameOver: 0.45 },
 };
 
 /** Game over always leaves room for the replay, even on the table, which never gets a close-up. */
@@ -102,8 +100,8 @@ function executiveShot(game: PlayerView, acting: boolean): Framed {
 }
 
 /** One row of the shot table. Acting means a turn move: claims alone never move the camera. */
-function viewShot(game: PlayerView, viewer: PlayerId | null): Framed {
-  const acting = viewer !== null && turnActions(game).length > 0;
+function viewShot(game: PlayerView, viewer: PlayerId): Framed {
+  const acting = turnActions(game).length > 0;
   const president = seat(game.presidentId);
   switch (game.phase) {
     case 'nominating':

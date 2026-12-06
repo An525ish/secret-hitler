@@ -6,6 +6,5 @@ export { Stage } from './components/stage/Stage';
 export { MomentHost } from './components/moments/MomentHost';
 export { MomentPoster } from './components/moments/MomentPoster';
 export { useMomentQueue } from './hooks/useMomentQueue';
-export { VoteReveal } from './components/board/VoteReveal';
 export { Replay } from './components/replay/Replay';
 export { shotFor, Z, type Shot } from './utils/camera';

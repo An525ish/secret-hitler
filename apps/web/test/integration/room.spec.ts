@@ -10,7 +10,7 @@ test('a refresh keeps your seat instead of adding a second one', async ({ browse
   await guest.reload();
   await expect(guest.getByRole('heading', { name: /Players/ })).toBeVisible();
   await expect(host.getByRole('heading', { name: /Players/ })).toContainText('2/10');
-  await expect(host.getByText('Ben', { exact: true })).toHaveCount(1);
+  await expect(host.getByRole('listitem').getByText('Ben', { exact: true })).toHaveCount(1);
 });
 
 test('the host can kick a player, who is told why', async ({ browser }) => {
@@ -34,7 +34,8 @@ test('a wrong code says so and offers a way back', async ({ browser }) => {
   await phone.getByRole('button', { name: 'Join room' }).click();
   await expect(phone.getByText('Room not found. Check the code.')).toBeVisible();
   await phone.getByRole('button', { name: 'Back home' }).click();
-  await expect(phone.getByRole('button', { name: 'Create room' })).toBeVisible();
+  await expect(phone.getByLabel('Room code')).toHaveValue('ZZZZ');
+  await expect(phone.getByRole('button', { name: 'Join room' })).toBeVisible();
 });
 
 test('an empty name is caught before anything is sent', async ({ browser }) => {

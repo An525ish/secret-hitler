@@ -13,10 +13,9 @@ export type CloseUpInput = {
 
 type TurnKind = Extract<CloseUpKind, 'vote' | 'discard' | 'enact' | 'veto' | 'peek'>;
 
-/** Log index of the newest investigation this viewer made as President, -1 for the table. */
+/** Log index of the newest investigation this viewer made as President, -1 if none. */
 export function lastInvestigationIndex(game: PlayerView): number {
   const { viewerId } = game;
-  if (viewerId === null) return -1;
   return game.log.findLastIndex((e) => e.type === 'investigated' && e.presidentId === viewerId);
 }
 
@@ -46,11 +45,9 @@ function turnKind(game: PlayerView): TurnKind | null {
 
 /**
  * What rises from the bottom bar for this viewer: an unseen investigation result, then the turn,
- * then claims when they are the only move, then the replay. The table (`viewerId` null) never
- * gets one, so no close-up can mount there.
+ * then claims when they are the only move, then the replay.
  */
 export function closeUpFor({ game, seenInvestigation }: CloseUpInput): CloseUpKind | null {
-  if (game.viewerId === null) return null;
   if (lastInvestigationIndex(game) > seenInvestigation) return 'investigation';
   const turn = turnKind(game);
   if (turn) return turn;

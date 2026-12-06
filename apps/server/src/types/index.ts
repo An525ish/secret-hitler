@@ -39,10 +39,6 @@ export interface RoomStore {
 export interface Notifier {
   roomChanged(room: Room): void;
   connectionClosed(connectionId: string, reason: RoomClosedReason): void;
-  /** Adds a non-seated connection to the room's public table broadcast and sends it the board. */
-  watch(connectionId: string, room: Room): void;
-  /** The room is gone: tell its table watchers. Seats are already empty or idle by then. */
-  roomClosed(code: string): void;
 }
 
 export interface Limits {

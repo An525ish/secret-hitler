@@ -148,18 +148,6 @@ test('seatMap: the anchor takes seat 0 and the others keep seat order', () => {
   }
 });
 
-test('seatMap: with no anchor (table view) player 0 takes seat 0', () => {
-  for (const n of COUNTS) {
-    const players = view(newGame(n), 'table').players;
-    const seats = seatMap(players, null, 'landscape');
-    assert.deepEqual(
-      [...seats.keys()],
-      players.map((p) => p.id),
-    );
-    assert.deepEqual([...seats.values()], seatPositions(n, 'landscape'));
-  }
-});
-
 test('TABLE_RECT: the table-wood insets, with every seat around it and none on it', () => {
   assert.deepEqual(TABLE_RECT, {
     portrait: { x: [30, 70], y: [18, 82] },

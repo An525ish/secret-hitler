@@ -11,9 +11,6 @@ import type {
   WinReason,
 } from '../engine/types.ts';
 
-/** A seat id, or the public big-screen board. */
-export type Viewer = PlayerId | 'table';
-
 export interface PublicPlayer {
   id: PlayerId;
   name: string;
@@ -65,11 +62,8 @@ export interface RoomView {
   game: PlayerView | null;
 }
 
-/** The public big-screen board: no seat, and `game` is projected for `'table'`. */
-export type TableView = Omit<RoomView, 'youId'>;
-
 export interface PlayerView {
-  viewerId: PlayerId | null;
+  viewerId: PlayerId;
   phase: Phase;
   players: PublicPlayer[];
   presidentId: PlayerId | null;

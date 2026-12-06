@@ -148,15 +148,6 @@ test('closeUpFor: an unseen investigation comes first until the President closes
   assert.equal(kindFor(voting, president, at), 'vote');
 });
 
-test('closeUpFor: the table never sees an investigation, not even with nothing closed', () => {
-  const state = executive('investigate');
-  const president = presidentOf(state);
-  const targetId = SEATS.find((s) => s.id !== president)!.id;
-  const after = play(state, { type: 'usePower', actorId: president, targetId });
-  assert.equal(lastInvestigationIndex(view(after, 'table')), -1);
-  assert.equal(kindFor(after, 'table'), null);
-});
-
 test('closeUpFor: the dead get nothing to do while the living vote', () => {
   const state = executive('execution');
   const president = presidentOf(state);
@@ -171,14 +162,13 @@ test('closeUpFor: the dead get nothing to do while the living vote', () => {
 });
 
 for (const n of [5, 7, 10]) {
-  test(`closeUpFor: a full ${n}-player game never gives the table a close-up`, () => {
+  test(`closeUpFor: a full ${n}-player game sees all close-up kinds`, () => {
     const states = playOut(newGame(n));
     const last = states.at(-1)!;
     assert.equal(last.turn.phase, 'gameOver');
 
     const seen = new Set<CloseUpKind | null>();
     for (const state of states) {
-      assert.equal(kindFor(state, 'table'), null, state.turn.phase);
       for (const { id } of state.players) {
         seen.add(kindFor(state, id, lastInvestigationIndex(view(state, id))));
       }

@@ -176,7 +176,7 @@ test('filmFrames: a peek is the power of the round that enacted it, with no targ
 });
 
 test('filmFrames: each power lands on the round that enacted it, with its target', () => {
-  const enacted = rounds(filmFrames(view(fullGame, 'table'))).filter((r) => r.policy);
+  const enacted = rounds(filmFrames(view(fullGame, 'a'))).filter((r) => r.policy);
   const targets = fullGame.log.flatMap((e) => ('targetId' in e ? [e.targetId] : []));
 
   assert.deepEqual(
@@ -190,7 +190,7 @@ test('filmFrames: each power lands on the round that enacted it, with its target
 });
 
 test('filmFrames: an accepted veto marks an elected round with no policy and no power', () => {
-  const frames = filmFrames(view(fullGame, 'table'));
+  const frames = filmFrames(view(fullGame, 'a'));
   const vetoed = rounds(frames).filter((r) => r.vetoed);
   const at = fullGame.log.findIndex((e) => e.type === 'policyEnacted' && e.chaos);
 
@@ -200,8 +200,8 @@ test('filmFrames: an accepted veto marks an elected round with no policy and no 
 });
 
 test('filmFrames: the cast frame comes last, only at game over, in seat order', () => {
-  assert.ok(filmFrames(view(midGame, 'table')).every((f) => f.kind !== 'cast'));
-  assert.deepEqual(filmFrames(view(fullGame, 'table')).at(-1), {
+  assert.ok(filmFrames(view(midGame, 'a')).every((f) => f.kind !== 'cast'));
+  assert.deepEqual(filmFrames(view(fullGame, 'a')).at(-1), {
     kind: 'cast',
     key: 'cast',
     winner: 'fascist',
@@ -223,11 +223,12 @@ test('filmFrames: keys are unique and stay put as the game goes on', () => {
   );
 });
 
-test('filmFrames: every seat gets exactly the table frames, mid-game and at game over', () => {
+test('filmFrames: every seat sees the same frames mid-game and at game over', () => {
   for (const state of [midGame, fullGame]) {
-    const table = filmFrames(view(state, 'table'));
-    for (const { id } of state.players) assert.deepEqual(filmFrames(view(state, id)), table);
+    const ref = filmFrames(view(state, 'a'));
+    for (const { id } of state.players) assert.deepEqual(filmFrames(view(state, id)), ref);
   }
   const officer = fullGame.sessions[0]!.presidentId;
-  assert.notDeepEqual(view(fullGame, officer).mySessions, view(fullGame, 'table').mySessions);
+  const bystander = fullGame.players.find((p) => p.id !== officer)!.id;
+  assert.notDeepEqual(view(fullGame, officer).mySessions, view(fullGame, bystander).mySessions);
 });

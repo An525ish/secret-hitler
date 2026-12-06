@@ -33,11 +33,10 @@ describe('projection: night-phase knowledge', () => {
     assert.deepEqual(knownRoles(makeGame({ count: 10 }), id(9)), { p9: 'hitler' });
   });
 
-  it('table and unknown viewers see no roles and have no actions', () => {
-    for (const viewer of ['table', 'stranger']) {
+  it('a viewer with no seat sees no roles and has no actions', () => {
+    for (const viewer of ['stranger', '']) {
       const view = project(five, viewer);
       assert.deepEqual(knownRoles(five, viewer), {});
-      assert.equal(view.viewerId, null);
       assert.deepEqual(view.actions, []);
       assert.deepEqual(view.mySessions, []);
     }
@@ -52,14 +51,14 @@ describe('projection: night-phase knowledge', () => {
   it('game over reveals every role to everyone', () => {
     const over = legislate(makeGame({ deck: Array(17).fill(L), board: { liberal: 4 } }), id(1));
     const roles: Role[] = ['liberal', 'liberal', 'liberal', 'fascist', 'hitler'];
-    for (const viewer of [id(0), 'table']) {
+    for (const viewer of [id(0), 'stranger']) {
       assert.deepEqual(
         project(over, viewer).players.map((p) => p.role),
         roles,
       );
     }
-    assert.equal(project(over, 'table').winner, 'liberal');
-    assert.equal(project(over, 'table').winReason, 'liberalPolicies');
+    assert.equal(project(over, 'stranger').winner, 'liberal');
+    assert.equal(project(over, 'stranger').winReason, 'liberalPolicies');
   });
 });
 
@@ -84,7 +83,7 @@ describe('projection: cards', () => {
   it('President sees their 3-card hand, nobody else does', () => {
     const s = session();
     assert.deepEqual(project(s, id(0)).hand, [F, L, F]);
-    for (const viewer of [id(1), id(2), 'table']) assert.equal(project(s, viewer).hand, null);
+    for (const viewer of [id(1), id(2), 'stranger']) assert.equal(project(s, viewer).hand, null);
   });
 
   it('Chancellor sees 2 cards after the President discards; President no longer does', () => {
@@ -102,7 +101,7 @@ describe('projection: cards', () => {
   });
 
   it('only counts of draw and discard piles are public', () => {
-    const view = project(session(), 'table');
+    const view = project(session(), 'stranger');
     assert.equal(view.board.drawCount, 14);
     assert.equal(view.board.discardCount, 0);
     assert.ok(!('drawPile' in view.board));
@@ -116,7 +115,7 @@ describe('projection: cards', () => {
     assert.equal(s.turn.phase, 'executive');
     assert.deepEqual(project(s, id(0)).peek, [L, F, L]);
     assert.equal(project(s, id(1)).peek, null);
-    assert.equal(project(s, 'table').peek, null);
+    assert.equal(project(s, 'stranger').peek, null);
   });
 
   it('session history shows each officer only what they saw', () => {
@@ -138,7 +137,7 @@ describe('projection: investigations', () => {
     assert.equal(project(s, id(0)).players[2]!.party, 'liberal');
     assert.equal(project(s, id(0)).players[2]!.role, null, 'party only, never role');
     assert.equal(project(s, id(1)).players[2]!.party, null);
-    assert.equal(project(s, 'table').players[2]!.investigated, true);
+    assert.equal(project(s, 'stranger').players[2]!.investigated, true);
   });
 });
 

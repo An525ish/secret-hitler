@@ -11,12 +11,11 @@ Mobile-first, realtime, browser-only. No install, no account. Open a link, pick 
 - Reconnect after refresh, lock screen, or network drop.
 - Structured **claims**: after a session, President and Chancellor tap what they say they saw ("3 Fascist", "2F 1L"...). Claims show in the game log. Replaces free-text chat.
 - **Game log + end-of-game replay**: every government, vote, claim, power, then all roles revealed.
-- **Table mode**: a big-screen view (TV, laptop, tablet) showing the public board only, for in-person games. Phones become private controllers.
 - How-to-play page and a 60-second interactive tutorial overlay on first game.
 
 ### Later (not v1)
 
-Accounts, stats, public matchmaking, custom roles/variants, AI bots, i18n, native apps, text chat. Each needs a reason before it gets built.
+Accounts, stats, public matchmaking, custom roles/variants, AI bots, i18n, native apps, text chat, table mode (a big-screen public board for a TV or laptop). Each needs a reason before it gets built.
 
 ### Not doing
 
@@ -72,7 +71,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 - `GameState` is a discriminated union on `phase`: `lobby | nominating | voting | legislativePresident | legislativeChancellor | vetoPending | executive | gameOver`.
 - `legalActions(state, playerId)` enumerates every legal move. It is the single source of legality for `apply`, the UI hints in `project`, and the fuzz test.
 - `apply(state, action, rng): GameState` is the only mutation entry. Throws typed `EngineError` on illegal actions (`notYourTurn`, `invalidTarget`, `gameOver`). The public log in state doubles as the event stream for animations.
-- `project(state, viewerId | 'table'): PlayerView` is the only way state leaves the server.
+- `project(state, viewerId): PlayerView` is the only way state leaves the server.
 - `createRng(seed?)` wraps `crypto.randomInt`; tests pass a seeded RNG.
 - Tests: `node:test`. Unit tests per rule in `GAME_RULES.md`, plus a fuzz test that plays random legal games (2k per run, 20k before release) and asserts invariants (17 cards always, consistent winner, no deadlock, no leaked roles in any projection).
 
@@ -91,7 +90,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 - Next.js 16 App Router, React 19, Tailwind v4, TypeScript strict.
 - `socket.io-client` + **Zustand** store holding the latest `PlayerView`. No TanStack Query in v1 (state is pushed, not fetched).
 - **CSS only** for motion: transitions, keyframes, card flips, `@starting-style` entrances and the stage camera. No animation library: swipe, hold and tilt are pointer events, flips are `@starting-style`.
-- Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game), `/table/[code]`.
+- Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game).
 - Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
 - Hosting: web on Vercel Hobby (free, non-commercial). Server on Render free via `render.yaml` (Fly.io dropped its free tier). Render sleeps after 15 idle minutes, so the first room of a session waits a 30 to 60 s cold start; live games keep it awake (WebSocket traffic) and empty rooms expire after 10 min anyway, so sleeping loses nothing. Upgrade path if cold starts hurt: Oracle Always Free VM behind Caddy. Cost: $0. Steps in `README.md`.
 
@@ -108,9 +107,8 @@ Client → server (all with ack):
 | `game:start`  | `{}` (host, 5–10 players)                                                                                                                                           |
 | `game:action` | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`. |
 | `game:end`    | `{}` (host)                                                                                                                                                         |
-| `table:watch` | `{ code }`. Table mode: no seat, no intents afterwards, never counts as a player or keeps a room alive.                                                             |
 
-Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`), `table:view` (`TableView`: public seats + `project(state, 'table')`, sent to watchers only).
+Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`).
 
 ## 5. UX and visual direction
 
@@ -142,20 +140,19 @@ The revamp lands screen by screen (landing first). Screens not yet revamped keep
 └──────────────────────────────┘
 ```
 
-The camera is derived from the view: it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on. Desktop uses the same stage with a horizontal table, printed boards in the top bar and the commit on the right of the bottom bar. Table mode is the same stage, auto-directed, with no private props: card backs travel between seats during the legislative session so the room can watch it.
+The camera is derived from the view: it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on. Desktop uses the same stage with a horizontal table, printed boards in the top bar and the commit on the right of the bottom bar.
 
 ### Key moments
 
 1. **Landing: take your seat.** A small chamber in perspective with your lit seat at the front, a neighbour on each side and four benches up each arm of the horseshoe, evenly spaced, so 11 seats show and none stands empty. Your gold nameplate shows the name you type and the character you pick sits in your seat (a spare character takes their bench). A Host a game / Join a game switch picks the one action: Create room, or Join room with a 4-letter code typed into split-flap tiles. Phones: the chamber on top, the form below, the action in a sticky bottom bar. Desktop (64rem+): a full-height split, the chamber and the wordmark on the left, the form in a gold-framed panel on the right, no page scroll.
-2. **Lobby**: huge room code, Share (Web Share API, clipboard fallback), live player list, kick, Start when 5+. QR code in milestone 5.
+2. **Lobby: the chamber fills.** The landing's chamber, seated from the room: you in the lit front seat, and each player who joins sits down on the next bench as its lamp turns on. Nine benches, so ten seats in all; empty ones stay dark, so the room shows how many are missing. Benches carry name plates once the chamber is big enough to read them. The room code sits on brass split-flap tiles above it. Around it: Invite (Web Share API, clipboard fallback), a QR code, the player list with kick, and a quorum of ten lamps with a gold mark after the fifth; Start when 5+. Phones: code, invite row (QR in a dialog), chamber, list, with Start in a sticky bottom bar. Desktop (64rem+): the landing's split, code and chamber on the left, the QR, list and Start in the gold-framed panel on the right, no page scroll.
 3. **Role reveal**: sealed envelope. **Press and hold** to see your role and teammates; releases to hide. Same peek-guard on every private screen so people next to you can't read it.
 4. **Nominate**: tap a player, then hold the button to nominate; ineligible players are dimmed with the reason on long-press.
 5. **Vote**: two ballots rise from the bottom edge. Tap one, hold to vote, or swipe it up. When all are in, the ballots flip at every seat.
 6. **Legislative**: cards stay face down; hold a card to tilt it up and look, tap to pick, hold the button to commit. Swipe up is the shortcut. Veto button appears when unlocked.
 7. **Powers**: investigate shows a party card under the peek guard; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s).
 8. **Claims**: one-tap chips after each session, posted to the log.
-9. **Game over**: winner banner, all roles flip face up, then a film-strip replay: one frame per round (government, vote, policy, power, claims), ending on the cast with every role. Swipe or step through it on phones; the table view plays it on its own.
-10. **Table mode**: landscape board, large tracks, current government, vote reveals, no private info ever.
+9. **Game over**: winner banner, all roles flip face up, then a film-strip replay: one frame per round (government, vote, policy, power, claims), ending on the cast with every role. Swipe or step through it.
 
 ### Accessibility
 
@@ -170,7 +167,7 @@ Semantic HTML, full keyboard play, 44 px minimum targets, `aria-live` announceme
 | 2   | Protocol + server: rooms, lobby, reconnect, projections, rate limit                                                          | Integration test plays a full 5-player game over real sockets |
 | 3   | Design system: tokens, fonts, Button, Card, Sheet, PeekGuard, Avatar, Dialog                                                 | Storybook-free: a `/dev/ui` page lists them (dev only)        |
 | 4   | Game screens end to end on mobile                                                                                            | 5 phones can play a full game                                 |
-| 5   | Polish: animations, haptics, sounds, claims, log, replay, table mode, tutorial                                               | Lighthouse mobile ≥ 95 perf/a11y                              |
+| 5   | Polish: animations, haptics, sounds, claims, log, replay, tutorial                                                           | Lighthouse mobile ≥ 95 perf/a11y                              |
 | 6   | Deploy web + server, attribution, error pages                                                                                | Public URL, $0/month                                          |
 
 ## 7. Root scripts (milestone 0)

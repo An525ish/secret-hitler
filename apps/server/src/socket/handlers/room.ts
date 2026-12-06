@@ -4,10 +4,9 @@ import {
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
-  tableWatchSchema,
 } from '@secret-hitler/core';
 import { disconnect } from '../../services/presence.ts';
-import { createRoom, joinRoom, kickPlayer, leaveRoom, watchRoom } from '../../services/rooms.ts';
+import { createRoom, joinRoom, kickPlayer, leaveRoom } from '../../services/rooms.ts';
 import type { Ctx } from '../../types/index.ts';
 import { identityOf, onIntent } from '../intent.ts';
 import type { GameSocket } from '../types.ts';
@@ -34,12 +33,6 @@ export function registerRoomHandlers(ctx: Ctx, socket: GameSocket): void {
     const result = joinRoom(ctx, payload, socket.id);
     socket.data.identity = { code: result.code, playerId: result.playerId };
     return result;
-  });
-
-  /** A watcher holds no seat, so every intent after this fails with `notInRoom`. */
-  onIntent(socket, CLIENT_EVENTS.tableWatch, tableWatchSchema, JOIN_COST, ({ code }) => {
-    releaseCurrentSeat();
-    watchRoom(ctx, code, socket.id);
   });
 
   onIntent(socket, CLIENT_EVENTS.roomLeave, emptySchema, 1, () => {

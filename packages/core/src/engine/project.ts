@@ -1,15 +1,15 @@
-import type { MySession, PlayerView, PublicPlayer, Viewer } from '../protocol/view.ts';
+import type { MySession, PlayerView, PublicPlayer } from '../protocol/view.ts';
 import { HAND_SIZE, HITLER_KNOWS_FASCISTS_MAX, powerTrack } from './constants.ts';
 import { legalActions } from './legal.ts';
 import { findPlayer, isTermLimited, isVetoUnlocked, partyOf } from './rules.ts';
-import type { GameState, Player, Role } from './types.ts';
+import type { GameState, Player, PlayerId, Role } from './types.ts';
 
 /**
  * The only way state leaves the server. Built from an allowlist: nothing is copied
- * from `state` unless this viewer is entitled to it.
+ * from `state` unless this viewer is entitled to it. A viewer with no seat sees public info.
  */
-export function project(state: GameState, viewer: Viewer): PlayerView {
-  const me = viewer === 'table' ? undefined : findPlayer(state, viewer);
+export function project(state: GameState, viewer: PlayerId): PlayerView {
+  const me = findPlayer(state, viewer);
   const turn = state.turn;
   const over = turn.phase === 'gameOver';
   const presidentId = 'presidentId' in turn ? turn.presidentId : null;
@@ -43,7 +43,7 @@ export function project(state: GameState, viewer: Viewer): PlayerView {
     me && turn.phase === 'executive' && turn.power === 'peek' && presidentId === me.id;
 
   return {
-    viewerId: me?.id ?? null,
+    viewerId: viewer,
     phase: turn.phase,
     players,
     presidentId,

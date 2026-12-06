@@ -13,7 +13,6 @@ const TYPE: Record<Tier, string> = {
   compact: 'text-[0.8125rem]',
   medium: 'text-[0.8125rem]',
   wide: 'text-[0.9375rem]',
-  table: 'text-[clamp(1rem,2.4cqh,1.6rem)]',
 };
 
 /** Opens upward over the stage from the bottom bar, which is the positioned ancestor. */
@@ -21,7 +20,6 @@ const DRAWER: Record<Tier, string> = {
   compact: 'inset-x-2 h-[calc(var(--stage-h,20rem)*0.6)]',
   medium: 'inset-x-4 h-[calc(var(--stage-h,20rem)*0.6)]',
   wide: 'left-4 w-[min(28rem,calc(100%-2rem))] h-[calc(var(--stage-h,20rem)*0.5)]',
-  table: 'left-4 w-[min(28rem,calc(100%-2rem))] h-[calc(var(--stage-h,20rem)*0.5)]',
 };
 
 /**

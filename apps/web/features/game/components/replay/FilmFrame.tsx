@@ -8,8 +8,6 @@ import type { FilmFrame as Frame, FramePower } from '../../utils/filmStrip';
 type Props = {
   frame: Exclude<Frame, { kind: 'cast' }>;
   who: (id: PlayerId) => { name: string; avatar: number };
-  /** The TV: bigger medallions and cards, read from across the room. */
-  big: boolean;
   className: string;
 };
 
@@ -17,16 +15,11 @@ type RoundFrame = Extract<Frame, { kind: 'round' }>;
 
 const OFFICE: Record<Office, string> = { president: 'President', chancellor: 'Chancellor' };
 
-function Officer({
-  id,
-  office,
-  who,
-  big,
-}: { id: PlayerId; office: Office } & Pick<Props, 'who' | 'big'>) {
+function Officer({ id, office, who }: { id: PlayerId; office: Office } & Pick<Props, 'who'>) {
   const { name, avatar } = who(id);
   return (
     <p className="flex min-w-0 items-center gap-2">
-      <Avatar avatar={avatar} size={big ? 'lg' : 'sm'} />
+      <Avatar avatar={avatar} size="sm" />
       <span className="flex min-w-0 flex-col">
         <span className="truncate font-semibold">{name}</span>
         <span className="sr-only">, </span>
@@ -65,13 +58,13 @@ function PowerLine({ power, who }: { power: FramePower; who: Props['who'] }) {
   );
 }
 
-function Round({ frame, who, big }: { frame: RoundFrame } & Pick<Props, 'who' | 'big'>) {
+function Round({ frame, who }: { frame: RoundFrame } & Pick<Props, 'who'>) {
   const { vote, policy, vetoed, power, claims } = frame;
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <Officer id={frame.presidentId} office="president" who={who} big={big} />
-        <Officer id={frame.chancellorId} office="chancellor" who={who} big={big} />
+        <Officer id={frame.presidentId} office="president" who={who} />
+        <Officer id={frame.chancellorId} office="chancellor" who={who} />
       </div>
       {vote && (
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -85,7 +78,7 @@ function Round({ frame, who, big }: { frame: RoundFrame } & Pick<Props, 'who' | 
       )}
       {policy ? (
         <p className="flex items-center gap-2">
-          <PolicyCard policy={policy} size={big ? 'sm' : 'xs'} />
+          <PolicyCard policy={policy} size="xs" />
           Enacted
         </p>
       ) : (
@@ -111,20 +104,16 @@ function Round({ frame, who, big }: { frame: RoundFrame } & Pick<Props, 'who' | 
   );
 }
 
-function content(
-  frame: Props['frame'],
-  who: Props['who'],
-  big: boolean,
-): { title: string; body: ReactNode } {
+function content(frame: Props['frame'], who: Props['who']): { title: string; body: ReactNode } {
   switch (frame.kind) {
     case 'round':
-      return { title: `Round ${frame.round}`, body: <Round frame={frame} who={who} big={big} /> };
+      return { title: `Round ${frame.round}`, body: <Round frame={frame} who={who} /> };
     case 'chaos':
       return {
         title: 'Chaos',
         body: (
           <>
-            <PolicyCard policy={frame.policy} size={big ? 'sm' : 'xs'} />
+            <PolicyCard policy={frame.policy} size="xs" />
             <p>Three failed elections. The top policy was enacted.</p>
           </>
         ),
@@ -137,9 +126,9 @@ function content(
 }
 
 /** One round of the replay (or a chaos enactment), from public log entries only. */
-export function FilmFrame({ frame, who, big, className }: Props) {
+export function FilmFrame({ frame, who, className }: Props) {
   const id = useId();
-  const { title, body } = content(frame, who, big);
+  const { title, body } = content(frame, who);
   return (
     <li aria-labelledby={id} className={className}>
       <h3 id={id} className="font-display text-[1.25em] font-black tracking-[0.2em] uppercase">

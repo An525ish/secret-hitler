@@ -25,9 +25,8 @@ import {
   voteAll,
 } from '../../../../helpers/views.ts';
 
-/** The table is `'table'` to the engine and `null` to the camera. */
 const shot = (state: GameState, viewer: string, moment: ShotInput['moment'] = null): Shot =>
-  shotFor({ game: view(state, viewer), viewer: viewer === 'table' ? null : viewer, moment });
+  shotFor({ game: view(state, viewer), viewer, moment });
 
 /** Everything but the key, so each row of the shot table reads as data. */
 const framed = ({ target, zoom, drift, grade }: Shot) => ({ target, zoom, drift, grade });
@@ -51,11 +50,9 @@ const waiting = (target: ShotTarget, zoom: number = Z.waiting, grade: Grade = 'n
 
 const other = (id: string) => SEATS.find((s) => s.id !== id)!.id;
 
-/** Every seat except `skip`, plus the table. */
-const watchers = (state: GameState, ...skip: string[]) => [
-  ...state.players.map((p) => p.id).filter((id) => !skip.includes(id)),
-  'table',
-];
+/** Every seat except `skip`. */
+const watchers = (state: GameState, ...skip: string[]) =>
+  state.players.map((p) => p.id).filter((id) => !skip.includes(id));
 
 /** A real engine state in the executive phase, so the view's actions come from `legalActions`. */
 function executive(power: Power, state = newGame(), presidentId = presidentOf(state)): GameState {
@@ -77,9 +74,8 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
     compact: { turn: 0.5, claims: 0.22, gameOver: 0.7 },
     medium: { turn: 0.42, claims: 0.2, gameOver: 0.55 },
     wide: { turn: 0.38, claims: 0.18, gameOver: 0.5 },
-    table: { turn: 0, claims: 0, gameOver: 0.45 },
   });
-  const tiers: Tier[] = ['compact', 'medium', 'wide', 'table'];
+  const tiers: Tier[] = ['compact', 'medium', 'wide'];
   for (const tier of tiers) {
     const cover = CLOSEUP_COVER[tier];
     assert.equal(coverFor(null, tier, 'nominating'), 0, tier);
@@ -119,12 +115,10 @@ test('shotFor: voters frame the government, everyone else watches the ballots la
   for (const { id } of SEATS) {
     assert.deepEqual(framed(shot(state, id)), still(government, Z.pairMax), id);
   }
-  assert.deepEqual(framed(shot(state, 'table')), still(WIDE, Z.wide));
 
   const afterA = play(state, { type: 'vote', actorId: 'a', vote: 'ja' });
   assert.deepEqual(framed(shot(afterA, 'a')), still(WIDE, Z.wide));
   assert.deepEqual(framed(shot(afterA, 'b')), still(government, Z.pairMax));
-  assert.equal(shot(afterA, 'table').key, shot(state, 'table').key, 'a ballot never recuts');
 });
 
 test('shotFor: whoever holds the cards gets their own seat, the rest wait on them', () => {
@@ -173,7 +167,7 @@ test('shotFor: investigate and special election keep every target in the wide sh
   }
 });
 
-test('shotFor: execution lights every shot crimson, for the President and the table alike', () => {
+test('shotFor: execution lights every shot crimson for everyone', () => {
   const state = executive('execution');
   const president = presidentOf(state);
   assert.deepEqual(framed(shot(state, president)), still(WIDE, Z.wide, 'execution'));
@@ -196,8 +190,7 @@ test('shotFor: an executive view with no power falls back to the President for e
   const president = presidentOf(state);
   for (const id of [president, ...watchers(state, president)]) {
     const game = { ...view(state, id), power: null };
-    const viewer = id === 'table' ? null : id;
-    const result = shotFor({ game, viewer, moment: null });
+    const result = shotFor({ game, viewer: id, moment: null });
     assert.deepEqual(framed(result), still(seat(president), Z.waiting), id);
   }
 });
@@ -211,12 +204,11 @@ test('shotFor: open claims never move the camera off the next President', () => 
   assert.deepEqual(framed(shot(state, president)), waiting(seat(next)));
 });
 
-test('shotFor: game over cranes out for every seat and the table', () => {
+test('shotFor: game over cranes out for every seat', () => {
   const state = newGame();
   for (const id of watchers(state)) {
     const game = { ...view(state, id), phase: 'gameOver' as const, actions: [] };
-    const viewer = id === 'table' ? null : id;
-    const result = shotFor({ game, viewer, moment: null });
+    const result = shotFor({ game, viewer: id, moment: null });
     assert.deepEqual(framed(result), still(CRANE, Z.crane), id);
   }
 });
@@ -224,7 +216,8 @@ test('shotFor: game over cranes out for every seat and the table', () => {
 test('shotFor: a playing moment frames the stage from MOMENT_STAGE, the same for everyone', () => {
   const { state } = nominateNext(newGame());
   const after = voteAll(state, 'nein');
-  const [vote] = momentsSince(view(after, 'table').log, view(state, 'table').log.length);
+  const bystander = SEATS[0].id;
+  const [vote] = momentsSince(view(after, bystander).log, view(state, bystander).log.length);
   assert.ok(vote?.kind === 'vote');
   const next = presidentOf(after);
 
@@ -232,25 +225,23 @@ test('shotFor: a playing moment frames the stage from MOMENT_STAGE, the same for
     const result = shot(after, id, vote);
     assert.deepEqual(framed(result), still(WIDE, Z.wide), id);
     assert.equal(result.fromMoment, true, id);
-    assert.equal(result.key, shot(after, 'table', vote).key, id);
   }
   assert.equal(shot(after, next).fromMoment, false);
   assert.deepEqual(shot(after, next).target, WIDE);
   assert.notEqual(shot(after, next, vote).key, shot(after, next).key);
 });
 
-test('shotFor: the execution moment closes in on the dead, who then watch like the table', () => {
+test('shotFor: the execution moment closes in on the dead, who then watch like any bystander', () => {
   const state = executive('execution');
   const president = presidentOf(state);
   const victim = state.players.find((p) => p.id !== president && p.role !== 'hitler')!.id;
   const after = play(state, { type: 'usePower', actorId: president, targetId: victim });
   assert.equal(after.turn.phase, 'nominating');
   assert.deepEqual(framed(shot(after, victim)), waiting(seat(presidentOf(after))));
-  assert.equal(shot(after, victim).key, shot(after, 'table').key);
 
-  const [execution] = momentsSince(view(after, 'table').log, view(state, 'table').log.length);
+  const [execution] = momentsSince(view(after, victim).log, view(state, victim).log.length);
   assert.ok(execution?.kind === 'execution');
-  assert.deepEqual(framed(shot(after, 'table', execution)), still(seat(victim), 1.4, 'execution'));
+  assert.deepEqual(framed(shot(after, victim, execution)), still(seat(victim), 1.4, 'execution'));
   const win = { kind: 'win', at: 99, winner: 'liberal', reason: 'hitlerExecuted' } as const;
   assert.deepEqual(framed(shot(after, president, win)), still(CRANE, Z.crane));
   const enact = { kind: 'enact', at: 98, policy: 'liberal', chaos: false } as const;

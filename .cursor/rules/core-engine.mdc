@@ -47,7 +47,7 @@ packages/core/src/
 - Roles in a view: own role always; teammates per night-phase rules; investigated party only to the investigating President; all roles only in `gameOver`.
 - Hand cards only to their holder in the matching phase. Discards never.
 - Individual votes only after all living players voted.
-- `viewer = 'table'` gets public info only.
+- A viewer who holds no seat gets public info only.
 
 ## Protocol
 

@@ -11,7 +11,7 @@ import { Game } from '@/features/game';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { useRoomStore } from '../stores/roomStore';
 import { JoinRoomForm } from './JoinRoomForm';
-import { Lobby } from './Lobby';
+import { Lobby } from './lobby/Lobby';
 import { RoomMessage } from './RoomMessage';
 
 export function Room({ code }: { code: string }) {

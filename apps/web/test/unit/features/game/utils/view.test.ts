@@ -80,24 +80,24 @@ test('turnActions: claims never count as a turn', () => {
 test('actorId and spotlightIds: President, then both candidates for the vote, then the Chancellor', () => {
   const fresh = newGame();
   const president = presidentOf(fresh);
-  assert.equal(actorId(view(fresh, 'table')), president);
-  assert.deepEqual(spotlightIds(view(fresh, 'table')), [president]);
+  assert.equal(actorId(view(fresh, 'a')), president);
+  assert.deepEqual(spotlightIds(view(fresh, 'a')), [president]);
 
   const { state: voting, chancellorId } = nominateNext(fresh);
-  assert.equal(actorId(view(voting, 'table')), null);
-  assert.deepEqual(spotlightIds(view(voting, 'table')), [president, chancellorId]);
+  assert.equal(actorId(view(voting, 'a')), null);
+  assert.deepEqual(spotlightIds(view(voting, 'a')), [president, chancellorId]);
 
   const discarding = voteAll(voting);
-  assert.equal(actorId(view(discarding, 'table')), president);
-  assert.deepEqual(spotlightIds(view(discarding, 'table')), [president]);
+  assert.equal(actorId(view(discarding, 'a')), president);
+  assert.deepEqual(spotlightIds(view(discarding, 'a')), [president]);
 
   const enacting = play(discarding, { type: 'discard', actorId: president, index: 0 });
-  assert.equal(actorId(view(enacting, 'table')), chancellorId);
-  assert.deepEqual(spotlightIds(view(enacting, 'table')), [chancellorId]);
+  assert.equal(actorId(view(enacting, 'a')), chancellorId);
+  assert.deepEqual(spotlightIds(view(enacting, 'a')), [chancellorId]);
 });
 
 test('actorId and spotlightIds: veto and powers wait on the President, game over on no one', () => {
-  const v = view(voteAll(nominateNext(newGame()).state), 'table');
+  const v = view(voteAll(nominateNext(newGame()).state), 'a');
   for (const phase of ['vetoPending', 'executive'] as const) {
     assert.equal(actorId({ ...v, phase }), v.presidentId, phase);
     assert.deepEqual(spotlightIds({ ...v, phase }), [v.presidentId], phase);
@@ -107,10 +107,10 @@ test('actorId and spotlightIds: veto and powers wait on the President, game over
   assert.deepEqual(spotlightIds(over), []);
 });
 
-test('spotlightIds: public, so every seat and the table see the same players lit', () => {
+test('spotlightIds: public, so every seat sees the same players lit', () => {
   const { state } = nominateNext(newGame());
-  const table = spotlightIds(view(state, 'table'));
-  for (const { id } of SEATS) assert.deepEqual(spotlightIds(view(state, id)), table, id);
+  const ref = spotlightIds(view(state, 'a'));
+  for (const { id } of SEATS) assert.deepEqual(spotlightIds(view(state, id)), ref, id);
 });
 
 test('lastVotes: hidden while voting, shown after the election, none before the first one', () => {

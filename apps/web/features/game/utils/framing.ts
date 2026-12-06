@@ -22,7 +22,6 @@ export type Transition = 'none' | 'move' | 'cut';
 export type TransitionInput = {
   prev: Shot | null;
   next: Shot;
-  surface: 'seat' | 'table';
   /** The viewer has a turn move: `turnActions(game).length > 0`. Claims alone don't count. */
   yourTurn: boolean;
   reducedMotion: boolean;
@@ -101,27 +100,16 @@ export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Vi
 
 /**
  * How the camera gets to the next shot. Same shot (first paint, reconnect, resize): no swoop.
- * The table always moves. A seat moves on its turn and in or out of moments, and cuts otherwise.
+ * Moves on the viewer's turn and into or out of big moments; cuts otherwise.
  */
 export function transitionFor({
   prev,
   next,
-  surface,
   yourTurn,
   reducedMotion,
 }: TransitionInput): Transition {
   if (prev === null || prev.key === next.key) return 'none';
   if (reducedMotion) return 'cut';
-  switch (surface) {
-    case 'table':
-      return 'move';
-    case 'seat': {
-      const big = next.fromMoment || prev.fromMoment || next.target.kind === 'crane';
-      return yourTurn || big ? 'move' : 'cut';
-    }
-    default: {
-      const unreachable: never = surface;
-      return unreachable;
-    }
-  }
+  const big = next.fromMoment || prev.fromMoment || next.target.kind === 'crane';
+  return yourTurn || big ? 'move' : 'cut';
 }

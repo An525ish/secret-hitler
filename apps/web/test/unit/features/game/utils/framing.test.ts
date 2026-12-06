@@ -50,8 +50,8 @@ const shotOf = (target: ShotTarget, zoom: number, extra: Partial<Shot> = {}): Sh
   ...extra,
 });
 
-/** The table view's seats for `n` real players. */
-const tableOf = (n: number, o: Orientation) => seatMap(view(newGame(n), 'table').players, null, o);
+/** Seats for `n` real players anchored on player 'a'. */
+const tableOf = (n: number, o: Orientation) => seatMap(view(newGame(n), 'a').players, 'a', o);
 
 /** Where a stage point ends up on screen: translate after scale about the centre. */
 const onScreen = (p: number, t: number, z: number) => 50 + t + z * (p - 50);
@@ -262,11 +262,9 @@ const CHANGES: [Shot, Shot, Transition][] = [
   [crane('a'), plain('b'), 'cut'],
 ];
 
-/** Every surface, turn and reduced-motion setting. */
-const SETTINGS = (['seat', 'table'] as const).flatMap((surface) =>
-  [false, true].flatMap((yourTurn) =>
-    [false, true].map((reducedMotion) => ({ surface, yourTurn, reducedMotion })),
-  ),
+/** Every turn and reduced-motion setting. */
+const SETTINGS = [false, true].flatMap((yourTurn) =>
+  [false, true].map((reducedMotion) => ({ yourTurn, reducedMotion })),
 );
 
 test('transitionFor: first paint, reconnect and resize never swoop', () => {
@@ -279,21 +277,18 @@ test('transitionFor: first paint, reconnect and resize never swoop', () => {
   }
 });
 
-test('transitionFor: reduced motion always cuts, otherwise the TV always moves', () => {
-  for (const setting of SETTINGS) {
-    for (const [prev, next] of CHANGES) {
-      const label = `${JSON.stringify(setting)} ${prev.key}->${next.key}`;
-      const result = transitionFor({ prev, next, ...setting });
-      if (setting.reducedMotion) assert.equal(result, 'cut', label);
-      else if (setting.surface === 'table') assert.equal(result, 'move', label);
-    }
+test('transitionFor: reduced motion always cuts', () => {
+  for (const [prev, next] of CHANGES) {
+    const label = `${prev.key}->${next.key}`;
+    assert.equal(transitionFor({ prev, next, yourTurn: false, reducedMotion: true }), 'cut', label);
+    assert.equal(transitionFor({ prev, next, yourTurn: true, reducedMotion: true }), 'cut', label);
   }
 });
 
-test('transitionFor: a seat moves on its turn, in and out of moments and onto the crane', () => {
+test("transitionFor: moves on the viewer's turn, in and out of moments and onto the crane", () => {
   for (const [prev, next, waiting] of CHANGES) {
-    const seatTurn = { surface: 'seat', reducedMotion: false } as const;
-    assert.equal(transitionFor({ prev, next, ...seatTurn, yourTurn: true }), 'move');
-    assert.equal(transitionFor({ prev, next, ...seatTurn, yourTurn: false }), waiting);
+    const noMotion = { reducedMotion: false } as const;
+    assert.equal(transitionFor({ prev, next, ...noMotion, yourTurn: true }), 'move');
+    assert.equal(transitionFor({ prev, next, ...noMotion, yourTurn: false }), waiting);
   }
 });

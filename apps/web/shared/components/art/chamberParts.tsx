@@ -1,17 +1,37 @@
 import type { CSSProperties } from 'react';
+import { cn } from '../../utils/cn';
 import { Character } from './Character';
 import { Lamp } from './Lamp';
 
 type Placed = { style: CSSProperties };
 
-/** A seated bench: the character behind a desk whose vote lamp turns on in `order`. */
-export function Bench({ avatar, order, style }: { avatar: number; order: number } & Placed) {
+/** Who sits on a bench: their character, and optionally a name plate and a dimmed "away" look. */
+export type Occupant = { avatar: number; name?: string; away?: boolean };
+
+/**
+ * A bench: a desk whose vote lamp turns on in `order` once someone sits. Keyed by occupant, so
+ * a new arrival sits down and lights the lamp instead of changing in place. `null` is empty.
+ */
+export function Bench({ seat, order, style }: { seat: Occupant | null; order: number } & Placed) {
+  const who = seat && `${seat.avatar}:${seat.name ?? ''}`;
   return (
     <div className="chamber-bench" style={{ ...style, '--i': order } as CSSProperties}>
-      <Character avatar={avatar} className="block w-[78%]" />
-      <div className="chamber-desk">
-        <div className="chamber-light" />
+      {seat ? (
+        <Character
+          key={who}
+          avatar={seat.avatar}
+          className={cn(
+            'block w-[78%] transition-[translate,opacity] duration-300 ease-spring starting:translate-y-[15%] starting:opacity-0',
+            seat.away && 'opacity-40',
+          )}
+        />
+      ) : (
+        <div className="aspect-square w-[78%]" />
+      )}
+      <div className={cn('chamber-desk', !seat && 'opacity-50')}>
+        {seat && <div key={who} className="chamber-light" />}
       </div>
+      {seat?.name && <p className="chamber-plate">{seat.name}</p>}
     </div>
   );
 }

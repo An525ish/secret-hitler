@@ -14,8 +14,7 @@ type Props = {
   onClose: (restoreFocus: boolean) => void;
 };
 
-export const pileCounts = (board: BoardView) =>
-  `Deck ${board.drawCount} · Discard ${board.discardCount}`;
+const pileCounts = (board: BoardView) => `Deck ${board.drawCount} · Discard ${board.discardCount}`;
 
 /**
  * The full board, dropped from under the top bar over the stage. A non-modal disclosure: focus

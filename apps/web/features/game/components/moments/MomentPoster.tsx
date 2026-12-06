@@ -14,7 +14,6 @@ const LINE: Record<Tier, string> = {
   compact: 'text-[0.9375rem] @[22.5rem]:text-lg',
   medium: 'text-xl',
   wide: 'text-2xl',
-  table: 'text-[clamp(2rem,4.2cqh,3.5rem)]',
 };
 
 /** One line per beat, for the caption row. Public log facts only. */

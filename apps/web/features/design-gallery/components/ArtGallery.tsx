@@ -68,12 +68,22 @@ export function ArtGallery() {
 
       <Section title="Chamber">
         <Chamber
-          benches={[0, 1, 10, 3, 4, 5, 6, 7, 8, 9]}
+          benches={[
+            { avatar: 0, name: 'Sam' },
+            { avatar: 1, name: 'Alex', away: true },
+            { avatar: 3, name: 'Priya' },
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+          ]}
           seat={{ avatar: 2, name: 'Grace' }}
           className="aspect-video w-full"
         />
         <Chamber
-          benches={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]}
+          benches={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((avatar) => ({ avatar }))}
           seat={{ avatar: null, name: 'Your seat' }}
           className="mx-auto aspect-[3/2] w-full max-w-sm"
         />

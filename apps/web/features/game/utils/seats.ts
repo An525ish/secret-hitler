@@ -84,10 +84,10 @@ export function toward(p: Point, t: number): Point {
   return { x: p.x * (1 - t) + CENTER.x * t, y: p.y * (1 - t) + CENTER.y * t };
 }
 
-/** Seat point per player id. `anchorId` sits at index 0 (the viewer, or player 0 on the table). */
+/** Seat point per player id. `anchorId` sits at index 0 (the viewer). */
 export function seatMap(
   players: readonly { id: PlayerId }[],
-  anchorId: PlayerId | null,
+  anchorId: PlayerId,
   o: Orientation,
 ): Map<PlayerId, Point> {
   const start = Math.max(

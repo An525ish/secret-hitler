@@ -22,13 +22,11 @@ apps/web/
     page.tsx              landing (server component, static)
     how-to-play/page.tsx  static
     r/[code]/page.tsx     room: lobby + game (renders a feature client component)
-    table/[code]/page.tsx table mode
     globals.css           Tailwind import, @theme tokens, base layer, imports of shared/styles
   features/
     identity/   name + avatar, seat tokens in localStorage
     room/       socket connection lifecycle, room store, join/leave, lobby UI
     game/       stage (table + camera), frame (letterbox bars), close-ups, moments, claims, log
-    table/      big-screen board
     tutorial/   how-to-play content, first-game overlay
       <feature>/
         components/   hooks/   stores/   utils/
@@ -60,7 +58,7 @@ apps/web/
 | Concern | Where |
 |---|---|
 | Latest `PlayerView` from server | `features/room/stores/roomStore.ts` (Zustand), replaced whole on each `room:view` if `version` is newer |
-| Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts` for seats, `features/table/hooks/useTableConnection.ts` for table mode. The only `useEffect`s that touch the socket |
+| Socket lifecycle + subscriptions | `features/room/hooks/useRoomConnection.ts`. The only `useEffect` that touches the socket |
 | Sending intents | `shared/hooks/useIntent.ts` (pending state + error toast) → `shared/lib/socket.ts` `request()`. Game moves via `features/game/hooks/useGameActions.ts` |
 | Derived UI ("is it my turn", "what can I tap") | selector hooks in `features/game/hooks/` |
 | Ephemeral UI (drawer open, picked seat or card) | local `useState`; the turn pick lives in `features/game/hooks/useTurnPick.ts`, reset when the turn changes |

@@ -52,7 +52,6 @@ export function Game({ room, game }: Props) {
               tier={tier}
               game={game}
               code={room.code}
-              surface="seat"
               isHost={room.youId === room.hostId}
               onRole={() => setRoleOpen(true)}
             />
@@ -62,7 +61,6 @@ export function Game({ room, game }: Props) {
               game={game}
               roster={room.seats}
               shot={shot}
-              surface="seat"
               yourTurn={turnActions(game).length > 0}
               cover={cover}
               picking={turn.picking}

@@ -5,7 +5,7 @@ import { cn } from '../../utils/cn';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 export const BUTTON_BASE =
-  'relative inline-flex cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-pill px-6 font-display font-bold uppercase tracking-wide disabled:cursor-not-allowed disabled:opacity-60';
+  'relative inline-flex cursor-pointer select-none items-center justify-center gap-2 overflow-hidden rounded-pill font-display font-bold uppercase tracking-wide disabled:cursor-not-allowed disabled:opacity-60';
 
 const PRINT_PRESS =
   'shadow-print active:translate-y-1 active:shadow-none disabled:active:translate-y-0 disabled:active:shadow-print';
@@ -19,7 +19,12 @@ export const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
   danger: cn('bg-fascist-deep text-paper hover:bg-hitler', PRINT_PRESS),
 };
 
-export const BUTTON_SIZES = { md: 'min-h-12 text-lg', lg: 'min-h-14 text-xl' } as const;
+/** Padding lives here, not in the base, so `icon` (a square, label in `aria-label`) can drop it. */
+export const BUTTON_SIZES = {
+  md: 'min-h-12 px-6 text-lg',
+  lg: 'min-h-14 px-6 text-xl',
+  icon: 'size-12 shrink-0',
+} as const;
 
 type Props = ComponentProps<'button'> & {
   variant?: ButtonVariant;

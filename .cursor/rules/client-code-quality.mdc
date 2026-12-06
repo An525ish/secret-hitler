@@ -57,6 +57,6 @@ Layout per `product-and-cost.mdc` § Test layout, under `apps/web/test/`.
 ## Performance
 
 - Keep socket code out of static routes.
-- Lazy-load heavy, rare screens (game-over replay, table mode).
+- Lazy-load heavy, rare screens (game-over replay).
 - Fonts via `next/font` only. Images via `next/image` or inline SVG.
 - Target Lighthouse mobile ≥ 95 performance and accessibility.

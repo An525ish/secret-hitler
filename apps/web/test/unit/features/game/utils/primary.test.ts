@@ -50,9 +50,9 @@ const hint = (
   variant: Primary['variant'] = 'primary',
 ): Primary => ({ label, hold, variant, disabled: true, intent: null });
 
-/** Every seat except the listed ones, and the table, has nothing to commit. */
+/** Every seat except the listed ones has nothing to commit. */
 function assertIdle(state: GameState, ...busy: string[]) {
-  for (const id of [...state.players.map((p) => p.id), 'table']) {
+  for (const { id } of state.players) {
     if (!busy.includes(id)) assert.equal(primary(state, id), null, id);
   }
 }
@@ -98,7 +98,6 @@ test('primaryFor: every living voter picks a ballot, then holds to vote', () => 
   }
   assert.deepEqual(primary(state, 'a', 'b'), hint('Tap a ballot'));
   assert.deepEqual(primary(state, 'a', 0), hint('Tap a ballot'));
-  assert.equal(primary(state, 'table', 'ja'), null);
 
   const afterA = play(state, { type: 'vote', actorId: 'a', vote: 'ja' });
   assert.equal(primary(afterA, 'a', 'ja'), null);
@@ -251,13 +250,11 @@ test('primaryFor: at game over the host taps Back to lobby, guests get the waiti
     assert.equal(primary(state, id), null, id);
     assert.equal(waiting(state, id), `Waiting on ${NAME(HOST)} to head back to the lobby.`, id);
   }
-  assert.equal(primary(state, 'table'), null);
-  assert.equal(waiting(state, 'table'), null);
 });
 
 test('waitingLine: nobody waits on the host before game over', () => {
   const state = newGame();
-  for (const id of [...SEATS.map((s) => s.id), 'table']) {
+  for (const { id } of state.players) {
     assert.equal(waiting(state, id), null, id);
   }
 });

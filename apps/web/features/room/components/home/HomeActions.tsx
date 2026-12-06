@@ -9,6 +9,8 @@ import { toast } from '@/shared/lib/toast';
 import { errorMessage } from '@/shared/utils/errorMessage';
 import { ProfileFields, useIdentity, useIdentityHydrated, validateName } from '@/features/identity';
 import { ModeSwitch, type HomeMode } from './ModeSwitch';
+import { ActionBar } from '../ActionBar';
+import { Divider } from '../Divider';
 import { RoomCodeField } from './RoomCodeField';
 
 export function HomeActions() {
@@ -78,8 +80,11 @@ function HomeForm() {
         }}
       />
 
-      <div className="max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:-mx-5 max-sm:bg-ink-950 max-sm:px-5 max-sm:pt-2 max-sm:pb-safe max-sm:before:pointer-events-none max-sm:before:absolute max-sm:before:inset-x-0 max-sm:before:bottom-full max-sm:before:h-8 max-sm:before:bg-linear-to-t max-sm:before:from-ink-950 max-sm:before:to-transparent">
-        <Divider label={mode === 'host' ? 'Start a new room' : "Enter the host's code"} />
+      <ActionBar>
+        <Divider
+          label={mode === 'host' ? 'Start a new room' : "Enter the host's code"}
+          className="mb-4.5"
+        />
         {/* The code shares the button's row, so switching modes never changes the height. */}
         <div className="flex items-start gap-2 sm:gap-3">
           {mode === 'join' && (
@@ -94,25 +99,7 @@ function HomeForm() {
             {mode === 'host' ? 'Create room' : 'Join room'}
           </Button>
         </div>
-      </div>
+      </ActionBar>
     </form>
-  );
-}
-
-/** Gold hairlines and diamonds around a small-caps line naming the action below. */
-function Divider({ label }: { label: string }) {
-  return (
-    <div aria-hidden className="mb-4.5 flex items-center gap-2.5">
-      <span className="h-px flex-1 bg-linear-to-r from-transparent to-brass/60" />
-      <span className="size-1 rotate-45 bg-brass/70" />
-      <span
-        key={label}
-        className="font-display text-xs font-semibold tracking-[0.24em] whitespace-nowrap text-brass uppercase transition-opacity duration-300 starting:opacity-0"
-      >
-        {label}
-      </span>
-      <span className="size-1 rotate-45 bg-brass/70" />
-      <span className="h-px flex-1 bg-linear-to-l from-transparent to-brass/60" />
-    </div>
   );
 }

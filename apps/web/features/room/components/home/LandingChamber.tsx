@@ -18,7 +18,7 @@ export function LandingChamber({ className }: { className?: string }) {
 
   return (
     <Chamber
-      benches={benchCast(yours, BENCHES)}
+      benches={benchCast(yours, BENCHES).map((avatar) => ({ avatar }))}
       seat={{ avatar: yours, name: (hydrated && name.trim()) || EMPTY_PLATE }}
       className={className}
     />

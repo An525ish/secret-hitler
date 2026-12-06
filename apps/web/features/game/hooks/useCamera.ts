@@ -18,8 +18,7 @@ type CameraInput = {
   shot: Shot;
   seats: Map<PlayerId, Point>;
   viewport: Viewport;
-  surface: 'seat' | 'table';
-  /** `turnActions(game).length > 0`. Always false on the table view. */
+  /** `turnActions(game).length > 0`. */
   yourTurn: boolean;
 };
 
@@ -36,7 +35,7 @@ const sameFrame = (a: Framing, b: Framing) => a.x === b.x && a.y === b.y && a.z 
  * root, `onTransitionEnd` on the world layer, `driftClass` on both drift wrappers, and a
  * `cam-dip` element keyed by `cutKey`. A size or cover change keeps the key, so it just snaps.
  */
-export function useCamera({ shot, seats, viewport, surface, yourTurn }: CameraInput) {
+export function useCamera({ shot, seats, viewport, yourTurn }: CameraInput) {
   const reducedMotion = useReducedMotion();
   const [take, setTake] = useState<Take>({ shot, transition: 'none', cutKey: null, drifts: 0 });
   const framing = framingFor(shot, seats, viewport);
@@ -45,7 +44,7 @@ export function useCamera({ shot, seats, viewport, surface, yourTurn }: CameraIn
     const still = sameFrame(framingFor(take.shot, seats, viewport), framing);
     const transition = still
       ? 'none'
-      : transitionFor({ prev: take.shot, next: shot, surface, yourTurn, reducedMotion });
+      : transitionFor({ prev: take.shot, next: shot, yourTurn, reducedMotion });
     setTake({
       shot,
       transition,
@@ -64,11 +63,7 @@ export function useCamera({ shot, seats, viewport, surface, yourTurn }: CameraIn
     framing,
     transition: take.transition,
     cutKey: take.cutKey,
-    className: cn(
-      surface === 'table' && 'cam-table',
-      take.transition === 'move' && 'cam-move',
-      take.transition === 'cut' && 'cam-cut',
-    ),
+    className: cn(take.transition === 'move' && 'cam-move', take.transition === 'cut' && 'cam-cut'),
     driftClass: drifting ? (take.drifts % 2 === 0 ? 'cam-drift' : 'cam-drift-alt') : undefined,
     style: {
       '--cam-x': framing.x,

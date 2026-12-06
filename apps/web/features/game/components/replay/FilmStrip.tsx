@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { LobbySeat, PlayerId, PlayerView } from '@secret-hitler/core';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import { cn } from '@/shared/utils/cn';
@@ -14,31 +14,24 @@ import { FilmFrame } from './FilmFrame';
 
 type Props = {
   game: PlayerView;
-  /** `room.seats` or `table.seats`: the medallions. */
+  /** The room's seats: the medallions. */
   roster: readonly LobbySeat[];
   tier: Tier;
-  /** The TV: one frame every 5 s until the cast, paused while hovered or focused. */
-  autoplay?: boolean;
   className?: string;
 };
 
 type Move = 'first' | 'prev' | 'next' | 'last';
 
-const ADVANCE_MS = 5000;
-
 const FRAME_WIDTH: Record<Tier, string> = {
   compact: 'w-[78cqw]',
   medium: 'w-60',
   wide: 'w-64',
-  table: 'w-[22cqw]',
 };
 
-/** Frames size their text in `em`, so the TV only changes the base. */
 const TYPE: Record<Tier, string> = {
   compact: 'text-sm',
   medium: 'text-sm',
   wide: 'text-sm',
-  table: 'text-[2.6cqh]',
 };
 
 const STEP_BUTTON = cn(
@@ -90,37 +83,21 @@ function currentFrame(scroller: HTMLElement, list: HTMLOListElement): number {
 
 /**
  * The game replay: one frame per round, then the cast. Swipe (native scroll snap), the round
- * buttons, or Arrow, Home and End on the strip. The TV passes `autoplay`.
+ * buttons, or Arrow, Home and End on the strip.
  */
-export function FilmStrip({ game, roster, tier, autoplay = false, className }: Props) {
+export function FilmStrip({ game, roster, tier, className }: Props) {
   const frames = useMemo(() => filmFrames(game), [game]);
   const reduced = useReducedMotion();
   const scroller = useRef<HTMLElement>(null);
   const list = useRef<HTMLOListElement>(null);
   const [index, setIndex] = useState(0);
-  const [choice, setChoice] = useState<'play' | 'pause' | null>(null);
-  const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
 
   const last = frames.length - 1;
   const current = Math.min(index, last);
-  const playing = autoplay && (choice ?? (reduced ? 'pause' : 'play')) === 'play';
-  const running = playing && current < last;
-  const held = hovered || focused;
-
-  useEffect(() => {
-    if (!running || held) return;
-    const timer = setTimeout(
-      () => scrollFrames(scroller.current, list.current, 'next', reduced),
-      ADVANCE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [running, held, current, reduced]);
 
   if (frames.length === 0) return null;
 
   const move = (to: Move) => scrollFrames(scroller.current, list.current, to, reduced);
-  const big = tier === 'table';
   const frameClass = cn(
     'surface-paper flex shrink-0 snap-start flex-col gap-2 rounded-sm p-3',
     FRAME_WIDTH[tier],
@@ -137,15 +114,6 @@ export function FilmStrip({ game, roster, tier, autoplay = false, className }: P
     move(to);
   };
 
-  const toggle = () => {
-    if (running) {
-      setChoice('pause');
-      return;
-    }
-    setChoice('play');
-    if (current >= last) move('first');
-  };
-
   return (
     <div className={cn('@container flex flex-col gap-2', TYPE[tier], className)}>
       <section
@@ -158,10 +126,6 @@ export function FilmStrip({ game, roster, tier, autoplay = false, className }: P
             setIndex(currentFrame(scroller.current, list.current));
           }
         }}
-        onPointerEnter={() => setHovered(true)}
-        onPointerLeave={() => setHovered(false)}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
         className="film-sprockets relative snap-x snap-mandatory scroll-px-3 overflow-x-auto overscroll-x-contain bg-local px-3 font-typewriter motion-safe:scroll-smooth"
       >
         <ol ref={list} className="flex w-max items-stretch gap-3">
@@ -169,25 +133,9 @@ export function FilmStrip({ game, roster, tier, autoplay = false, className }: P
             switch (frame.kind) {
               case 'round':
               case 'chaos':
-                return (
-                  <FilmFrame
-                    key={frame.key}
-                    frame={frame}
-                    who={who}
-                    big={big}
-                    className={frameClass}
-                  />
-                );
+                return <FilmFrame key={frame.key} frame={frame} who={who} className={frameClass} />;
               case 'cast':
-                return (
-                  <CastFrame
-                    key={frame.key}
-                    frame={frame}
-                    who={who}
-                    big={big}
-                    className={frameClass}
-                  />
-                );
+                return <CastFrame key={frame.key} frame={frame} who={who} className={frameClass} />;
               default: {
                 const unreachable: never = frame;
                 return unreachable;
@@ -218,16 +166,6 @@ export function FilmStrip({ game, roster, tier, autoplay = false, className }: P
         >
           <ChevronRight className="size-5" />
         </button>
-        {autoplay && (
-          <button
-            type="button"
-            aria-label={running ? 'Pause replay' : 'Play replay'}
-            onClick={toggle}
-            className={cn(ICON_BUTTON, 'hover:text-paper')}
-          >
-            {running ? <Pause className="size-5" /> : <Play className="size-5" />}
-          </button>
-        )}
       </div>
     </div>
   );

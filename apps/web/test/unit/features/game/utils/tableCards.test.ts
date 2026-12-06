@@ -8,8 +8,8 @@ import {
 } from '../../../../../features/game/utils/tableCards.ts';
 import { SEATS, newGame, play, presidentOf, view, voteAll } from '../../../../helpers/views.ts';
 
-/** Every seat plus the table. Card backs are public, so all of them must see the same cards. */
-const VIEWERS = [...SEATS.map((s) => s.id), 'table'];
+/** Card backs are public, so all seated players must see the same cards. */
+const VIEWERS = SEATS.map((s) => s.id);
 const SLOTS = [0, 1, 2];
 
 function cardsFor(state: GameState): TableCard[] {
@@ -20,7 +20,7 @@ function cardsFor(state: GameState): TableCard[] {
 
 const keys = (cards: TableCard[]) => cards.map((c) => c.key);
 const seat = (id: PlayerId, slot: number): CardSpot => ({ kind: 'seat', id, slot });
-const chancellorOf = (state: GameState) => view(state, 'table').chancellorId!;
+const chancellorOf = (state: GameState) => view(state, 'a').chancellorId!;
 
 /** The President nominates their first legal Chancellor. */
 function nominate(state: GameState): GameState {
@@ -41,7 +41,7 @@ function discard(state: GameState, actorId: PlayerId, index = 0): GameState {
 function reachPeek(): GameState {
   let state = newGame();
   for (let step = 0; step < 60; step++) {
-    const { phase } = view(state, 'table');
+    const { phase } = view(state, 'a');
     if (phase === 'executive') return state;
     if (phase === 'nominating') {
       state = elect(state);
@@ -88,7 +88,7 @@ test('tableCards: keys hold for the whole session, so the same cards travel', ()
 
 test('tableCards: a veto request leaves the cards where the Chancellor phase put them', () => {
   const held = elect(newGame());
-  const game = view(discard(held, presidentOf(held)), 'table');
+  const game = view(discard(held, presidentOf(held)), 'a');
   assert.deepEqual(tableCards({ ...game, phase: 'vetoPending' }), tableCards(game));
 });
 
@@ -103,7 +103,7 @@ test('tableCards: the next session gets fresh keys, and a failed vote does not s
   const passed = discard(first, presidentOf(first));
   const enacted = discard(passed, chancellorOf(passed));
   const failed = voteAll(nominate(enacted), 'nein');
-  assert.equal(view(failed, 'table').phase, 'nominating');
+  assert.equal(view(failed, 'a').phase, 'nominating');
   const second = elect(failed);
   assert.deepEqual(keys(cardsFor(second)), ['s2-c0', 's2-c1', 's2-c2']);
   const before = new Set(keys(cardsFor(first)));
@@ -112,7 +112,7 @@ test('tableCards: the next session gets fresh keys, and a failed vote does not s
 
 test('tableCards: peek lifts three backs off the deck toward the President, only during the peek', () => {
   const state = reachPeek();
-  const game = view(state, 'table');
+  const game = view(state, 'a');
   assert.equal(game.power, 'peek');
   const president = presidentOf(state);
   assert.deepEqual(
@@ -127,7 +127,7 @@ test('tableCards: peek lifts three backs off the deck toward the President, only
 });
 
 test('tableCards: other powers and game over put no cards on the table', () => {
-  const game = view(reachPeek(), 'table');
+  const game = view(reachPeek(), 'a');
   for (const power of ['investigate', 'specialElection', 'execution'] as const) {
     assert.deepEqual(tableCards({ ...game, power }), [], power);
   }

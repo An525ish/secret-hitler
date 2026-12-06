@@ -64,15 +64,15 @@ function mayKnowRole(s: GameState, viewer: Player, target: Player): boolean {
 }
 
 function checkProjections(s: GameState, ctx: string): void {
-  const table = project(s, 'table');
+  const outsider = project(s, 'outsider');
   if (s.turn.phase !== 'gameOver') {
     assert.ok(
-      table.players.every((p) => p.role === null && p.party === null),
-      `${ctx}: table leak`,
+      outsider.players.every((p) => p.role === null && p.party === null),
+      `${ctx}: outsider leak`,
     );
   }
-  assert.equal(table.hand, null);
-  assert.equal(table.peek, null);
+  assert.equal(outsider.hand, null);
+  assert.equal(outsider.peek, null);
 
   for (const viewer of s.players) {
     const view = project(s, viewer.id);

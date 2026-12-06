@@ -8,9 +8,9 @@ type Props = {
   game: PlayerView;
   /** Seat points per orientation, from `seatMap`: anchor first, then clockwise. */
   seats: Record<Orientation, ReadonlyMap<PlayerId, Point>>;
-  /** Avatar and connection per player, from the room or table view. */
+  /** Avatar and connection per player, from the room. */
   roster: readonly LobbySeat[];
-  /** The viewer's pick on the stage. Absent (the table, waiting players) means read-only seats. */
+  /** The viewer's pick on the stage. Absent (waiting players) means read-only seats. */
   picking?: {
     targets: readonly PlayerId[];
     selected: PlayerId | null;

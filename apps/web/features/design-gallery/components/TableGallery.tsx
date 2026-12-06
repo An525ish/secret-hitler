@@ -44,7 +44,7 @@ function built(key: string, target: Shot['target'], zoom: number, more?: Partial
 
 /** Real shots from the President's and a bystander's views, then hand-built ones. */
 function takesFor(state: GameState, ids: readonly PlayerId[]): Take[] {
-  const presidentId = project(state, 'table').presidentId ?? ids[0];
+  const presidentId = project(state, ids[0]).presidentId ?? ids[0];
   const bystanderId = ids.find((id) => id !== presidentId) ?? ids[0];
   const president = project(state, presidentId);
   const nominate = president.actions.find((a) => a.type === 'nominate');
@@ -129,7 +129,6 @@ export function TableGallery() {
                 game={game}
                 roster={roster}
                 shot={takes[take].shot}
-                surface="seat"
                 yourTurn={!cuts}
                 cover={tray ? TRAY_COVER : 0}
                 className="absolute inset-0 rounded-card"

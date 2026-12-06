@@ -46,7 +46,6 @@ export function closeRoom(ctx: Ctx, room: Room, reason: string): void {
   for (const timer of room.graceTimers.values()) clearTimeout(timer);
   room.graceTimers.clear();
   ctx.store.delete(room.code);
-  ctx.notify.roomClosed(room.code);
   logger.info('room closed', { code: room.code, reason });
 }
 

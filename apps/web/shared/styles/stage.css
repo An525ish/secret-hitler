@@ -40,10 +40,6 @@
   --cam-will: translate, scale;
 }
 
-@utility cam-table {
-  --cam-move: 900ms;
-}
-
 /* The frame snaps halfway through the dip. Under reduced motion it snaps at once. */
 @utility cam-cut {
   @media (prefers-reduced-motion: no-preference) {

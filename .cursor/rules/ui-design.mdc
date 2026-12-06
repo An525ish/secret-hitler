@@ -6,13 +6,13 @@ alwaysApply: false
 
 # UI Design System: "The Assembly"
 
-Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The revamp lands screen by screen (landing done first); screens not yet revamped keep their Poster Noir pieces below (wood table, kraft, stamps, `bg-poster`) until their step.
+Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The revamp lands screen by screen (landing and lobby done); screens not yet revamped keep their Poster Noir pieces below (wood table, kraft, stamps, `bg-poster`) until their step.
 
 ## Tokens (single source: `app/globals.css` `@theme`)
 
 - Tokens live only in `app/globals.css` `@theme`. `@utility` classes live in `shared/styles/*.css` (`surfaces.css`, `chamber.css`, `table.css`, `stage.css`), which `globals.css` imports.
 - Colors in OKLCH: `ink-950/900/800/700/600` (cool obsidian room, background to strokes), `paper` (marble ivory), `paper-muted`, `brass` / `brass-strong` (gold foil, the one interactive accent: primary buttons, focus ring, nameplates), `liberal` / `liberal-deep` (lapis), `fascist` / `fascist-deep` (oxblood), `hitler`, `marble` (floors), `jade` (the speaker's lamp), `wood` / `wood-deep` (the table, until the stage step), `lamp-shade`, `kraft` (card backs, ballots). Shadows: `shadow-card`, `shadow-sheet`, `shadow-print` (hard offset print shadow). Easing: `ease-spring`, `ease-camera`. Tailwind's default palette is removed (`--color-*: initial`), so `bg-red-500` doesn't exist.
-- Deco: `foil` (gold gradient fill for text, set on the element), `enamel` (red enamel text in a gold rim, the wordmark only), `deco-frame` (lacquer panel with a stepped-corner gold frame), `sunburst` (static rays). Chamber (`chamber.css`): `chamber-scene` (the perspective box), `chamber-floor` (the tilted marble plane), `chamber-bench`, `chamber-light` (a bench lamp that turns on once). Flat-only fallbacks are plain CSS, so a scene still reads with 3D transforms off.
+- Deco: `foil` (gold gradient fill for text, set on the element), `enamel` (red enamel text in a gold rim, the wordmark only), `deco-frame` (lacquer panel with a stepped-corner gold frame), `sunburst` (static rays). Chamber (`chamber.css`): `chamber-scene` (the perspective box), `chamber-floor` (the tilted marble plane), `chamber-bench`, `chamber-light` (a bench lamp that turns on once, when someone sits), `chamber-plate` (a bench's name plate, hidden while the chamber is under 40rem wide). Flat-only fallbacks are plain CSS, so a scene still reads with 3D transforms off.
 - Poster: `bg-poster` (navy vs crimson split for landing, lobby and big moments), `text-poster` (display headlines with a hard offset shadow), `stamp` (rubber stamp; color from the text class), `frame-poster` (cream border with an inner rule).
 - Table: `table-wood` (long rounded rectangle), `table-pool` (static light pool under the `Lamp`), `spotlight` (the glow that travels to whoever must act), `surface-paper` (paper objects on the table). Seats sit on the label layer (`cam-label`). Fixed table objects (lamp, pool, piles) use `seat-at`, travelling objects (placards, spotlights, ballots, card backs) use `on-table`. Both read unitless stage percents `--px --py` (portrait) and `--lx --ly` (landscape), switched by `@container (orientation: landscape)` inside a size container. No JS orientation detection for placement.
 - Faction fills are `@utility` classes that pair color with a pattern: `surface-liberal` (stripes), `surface-fascist` (dots), `surface-hitler`, `surface-back` (kraft card back). Per-player identity is `Character` art (shape first, hue second), tinted with `character-ink` + `--char-hue`.
@@ -26,7 +26,7 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The re
 ## Layout
 
 - Design at 375 × 667 first. Must work at 320 px wide. Scale up with container queries, not just viewport breakpoints.
-- The game screen is a stage between two letterbox bars. Top bar: the board (pips under 40rem, printed boards from 64rem and on the table view). Bottom bar: the caption (`headline()` text), one primary action, the log line. Bar heights are fixed per size tier so the stage never resizes between phases.
+- The game screen is a stage between two letterbox bars. Top bar: the board (pips under 40rem, printed boards from 64rem). Bottom bar: the caption (`headline()` text), one primary action, the log line. Bar heights are fixed per size tier so the stage never resizes between phases.
 - Primary actions live in the bottom thumb zone: the close-up tray (cards, ballots) and the bottom bar's commit button. One primary action per phase. Pick with a tap, commit with a hold; swipe up is a shortcut, never the only path.
 - Respect safe areas: `env(safe-area-inset-*)`. Use `dvh`, never `vh`, for full-height screens.
 - Game screen never scrolls the page; only the log drawer, boards panel and replay scroll.
@@ -36,13 +36,12 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The re
 - Anything secret (role, teammates, hand, investigation, peek) renders inside `PeekGuard`: hidden by default, **press and hold** to show, hides on release, blur, or `visibilitychange`.
 - Every commit in the game is a hold (700 ms, execution 1500 ms). Picks are taps and can be changed until the hold completes. No single accidental tap.
 - Tilt-to-peek cards (`TiltCard`) follow the `PeekGuard` contract through `shared/hooks/usePeekHold`: the face is mounted only while held.
-- Table mode never mounts `PeekGuard`, `TiltCard` or any close-up; `closeUpFor` returns `null` for the table viewer.
 
 ## Motion
 
 - CSS only: transitions, keyframes, 3D flips (`transform-3d`, `backface-hidden`), `@starting-style` entrances, and `ease-spring` (a CSS `linear()` spring). No animation library; gestures are pointer events.
 - Durations: micro ≤ 150 ms, UI ≤ 250 ms, big moments (vote reveal, enactment, execution, win) 4–5 s so the table can read them, skippable by tap.
-- Camera: `features/game/utils/camera.ts` (`shotFor`) and `features/game/utils/framing.ts` (`framingFor`, `transitionFor`) are the only source of stage framing. Moves (700 ms, 900 ms on the table view, `ease-camera`) happen only on the viewer's turn, into or out of big moments, and always on the table view. Everything else is a cut (160 ms dip). The waiting drift is +4% scale over 12 s, once per shot, never under reduced motion.
+- Camera: `features/game/utils/camera.ts` (`shotFor`) and `features/game/utils/framing.ts` (`framingFor`, `transitionFor`) are the only source of stage framing. Moves (700 ms, `ease-camera`) happen only on the viewer's turn and into or out of big moments. Everything else is a cut (160 ms dip). The waiting drift is +4% scale over 12 s, once per shot, never under reduced motion.
 - The room is fixed: the stage paints the dark room background and never moves. Only the transparent world layer (table, lamp pool, piles, placards, ballots, card backs) moves, so there is no world edge to hide; the pan only keeps at least 25% of the table's width and height in the visible stage above the close-up.
 - The world layer scales; the label layer (names, seat buttons) only translates and scales at half the camera zoom, so text stays sharp and targets stay at least 44 px.
 - Springs over easing curves for physical objects (cards, trays, panels).
@@ -61,4 +60,4 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The re
 
 Build once in `shared/components/ui/` (import via `@/shared/components/ui`), then reuse: `Button` (primary/secondary/ghost/danger), `Card.tsx` (`PolicyCard`, `RoleCard`, `PartyCard`, `VoteCard`), `Sheet`, `Dialog` (native `<dialog>`), `PeekGuard`, `HoldButton`, `Avatar`, `Badge`, `Track` + `ElectionTracker`. `Toast` arrives with the first real errors (milestone 4). Feature components compose these; they don't restyle them with one-off classes. See them all at `/dev/ui` (404 in production).
 
-Decorative art lives in `shared/components/art/` (import via `@/shared/components/art`): `Character` + `CHARACTERS`, `Dove`, `Lizard`, `HitlerMark`, `Lamp`, `Chamber` (the landing's 3D parliament, props only), `SuspectMark` (the app's mark; `app/icon.svg` is the same drawing in fixed colors, so change both), and the `Glyph` type. Art is `aria-hidden` and drawn in `currentColor` with token classes; meaning comes from adjacent text or the parent's `aria-label`. `Avatar` is a medallion around `Character`.
+Decorative art lives in `shared/components/art/` (import via `@/shared/components/art`): `Character` + `CHARACTERS`, `Dove`, `Lizard`, `HitlerMark`, `Lamp`, `Chamber` (the 3D parliament for the landing and the lobby, props only; a `null` bench is empty), `SuspectMark` (the app's mark; `app/icon.svg` is the same drawing in fixed colors, so change both), and the `Glyph` type. Art is `aria-hidden` and drawn in `currentColor` with token classes; meaning comes from adjacent text or the parent's `aria-label`. `Avatar` is a medallion around `Character`.
