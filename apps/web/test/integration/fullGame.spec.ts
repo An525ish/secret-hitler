@@ -20,7 +20,7 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     const url = await createRoom(host, NAMES[0]!);
     for (const [i, phone] of guests.entries()) await joinRoom(phone, url, NAMES[i + 1]!);
-    await expect(host.getByText('5 players. Everyone in?')).toBeVisible();
+    await expect(host.getByText('5 players in')).toBeVisible();
     await host.getByRole('button', { name: 'Start game' }).click();
 
     for (const phone of phones) {

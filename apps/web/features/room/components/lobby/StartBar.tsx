@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { MAX_PLAYERS, MIN_PLAYERS, type RoomView } from '@secret-hitler/core';
 import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
-import { quorumLine } from '../../utils/quorum';
+import { quorumStatus } from '../../utils/quorum';
 import { ActionBar } from '../ActionBar';
 
 type Props = { room: RoomView; onStart: () => void; starting: boolean };
@@ -13,7 +13,7 @@ export function StartBar({ room, onStart, starting }: Props) {
 
   return (
     <ActionBar className="flex flex-col gap-3">
-      <QuorumLamps count={room.seats.length} />
+      <QuorumLamps count={room.seats.length} status={quorumStatus(room)} />
       {room.youId === room.hostId ? (
         <Button size="lg" onClick={onStart} loading={starting} className="w-full">
           Start game
@@ -25,15 +25,15 @@ export function StartBar({ room, onStart, starting }: Props) {
           </span>
         </p>
       )}
-      <p className="text-center text-sm text-paper-muted" aria-live="polite">
-        {quorumLine(room)}
-      </p>
     </ActionBar>
   );
 }
 
-/** A desk lamp per seat, lit in join order, with the minimum to start marked after the fifth. */
-function QuorumLamps({ count }: { count: number }) {
+/**
+ * A desk lamp per seat, lit in join order, with the minimum to start marked after the fifth and
+ * the head count beside it.
+ */
+function QuorumLamps({ count, status }: { count: number; status: string }) {
   const quorum = count >= MIN_PLAYERS;
   const lamp = (i: number) => (
     <span key={i} className="quorum-lamp size-3.5 sm:size-4">
@@ -51,20 +51,20 @@ function QuorumLamps({ count }: { count: number }) {
   const seats = Array.from({ length: MAX_PLAYERS }, (_, i) => i);
 
   return (
-    <div aria-hidden className="flex flex-col items-center gap-1">
-      <div className="flex items-center gap-2.5 sm:gap-3">
+    <div className="flex flex-col items-center gap-2.5">
+      <div aria-hidden className="flex items-center gap-2.5 sm:gap-3">
         {seats.slice(0, MIN_PLAYERS).map(lamp)}
         <span className="mx-1 h-5 w-px bg-brass/60" />
         {seats.slice(MIN_PLAYERS).map(lamp)}
       </div>
-      <span
-        className={cn(
-          'font-display text-[0.625rem] font-semibold tracking-[0.24em] uppercase',
-          quorum ? 'text-brass' : 'text-paper-muted',
-        )}
+      <p
+        aria-live="polite"
+        className="flex items-center gap-2 font-display text-[0.625rem] font-semibold tracking-[0.24em] uppercase"
       >
-        {MIN_PLAYERS} to start
-      </span>
+        <span className={quorum ? 'text-brass' : 'text-paper-muted'}>{MIN_PLAYERS} to start</span>
+        <span aria-hidden className="size-1 rotate-45 bg-brass/70" />
+        <span className="text-paper">{status}</span>
+      </p>
     </div>
   );
 }

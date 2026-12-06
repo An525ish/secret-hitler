@@ -176,7 +176,8 @@
 
 /*
  * A bench's name plate, a deco plaque set flush into the desk front: a brass frame and inner rule
- * round a recessed lacquer face, brass letters, scaled with the bench. Hidden in a narrow chamber.
+ * round a recessed lacquer face, brass letters, scaled with the bench. A narrow chamber drops the
+ * rivets and keeps the letters readable, letting the plate overhang the desk.
  */
 @utility chamber-plate {
   --rivet: var(--color-brass) 0.07em, transparent 0.1em;
@@ -216,7 +217,10 @@
   white-space: nowrap;
 
   @container (width < 40rem) {
-    display: none;
+    --rivet: transparent 0, transparent 0;
+    max-width: 120%;
+    padding-inline: 0.4em;
+    font-size: max(0.58em, 7.5px);
   }
 }
 
