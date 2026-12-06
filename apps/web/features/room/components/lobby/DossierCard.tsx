@@ -1,7 +1,8 @@
-import { UserX, WifiOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import type { LobbySeat } from '@secret-hitler/core';
 import { Character } from '@/shared/components/art';
 import { cn } from '@/shared/utils/cn';
+import { KickButton } from './KickButton';
 
 type Props = { seat: LobbySeat; you: boolean; host: boolean; onKick?: () => void };
 
@@ -74,14 +75,7 @@ export function DossierCard({ seat, you, host, onKick }: Props) {
             {away && <span className="sr-only">, away</span>}
           </span>
           {onKick && (
-            <button
-              type="button"
-              aria-label={`Kick ${seat.name}`}
-              onClick={onKick}
-              className="absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-pill bg-ink-950/85 text-paper-muted ring-1 ring-ink-600 transition-transform duration-150 before:absolute before:-inset-3 before:content-[''] hover:text-fascist focus-visible:text-fascist active:scale-97"
-            >
-              <UserX aria-hidden className="size-3" />
-            </button>
+            <KickButton name={seat.name} onKick={onKick} className="-top-1.5 -right-1.5" />
           )}
         </div>
         <DossierBack className="rotate-y-180" />

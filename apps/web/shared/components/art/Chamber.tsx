@@ -1,6 +1,12 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { cn } from '../../utils/cn';
 import { Bench, Rostrum, YourSeat, type Occupant } from './chamberParts';
+
+/**
+ * A list over the art, which is hidden from assistive tech: your seat's item, then one per bench
+ * (`null` for none), each lined up on its bench (`chamber-tag`).
+ */
+type Tags = { label: string; seat: ReactNode; benches: readonly ReactNode[]; className?: string };
 
 type Props = {
   /**
@@ -12,6 +18,8 @@ type Props = {
   seat: { avatar: number | null; name: string };
   /** The speaker's lamp on the rostrum. It comes on once when this turns true. */
   lit?: boolean;
+  /** The only readable, tappable part: names and controls over the seats. */
+  tags?: Tags;
   className?: string;
 };
 
@@ -83,15 +91,19 @@ function benchSpots(n: number): Spot[] {
 const placed = ({ ux, uy, s }: Spot, z = Math.round((uy + 1) * 50)): CSSProperties =>
   ({ '--ux': ux, '--uy': uy, '--s': s, '--z': z }) as CSSProperties;
 
+const SEAT_SPOT: Spot = { ...spotAt(90), s: SEAT_SCALE };
+const SEAT_Z = 200;
+
 /**
  * The Assembly in miniature: a marble floor in perspective, a horseshoe of benches, the
- * rostrum at the far end, and your seat at the front. Decorative; props only, no state.
+ * rostrum at the far end, and your seat at the front. Decorative apart from `tags`; props only,
+ * no state.
  */
-export function Chamber({ benches, seat, lit = true, className }: Props) {
+export function Chamber({ benches, seat, lit = true, tags, className }: Props) {
   const spots = benchSpots(benches.length);
   return (
-    <div aria-hidden className={cn('chamber-scene', className)}>
-      <div className="chamber-enter">
+    <div className={cn('chamber-scene', className)}>
+      <div aria-hidden className="isolate chamber-enter">
         <div className="sunburst chamber-far" />
         <div className="chamber-floorbox">
           <div className="chamber-floor" />
@@ -102,12 +114,26 @@ export function Chamber({ benches, seat, lit = true, className }: Props) {
           const spot = spots[i];
           return spot && <Bench key={i} seat={seat} order={i} style={placed(spot)} />;
         })}
-        <YourSeat
-          avatar={seat.avatar}
-          name={seat.name}
-          style={placed({ ...spotAt(90), s: SEAT_SCALE }, 200)}
-        />
+        <YourSeat avatar={seat.avatar} name={seat.name} style={placed(SEAT_SPOT, SEAT_Z)} />
       </div>
+      {tags && (
+        <ul aria-label={tags.label} className={cn('chamber-enter z-1', tags.className)}>
+          <li className="chamber-tag" style={placed(SEAT_SPOT, SEAT_Z)}>
+            {tags.seat}
+          </li>
+          {tags.benches.map((tag, i) => {
+            const spot = spots[i];
+            return (
+              tag &&
+              spot && (
+                <li key={i} className="chamber-tag" style={placed(spot)}>
+                  {tag}
+                </li>
+              )
+            );
+          })}
+        </ul>
+      )}
     </div>
   );
 }

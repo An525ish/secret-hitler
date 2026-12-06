@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { MAX_PLAYERS, type LobbySeat } from '@secret-hitler/core';
-import { lobbyBenches } from '../../../../../features/room/utils/lobbyBenches.ts';
+import { benchSeats, lobbyBenches } from '../../../../../features/room/utils/lobbyBenches.ts';
 import { roomView } from '../../../../helpers/views.ts';
 
 const seat = (id: string, avatar: number, connected = true): LobbySeat => ({
@@ -27,6 +27,15 @@ test('lobbyBenches: before the room arrives, a full set of empty benches', () =>
   const benches = lobbyBenches(null);
   assert.equal(benches.length, MAX_PLAYERS - 1);
   assert.ok(benches.every((bench) => bench === null));
+});
+
+test('benchSeats: the seats on the benches, in bench order, so tags line up with them', () => {
+  const room = roomView({ youId: 'b', seats: [seat('a', 4), seat('b', 2), seat('c', 7)] });
+  assert.deepEqual(
+    benchSeats(room).map((s) => s.id),
+    ['a', 'c'],
+  );
+  assert.deepEqual(benchSeats(null), []);
 });
 
 test('lobbyBenches: a disconnected player sits dimmed', () => {

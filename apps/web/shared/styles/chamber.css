@@ -11,6 +11,7 @@
   --cy: 58%;
   --u: calc(var(--rx) / 40);
   position: relative;
+  isolation: isolate;
   container-type: size;
   pointer-events: none;
   user-select: none;
@@ -122,6 +123,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  font-size: calc(var(--s) * 2.4 * var(--u));
+}
+
+/*
+ * A bench's tag in the readable layer over the art: no height, the bench's width, its top edge
+ * on the point the bench stands on. Its contents place themselves in `em`, a fifth of the bench
+ * width: the head's top is at -3.8em, the desk's top edge at -0.8em, its bottom at 1.5em. Your
+ * seat stands higher on its point (its nameplate hangs below): there the head's top is near -4.9em.
+ */
+@utility chamber-tag {
+  position: absolute;
+  left: calc(50% + var(--ux) * var(--rx));
+  top: calc(var(--cy) + var(--uy) * var(--ry));
+  z-index: var(--z);
+  width: calc(var(--s) * 12 * var(--u));
+  translate: -50% 0;
   font-size: calc(var(--s) * 2.4 * var(--u));
 }
 

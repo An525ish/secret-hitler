@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { QrCode as QrIcon, Share2 } from 'lucide-react';
 import { Button, Dialog, QrCode } from '@/shared/components/ui';
 import { toast } from '@/shared/lib/toast';
+import { cn } from '@/shared/utils/cn';
 import { joinUrl } from '@/shared/utils/urls';
 import { shareRoom } from '../../utils/shareRoom';
 import { CopyLinkButton } from './CopyLinkButton';
@@ -12,7 +13,7 @@ import { CopyLinkButton } from './CopyLinkButton';
  * The summons: the share sheet, the link and a QR code. Desktop frames the QR in brass beside
  * the link; phones keep it a tap away, full size, so it scans from across the table.
  */
-export function InviteActions({ code }: { code: string }) {
+export function InviteActions({ code, className }: { code: string; className?: string }) {
   const [qrOpen, setQrOpen] = useState(false);
   const url = joinUrl(location.origin, code);
   const qrLabel = `QR code to join room ${code}`;
@@ -24,9 +25,14 @@ export function InviteActions({ code }: { code: string }) {
   };
 
   return (
-    <div className="lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-x-5 lg:gap-y-2">
+    <div
+      className={cn(
+        'lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-x-5 lg:gap-y-2',
+        className,
+      )}
+    >
       <div className="row-span-3 deco-frame p-2.5 [--notch:0.625rem] max-lg:hidden">
-        <QrCode value={url} label={qrLabel} className="block size-28" />
+        <QrCode value={url} label={qrLabel} className="block size-24 xl:size-28" />
       </div>
       <h2 className="font-display text-sm font-semibold tracking-[0.24em] text-brass uppercase max-lg:hidden">
         Scan to join

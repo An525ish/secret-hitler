@@ -6,13 +6,14 @@ type Props = { room: RoomView; onKick: (seat: LobbySeat) => void };
 
 /**
  * All ten seats as dossier portraits: yours first, then the rest in join order, then a face-down
- * card for each seat still open. The host can kick anyone but themself.
+ * card for each seat still open. The host can kick anyone but themself. Desktop reads the roll
+ * call off the chamber's benches instead (`BenchTag`).
  */
 export function RollCall({ room, onKick }: Props) {
   const isHost = room.youId === room.hostId;
 
   return (
-    <section aria-labelledby="players-heading" className="flex flex-col gap-3">
+    <section aria-labelledby="players-heading" className="flex flex-col gap-3 lg:hidden">
       <h2
         id="players-heading"
         className="flex items-center gap-3 font-display text-sm font-semibold tracking-[0.24em] text-brass uppercase"

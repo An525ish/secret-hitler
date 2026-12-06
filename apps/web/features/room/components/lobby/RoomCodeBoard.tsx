@@ -19,7 +19,7 @@ export function RoomCodeBoard({ code, className }: { code: string; className?: s
               char={char}
               order={i}
               delay={FLIP_AFTER_MS}
-              className="h-18 w-15 border-brass/40 text-5xl shadow-print lg:h-28 lg:w-22 lg:text-7xl"
+              className="h-18 w-15 border-brass/40 text-5xl shadow-print lg:h-20 lg:w-16 lg:text-6xl 2xl:h-24 2xl:w-19 2xl:text-7xl"
             />
           ))}
         </span>

@@ -2,7 +2,13 @@
 
 import { useState, ViewTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { CLIENT_EVENTS, MIN_PLAYERS, type LobbySeat, type RoomView } from '@secret-hitler/core';
+import {
+  CLIENT_EVENTS,
+  MAX_PLAYERS,
+  MIN_PLAYERS,
+  type LobbySeat,
+  type RoomView,
+} from '@secret-hitler/core';
 import { Chamber, SuspectMark } from '@/shared/components/art';
 import { Button, Dialog } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
@@ -13,7 +19,8 @@ import {
   sessionPart,
 } from '@/shared/utils/viewTransitions';
 import { SoundToggle, useIdentity } from '@/features/identity';
-import { lobbyBenches } from '../../utils/lobbyBenches';
+import { benchSeats, lobbyBenches } from '../../utils/lobbyBenches';
+import { BenchTag } from './BenchTag';
 import { InviteActions } from './InviteActions';
 import { RollCall } from './RollCall';
 import { RoomCodeBoard } from './RoomCodeBoard';
@@ -27,7 +34,9 @@ type Props = {
 
 /**
  * The chamber fills as players join. Phones: code, chamber, then invite, players and Start in
- * a sticky bar. Desktop: the landing's split, code and chamber left, the gold panel right.
+ * a sticky bar. Desktop: one stage. The chamber fills it and its benches are the roll call; the
+ * code hangs top-left, the invite top-right, and Start sits in a bottom bar (`h-28`, which the
+ * chamber's `mb-28` leaves clear) over the stage's foot.
  */
 export function Lobby({ code, room }: Props) {
   const router = useRouter();
@@ -35,7 +44,8 @@ export function Lobby({ code, room }: Props) {
   const { send, pending } = useIntent();
   const name = useIdentity((s) => s.name);
   const avatar = useIdentity((s) => s.avatar);
-  const you = room ? room.seats.find((s) => s.id === room.youId) : { name: name.trim(), avatar };
+  const yourSeat = room?.seats.find((s) => s.id === room.youId);
+  const you = room ? yourSeat : { name: name.trim(), avatar };
 
   const kick = (seat: LobbySeat) => {
     setKicking(null);
@@ -48,10 +58,21 @@ export function Lobby({ code, room }: Props) {
       router.push('/', { transitionTypes: SESSION_CLOSE });
     });
 
+  const isHost = !!room && room.youId === room.hostId;
+  const tag = (seat: LobbySeat) => (
+    <BenchTag
+      key={seat.id}
+      seat={seat}
+      you={seat.id === room?.youId}
+      host={seat.id === room?.hostId}
+      onKick={isHost && seat.id !== room?.youId ? () => setKicking(seat) : undefined}
+    />
+  );
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
+    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:max-w-none lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
       <ViewTransition {...HEADER_TRANSITION}>
-        <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
+        <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:px-10 lg:pt-6">
           <SuspectMark className="size-10" />
           <div className="flex items-center gap-2">
             <button
@@ -69,31 +90,47 @@ export function Lobby({ code, room }: Props) {
 
       <main
         id="main"
-        className="flex flex-1 flex-col lg:col-span-2 lg:grid lg:min-h-0 lg:grid-cols-subgrid"
+        className="flex flex-1 flex-col lg:grid lg:min-h-0 lg:grid-cols-1 lg:grid-rows-[minmax(0,1fr)]"
       >
-        <div className="flex flex-col lg:min-h-0 lg:pb-6">
-          <div style={sessionPart('lobby-board', 'above')}>
-            <RoomCodeBoard code={code} className="px-5" />
+        <div className="flex flex-col lg:contents">
+          <div
+            style={sessionPart('lobby-board', 'above')}
+            className="lg:z-20 lg:col-start-1 lg:row-start-1 lg:self-start lg:justify-self-start lg:pt-2 lg:pl-10"
+          >
+            <RoomCodeBoard code={code} className="px-5 lg:px-0" />
           </div>
           <ViewTransition {...CHAMBER_TRANSITION}>
             <Chamber
               benches={lobbyBenches(room)}
               seat={{ avatar: you?.avatar ?? null, name: you?.name ?? '' }}
               lit={!!room && room.seats.length >= MIN_PLAYERS}
-              className="-mt-2 h-[38dvh] max-h-[26rem] min-h-56 w-full sm:h-[44dvh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1"
+              tags={
+                room
+                  ? {
+                      label: `Players ${room.seats.length}/${MAX_PLAYERS}`,
+                      seat: yourSeat && tag(yourSeat),
+                      benches: benchSeats(room).map(tag),
+                      className: 'max-lg:hidden',
+                    }
+                  : undefined
+              }
+              className="-mt-2 h-[38dvh] max-h-[26rem] min-h-56 w-full sm:h-[44dvh] sm:max-h-[32rem] lg:col-start-1 lg:row-start-1 lg:mt-0 lg:mb-28 lg:h-auto lg:max-h-none lg:min-h-0"
             />
           </ViewTransition>
         </div>
 
         <div
           style={sessionPart('lobby-panel', 'right')}
-          className="px-5 pt-4 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:px-10 lg:py-6"
+          className="px-5 pt-4 lg:pointer-events-none lg:z-10 lg:col-start-1 lg:row-start-1 lg:min-h-0 lg:p-0"
         >
           <div
             aria-busy={!room || undefined}
-            className="flex flex-col gap-7 sm:mx-auto sm:max-w-lg sm:p-8 sm:deco-frame lg:max-h-full lg:w-full lg:max-w-md lg:overflow-y-auto 2xl:max-w-lg 2xl:p-10"
+            className="flex flex-col gap-7 sm:max-lg:mx-auto sm:max-lg:max-w-lg sm:max-lg:p-8 sm:max-lg:deco-frame lg:h-full lg:justify-between lg:gap-4"
           >
-            <InviteActions code={code} />
+            <InviteActions
+              code={code}
+              className="lg:pointer-events-auto lg:w-[25rem] lg:self-end lg:pt-2 lg:pr-10 xl:w-[29rem]"
+            />
             {room ? (
               <>
                 <RollCall room={room} onKick={setKicking} />
@@ -101,10 +138,11 @@ export function Lobby({ code, room }: Props) {
                   room={room}
                   onStart={() => send(CLIENT_EVENTS.gameStart, {})}
                   starting={pending}
+                  className="lg:pointer-events-auto lg:h-28 lg:shrink-0 lg:border-t lg:border-brass/30 lg:bg-ink-950 lg:px-10"
                 />
               </>
             ) : (
-              <p role="status" className="text-center text-sm text-paper-muted">
+              <p role="status" className="text-center text-sm text-paper-muted lg:pb-10">
                 Taking your seat…
               </p>
             )}
