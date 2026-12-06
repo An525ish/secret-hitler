@@ -1,6 +1,8 @@
 'use client';
 
+import { ViewTransition } from 'react';
 import { Chamber } from '@/shared/components/art';
+import { CHAMBER_TRANSITION } from '@/shared/utils/viewTransitions';
 import { useIdentity, useIdentityHydrated } from '@/features/identity';
 import { benchCast } from '../../utils/benchCast';
 
@@ -17,10 +19,12 @@ export function LandingChamber({ className }: { className?: string }) {
   const yours = hydrated ? avatar : null;
 
   return (
-    <Chamber
-      benches={benchCast(yours, BENCHES).map((avatar) => ({ avatar }))}
-      seat={{ avatar: yours, name: (hydrated && name.trim()) || EMPTY_PLATE }}
-      className={className}
-    />
+    <ViewTransition {...CHAMBER_TRANSITION}>
+      <Chamber
+        benches={benchCast(yours, BENCHES).map((avatar) => ({ avatar }))}
+        seat={{ avatar: yours, name: (hydrated && name.trim()) || EMPTY_PLATE }}
+        className={className}
+      />
+    </ViewTransition>
   );
 }

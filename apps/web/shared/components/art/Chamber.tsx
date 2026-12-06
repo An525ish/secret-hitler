@@ -10,6 +10,8 @@ type Props = {
   benches: readonly (Occupant | null)[];
   /** Your seat at the front: your character (`null` while unknown) and its nameplate text. */
   seat: { avatar: number | null; name: string };
+  /** The speaker's lamp on the rostrum. It comes on once when this turns true. */
+  lit?: boolean;
   className?: string;
 };
 
@@ -85,7 +87,7 @@ const placed = ({ ux, uy, s }: Spot, z = Math.round((uy + 1) * 50)): CSSProperti
  * The Assembly in miniature: a marble floor in perspective, a horseshoe of benches, the
  * rostrum at the far end, and your seat at the front. Decorative; props only, no state.
  */
-export function Chamber({ benches, seat, className }: Props) {
+export function Chamber({ benches, seat, lit = true, className }: Props) {
   const spots = benchSpots(benches.length);
   return (
     <div aria-hidden className={cn('chamber-scene', className)}>
@@ -95,7 +97,7 @@ export function Chamber({ benches, seat, className }: Props) {
           <div className="chamber-floor" />
         </div>
         <div className="chamber-carpet" />
-        <Rostrum />
+        <Rostrum lit={lit} />
         {benches.map((seat, i) => {
           const spot = spots[i];
           return spot && <Bench key={i} seat={seat} order={i} style={placed(spot)} />;

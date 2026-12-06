@@ -16,16 +16,20 @@
   user-select: none;
 }
 
-/* The entrance: a small move in, once. Static afterwards. */
+/*
+ * The entrance: a small move in, once. Static afterwards. A starting-style transition rather
+ * than a keyframe, so `transitions.css` can skip it while the chamber glides in from another
+ * page without it replaying afterwards.
+ */
 @utility chamber-enter {
   position: absolute;
   inset: 0;
   transform-origin: 50% 60%;
-  animation: chamber-enter 1.2s var(--ease-camera) both;
-}
+  transition:
+    opacity 1.2s var(--ease-camera),
+    scale 1.2s var(--ease-camera);
 
-@keyframes chamber-enter {
-  from {
+  @starting-style {
     opacity: 0;
     scale: 1.06;
   }
@@ -215,6 +219,51 @@
     ),
     linear-gradient(180deg, var(--color-ink-700), var(--color-ink-900));
   box-shadow: 0 var(--u) calc(2 * var(--u)) oklch(0 0 0 / 0.6);
+}
+
+/*
+ * The speaker's lamp coming on (the lobby's quorum): the lit lamp fades in over the dark one
+ * and its jade light blooms over the rostrum. Once, after the benches' own lamps.
+ */
+@utility chamber-lamp-on {
+  animation: chamber-lamp-on 700ms ease-out 1.5s both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-delay: 0s;
+  }
+}
+
+@utility chamber-glow {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 170%;
+  aspect-ratio: 2;
+  translate: -50% -35%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--color-jade) 40%, transparent),
+    color-mix(in oklch, var(--color-jade) 12%, transparent) 55%,
+    transparent
+  );
+  animation: chamber-glow 900ms ease-out 1.5s both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-delay: 0s;
+  }
+}
+
+@keyframes chamber-lamp-on {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes chamber-glow {
+  from {
+    opacity: 0;
+    scale: 0.5;
+  }
 }
 
 /* The warm cone over your seat. Anchored at its bottom centre. */

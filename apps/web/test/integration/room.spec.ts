@@ -25,6 +25,45 @@ test('the host can kick a player, who is told why', async ({ browser }) => {
   await expect(host.getByRole('heading', { name: /Players/ })).toContainText('1/10');
 });
 
+test('a new room never flashes the reconnect banner or the last room', async ({ browser }) => {
+  const phone = await openPhone(browser);
+  const guest = await openPhone(browser);
+  await phone.addInitScript(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    new MutationObserver(() => {
+      for (const el of document.querySelectorAll('li, [role="status"]')) {
+        seen.add(el.textContent ?? '');
+      }
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
+  const seen = (clear = false) =>
+    phone.evaluate((reset) => {
+      const set = (window as unknown as { seen: Set<string> }).seen;
+      const texts = [...set];
+      if (reset) set.clear();
+      return texts;
+    }, clear);
+
+  const firstUrl = await createRoom(phone, 'Ada');
+  const first = firstUrl.slice(-4);
+  await joinRoom(guest, firstUrl, 'Ben');
+  await expect(phone.getByRole('heading', { name: /Players/ })).toContainText('2/10');
+  await phone.getByRole('button', { name: 'Leave room' }).click();
+  const create = phone.getByRole('button', { name: 'Create room' });
+  await expect(create).toBeVisible();
+  const before = await seen(true);
+  await create.click();
+  await phone.waitForURL(
+    (url) => /^\/r\/[A-Z]{4}$/.test(url.pathname) && !url.pathname.endsWith(first),
+  );
+  await expect(phone.getByRole('heading', { name: /Players/ })).toBeVisible();
+
+  const texts = [...before, ...(await seen())];
+  expect(texts.filter((t) => t.includes('Connection lost'))).toEqual([]);
+  expect((await seen()).filter((t) => t.includes('Ben'))).toEqual([]);
+});
+
 test('a wrong code says so and offers a way back', async ({ browser }) => {
   const phone = await openPhone(browser);
   await phone.goto('/');

@@ -2,6 +2,9 @@ import { cn } from '@/shared/utils/cn';
 import { CodeTile } from '../CodeTile';
 import { Divider } from '../Divider';
 
+/** Long enough for the board to land when it drops in with the page (`transitions.css`). */
+const FLIP_AFTER_MS = 500;
+
 /** The room code on brass split-flap tiles, flipping in one by one: the page's headline. */
 export function RoomCodeBoard({ code, className }: { code: string; className?: string }) {
   return (
@@ -15,6 +18,7 @@ export function RoomCodeBoard({ code, className }: { code: string; className?: s
               key={i}
               char={char}
               order={i}
+              delay={FLIP_AFTER_MS}
               className="h-18 w-15 border-brass/40 text-5xl shadow-print lg:h-28 lg:w-22 lg:text-7xl"
             />
           ))}

@@ -1,0 +1,95 @@
+/* A quorum desk lamp's socket: a dark well in a fine brass rim. */
+@utility quorum-lamp {
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--color-ink-950) 60%, var(--color-ink-800));
+  box-shadow:
+    inset 0 1px 2px oklch(0 0 0 / 0.7),
+    0 0 0 1px color-mix(in oklch, var(--color-brass) 30%, transparent);
+}
+
+/*
+ * The lit bulb in a socket, the chamber lamp's paper-to-brass glow. Lights in order (`--i`) when
+ * it mounts; the element carries the transition, this only staggers it.
+ */
+@utility quorum-glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    var(--color-paper),
+    var(--color-brass) 50%,
+    color-mix(in oklch, var(--color-brass-strong) 60%, transparent)
+  );
+  box-shadow: 0 0 0.5rem 0.1rem color-mix(in oklch, var(--color-brass) 50%, transparent);
+  transition-delay: calc(var(--i, 0) * 70ms);
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-delay: 0s;
+  }
+}
+
+/* One flare of light across the lit lamps, in order, when the house reaches quorum. */
+@utility quorum-shimmer {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: -60%;
+    border-radius: 50%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklch, var(--color-paper) 80%, transparent),
+      transparent
+    );
+    opacity: 0;
+    animation: quorum-shimmer 700ms ease-out calc(400ms + var(--i, 0) * 70ms) both;
+
+    @media (prefers-reduced-motion: reduce) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes quorum-shimmer {
+  from,
+  to {
+    scale: 0.6;
+  }
+  50% {
+    opacity: 1;
+    scale: 1.15;
+  }
+}
+
+/*
+ * An empty seat's card back, the lobby panel in miniature: black lacquer, faint brass rays from
+ * the centre, and a thin inner rule.
+ */
+@utility seat-back {
+  position: relative;
+  isolation: isolate;
+  background: radial-gradient(closest-side, var(--color-ink-800), var(--color-ink-950));
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: repeating-conic-gradient(
+      color-mix(in oklch, var(--color-brass) 14%, transparent) 0deg 3deg,
+      transparent 3deg 15deg
+    );
+    mask-image: radial-gradient(closest-side, black, transparent);
+  }
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0.25rem;
+    pointer-events: none;
+    border: 1px solid color-mix(in oklch, var(--color-brass) 28%, transparent);
+    border-radius: calc(var(--radius-card) - 0.25rem);
+  }
+}

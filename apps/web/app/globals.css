@@ -1,8 +1,10 @@
 @import 'tailwindcss';
 @import '../shared/styles/surfaces.css';
 @import '../shared/styles/chamber.css';
+@import '../shared/styles/lobby.css';
 @import '../shared/styles/table.css';
 @import '../shared/styles/stage.css';
+@import '../shared/styles/transitions.css';
 
 /*
  * The Assembly tokens. The default Tailwind palette is removed so only these colors exist.

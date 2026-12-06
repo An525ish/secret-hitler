@@ -3,6 +3,7 @@ import type { PlayerView } from '@secret-hitler/core';
 import { CHAOS_AT } from '@secret-hitler/core';
 import { Track } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
+import { SoundToggle } from '@/features/identity';
 import type { Tier } from '../../utils/camera';
 import { BoardStrip, TrackerDots } from './BoardStrip';
 import { GameMenu, ICON_BUTTON } from './GameMenu';
@@ -22,8 +23,9 @@ const PRINTED =
   'grid-cols-[minmax(0,1fr)_18rem_minmax(0,1fr)] gap-x-6 gap-y-1 px-6 py-2 [--slot-h:4rem]';
 
 /**
- * The upper letterbox bar. Phones and tablets get the pip strip, Role and Menu. Desktop gets both
- * printed boards around a centre column: the room code and the election tracker, plus Role and Menu.
+ * The upper letterbox bar. Phones and tablets get the pip strip, Role, Sound and Menu. Desktop gets
+ * both printed boards around a centre column: the room code and the election tracker, plus Role,
+ * Sound and Menu.
  */
 export function TopBar({ tier, game, code, isHost, onRole }: Props) {
   const { board } = game;
@@ -45,6 +47,7 @@ export function TopBar({ tier, game, code, isHost, onRole }: Props) {
       <div className="relative flex h-full items-center gap-1 px-2 @[40rem]:gap-2 @[40rem]:px-4">
         <BoardStrip board={board} tier={tier} />
         {role}
+        <SoundToggle />
         {menu}
       </div>
     );
@@ -91,6 +94,7 @@ export function TopBar({ tier, game, code, isHost, onRole }: Props) {
           <span className="sr-only">Room </span>
           {code}
         </p>
+        <SoundToggle />
         {menu}
       </div>
     </div>

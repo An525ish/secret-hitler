@@ -94,7 +94,8 @@ export function HowToPlay() {
           >
             CC BY-NC-SA 4.0
           </a>
-          . This app is free and non-commercial. No ads, ever.
+          . Music from the official Secret Hitler trailer. This app is free and non-commercial. No
+          ads, ever.
         </p>
       </Section>
     </div>

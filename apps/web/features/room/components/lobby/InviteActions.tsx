@@ -6,10 +6,11 @@ import { Button, Dialog, QrCode } from '@/shared/components/ui';
 import { toast } from '@/shared/lib/toast';
 import { joinUrl } from '@/shared/utils/urls';
 import { shareRoom } from '../../utils/shareRoom';
+import { CopyLinkButton } from './CopyLinkButton';
 
 /**
- * Ways in: the share sheet and a QR code. Desktop shows the QR beside the button; phones keep it
- * a tap away, full size, so it scans from across the table.
+ * The summons: the share sheet, the link and a QR code. Desktop frames the QR in brass beside
+ * the link; phones keep it a tap away, full size, so it scans from across the table.
  */
 export function InviteActions({ code }: { code: string }) {
   const [qrOpen, setQrOpen] = useState(false);
@@ -23,29 +24,39 @@ export function InviteActions({ code }: { code: string }) {
   };
 
   return (
-    <div className="flex items-center gap-5">
-      <QrCode value={url} label={qrLabel} className="size-28 shrink-0 max-lg:hidden" />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p className="text-sm text-paper-muted max-lg:hidden">Scan to join, or send the link.</p>
-        <div className="flex gap-2">
-          <Button
-            variant="secondary"
-            icon={<Share2 aria-hidden className="size-5" />}
-            onClick={share}
-            className="min-w-0 flex-1"
-          >
-            Invite players
-          </Button>
-          <Button
-            variant="secondary"
-            size="icon"
-            aria-label="Show QR code"
-            onClick={() => setQrOpen(true)}
-            className="lg:hidden"
-          >
-            <QrIcon aria-hidden className="size-5" />
-          </Button>
-        </div>
+    <div className="lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:items-center lg:gap-x-5 lg:gap-y-2">
+      <div className="row-span-3 deco-frame p-2.5 [--notch:0.625rem] max-lg:hidden">
+        <QrCode value={url} label={qrLabel} className="block size-28" />
+      </div>
+      <h2 className="font-display text-sm font-semibold tracking-[0.24em] text-brass uppercase max-lg:hidden">
+        Scan to join
+      </h2>
+      <div className="flex min-w-0 items-center rounded-pill border border-ink-700 field-engraved pl-4 max-lg:hidden">
+        <span className="min-w-0 flex-1 truncate text-sm text-paper tabular-nums">
+          {joinUrl(location.host, code)}
+        </span>
+        <CopyLinkButton code={code} variant="ghost" />
+      </div>
+
+      <div className="@container flex gap-2">
+        <Button
+          variant="secondary"
+          icon={<Share2 aria-hidden className="size-5" />}
+          onClick={share}
+          className="min-w-0 flex-1"
+        >
+          Invite players
+        </Button>
+        <Button
+          variant="secondary"
+          size="icon"
+          aria-label="Show QR code"
+          onClick={() => setQrOpen(true)}
+          className="lg:hidden"
+        >
+          <QrIcon aria-hidden className="size-5" />
+        </Button>
+        <CopyLinkButton code={code} variant="secondary" className="lg:hidden @max-2xs:hidden" />
       </div>
 
       <Dialog

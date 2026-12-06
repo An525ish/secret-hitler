@@ -21,7 +21,7 @@ apps/web/
   app/                    routes only: page.tsx, layout.tsx, loading/error/not-found
     page.tsx              landing (server component, static)
     how-to-play/page.tsx  static
-    r/[code]/page.tsx     room: lobby + game (renders a feature client component)
+    r/[code]/page.tsx     room: lobby + game (renders the feature's client entry, which reads the code)
     globals.css           Tailwind import, @theme tokens, base layer, imports of shared/styles
   features/
     identity/   name + avatar, seat tokens in localStorage
@@ -50,7 +50,7 @@ apps/web/
 ## Server vs client components
 
 - Default to server components. `'use client'` only on the feature entry that needs state, effects, sockets, or gestures, as low in the tree as possible.
-- Route `page.tsx` files stay server components: `await params`, then render the feature's client entry with plain props.
+- Route `page.tsx` files stay server components: `await params`, then render the feature's client entry with plain props. Exception: `r/[code]/page.tsx` renders `<Room />` in a bare `<Suspense>` and `Room` reads the code with `useParams()`. Awaiting params there lets a navigation commit the empty fallback first (always on a cold server), so the lobby misses the navigation commit and the chamber's shared-element view transition can't pair.
 - Static pages (`/`, `/how-to-play`) must stay prerenderable. Don't pull socket code into them.
 
 ## State

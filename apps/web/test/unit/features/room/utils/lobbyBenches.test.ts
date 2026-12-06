@@ -23,6 +23,12 @@ test('lobbyBenches: everyone but you, in join order, then empty benches', () => 
   assert.ok(rest.every((bench) => bench === null));
 });
 
+test('lobbyBenches: before the room arrives, a full set of empty benches', () => {
+  const benches = lobbyBenches(null);
+  assert.equal(benches.length, MAX_PLAYERS - 1);
+  assert.ok(benches.every((bench) => bench === null));
+});
+
 test('lobbyBenches: a disconnected player sits dimmed', () => {
   const room = roomView({ seats: [seat('a', 0), seat('b', 1, false)] });
   assert.equal(lobbyBenches(room)[0]?.away, true);

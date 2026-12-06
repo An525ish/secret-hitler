@@ -1,0 +1,93 @@
+/*
+ * The cut between the landing and the lobby (`shared/utils/viewTransitions.ts`). The chamber is
+ * one object the browser morphs from spot to spot and the header holds still; the parts around
+ * them leave fast and arrive a beat later through their edge, moving only translate and opacity.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(.chamber) {
+  animation-duration: 550ms;
+  animation-timing-function: var(--ease-camera);
+}
+
+/* The scene scales with its box's height, so covering keeps both snapshots' benches aligned. */
+::view-transition-old(.chamber),
+::view-transition-new(.chamber) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The chamber arriving from the other page is already in: no second entrance under the morph. */
+:active-view-transition-type(session-open, session-close) .chamber-enter {
+  transition: none;
+}
+
+::view-transition-group(.still) {
+  z-index: 100;
+  animation: none;
+}
+::view-transition-old(.still) {
+  display: none;
+}
+::view-transition-new(.still) {
+  animation: none;
+}
+
+/* Parts named with `sessionPart`: over the gliding chamber, and a cut on any other transition. */
+::view-transition-group(.from-above),
+::view-transition-group(.from-right) {
+  z-index: 1;
+}
+::view-transition-old(.from-above),
+::view-transition-old(.from-right) {
+  display: none;
+}
+::view-transition-new(.from-above),
+::view-transition-new(.from-right) {
+  animation: none;
+}
+
+html:active-view-transition-type(session-open, session-close) {
+  &::view-transition-old(.from-above),
+  &::view-transition-new(.from-above) {
+    --vt-edge: 0 -2.5rem;
+  }
+  &::view-transition-old(.from-right),
+  &::view-transition-new(.from-right) {
+    --vt-edge: 3rem 0;
+  }
+  &::view-transition-old(.from-above),
+  &::view-transition-old(.from-right) {
+    display: block;
+    animation: vt-leave 200ms ease-in both;
+  }
+  &::view-transition-new(.from-above),
+  &::view-transition-new(.from-right) {
+    animation: vt-arrive 400ms cubic-bezier(0.2, 0.8, 0.2, 1) 150ms both;
+  }
+}
+
+@keyframes vt-leave {
+  to {
+    opacity: 0;
+    translate: var(--vt-edge);
+  }
+}
+
+@keyframes vt-arrive {
+  from {
+    opacity: 0;
+    translate: var(--vt-edge);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}

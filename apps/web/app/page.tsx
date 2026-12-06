@@ -1,6 +1,8 @@
+import { ViewTransition } from 'react';
 import Link from 'next/link';
-import { HomeActions, LandingChamber } from '@/features/room';
+import { HomeActions, LandingChamber, LandingSound } from '@/features/room';
 import { SuspectMark } from '@/shared/components/art';
+import { HEADER_TRANSITION, sessionPart } from '@/shared/utils/viewTransitions';
 
 const FACTS = ['5 to 10 players', 'One phone each'];
 
@@ -38,15 +40,20 @@ function Facts() {
 export default function Home() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
-      <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
-        <SuspectMark className="size-10" />
-        <Link
-          href="/how-to-play"
-          className="flex min-h-11 items-center text-sm font-medium text-paper-muted underline-offset-4 hover:text-paper hover:underline"
-        >
-          How to play
-        </Link>
-      </header>
+      <ViewTransition {...HEADER_TRANSITION}>
+        <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
+          <SuspectMark className="size-10" />
+          <div className="flex items-center gap-2">
+            <Link
+              href="/how-to-play"
+              className="flex min-h-11 items-center text-sm font-medium text-paper-muted underline-offset-4 hover:text-paper hover:underline"
+            >
+              How to play
+            </Link>
+            <LandingSound />
+          </div>
+        </header>
+      </ViewTransition>
 
       <main
         id="main"
@@ -54,7 +61,10 @@ export default function Home() {
       >
         <section aria-labelledby="wordmark" className="flex flex-col lg:min-h-0">
           <LandingChamber className="-mt-4 h-[42dvh] max-h-[26rem] min-h-64 w-full sm:h-[46dvh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1" />
-          <div className="flex flex-col items-center gap-4 px-5 pt-2 text-center lg:order-first lg:pt-2">
+          <div
+            style={sessionPart('landing-title', 'above')}
+            className="flex flex-col items-center gap-4 px-5 pt-2 text-center lg:order-first lg:pt-2"
+          >
             <Wordmark />
             <p className="max-w-[32ch] text-base text-balance text-paper-muted lg:text-lg">
               Pass laws, cast votes, lie to your friends. One of you is secretly Hitler.
@@ -63,14 +73,20 @@ export default function Home() {
           </div>
         </section>
 
-        <div className="px-5 pt-8 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:overflow-y-auto lg:px-10 lg:py-6">
+        <div
+          style={sessionPart('landing-form', 'right')}
+          className="px-5 pt-8 lg:flex lg:min-h-0 lg:items-center lg:justify-center lg:overflow-y-auto lg:px-10 lg:py-6"
+        >
           <div className="sm:mx-auto sm:max-w-lg sm:p-8 sm:deco-frame lg:w-full lg:max-w-md 2xl:max-w-lg 2xl:p-10">
             <HomeActions />
           </div>
         </div>
       </main>
 
-      <footer className="px-5 py-6 text-center text-xs text-paper-muted lg:col-start-2 lg:px-10 lg:pt-2">
+      <footer
+        style={sessionPart('landing-footer', 'right')}
+        className="px-5 py-6 text-center text-xs text-paper-muted lg:col-start-2 lg:px-10 lg:pt-2"
+      >
         Based on{' '}
         <a href="https://www.secrethitler.com" className="underline underline-offset-2">
           Secret Hitler
@@ -82,7 +98,7 @@ export default function Home() {
         >
           CC BY-NC-SA 4.0
         </a>
-        . Free, no ads.
+        . Music from the official Secret Hitler trailer. Free, no ads.
       </footer>
     </div>
   );

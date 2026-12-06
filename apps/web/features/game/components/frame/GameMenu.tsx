@@ -14,7 +14,6 @@ import {
 } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
 import { cn } from '@/shared/utils/cn';
-import { SoundToggle } from '@/features/identity';
 import { HOLD_MS } from '../../utils/primary';
 
 type Props = {
@@ -27,7 +26,7 @@ type Props = {
 export const ICON_BUTTON =
   'grid size-11 shrink-0 place-items-center rounded-pill transition-[scale] duration-150 hover:bg-ink-800 active:scale-97';
 
-/** The top bar's menu button and its dialog: room code, sound, rules, and the host's End game. */
+/** The top bar's menu button and its dialog: room code, rules, and the host's End game. */
 export function GameMenu({ code, canEnd }: Props) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -79,12 +78,6 @@ export function GameMenu({ code, canEnd }: Props) {
                 {code}
               </span>
             </p>
-            <div className="flex items-center justify-between gap-3">
-              <span aria-hidden className="text-paper-muted">
-                Sound
-              </span>
-              <SoundToggle />
-            </div>
             <Link
               href="/how-to-play"
               target="_blank"

@@ -7,6 +7,7 @@ import { Button } from '@/shared/components/ui';
 import { request } from '@/shared/lib/socket';
 import { toast } from '@/shared/lib/toast';
 import { errorMessage } from '@/shared/utils/errorMessage';
+import { SESSION_OPEN } from '@/shared/utils/viewTransitions';
 import { ProfileFields, useIdentity, useIdentityHydrated, validateName } from '@/features/identity';
 import { ModeSwitch, type HomeMode } from './ModeSwitch';
 import { ActionBar } from '../ActionBar';
@@ -53,7 +54,7 @@ function HomeForm() {
           playerId: ack.data.playerId,
           token: ack.data.seatToken,
         });
-        router.push(`/r/${ack.data.code}`);
+        router.push(`/r/${ack.data.code}`, { transitionTypes: SESSION_OPEN });
       });
     } else {
       const parsed = roomCodeSchema.safeParse(code);
@@ -62,7 +63,7 @@ function HomeForm() {
       if (!valid || !parsed.success) return;
       setProfile(valid, avatar);
       useIdentity.getState().confirmFor(parsed.data);
-      router.push(`/r/${parsed.data}`);
+      router.push(`/r/${parsed.data}`, { transitionTypes: SESSION_OPEN });
     }
   };
 

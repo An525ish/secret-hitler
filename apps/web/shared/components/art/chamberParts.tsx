@@ -63,11 +63,22 @@ export function YourSeat({
   );
 }
 
-/** The speaker's rostrum at the far end: the jade lamp on a fluted, stepped stand. */
-export function Rostrum() {
+/**
+ * The speaker's rostrum at the far end: the jade lamp on a fluted, stepped stand. The lamp sits
+ * dark until `lit`, then comes on once over the dark one.
+ */
+export function Rostrum({ lit }: { lit: boolean }) {
   return (
     <div className="z-[1] flex w-[calc(26*var(--u))] -translate-x-1/2 -translate-y-[88%] flex-col items-center chamber-far">
-      <Lamp className="-mb-[4%] block w-[68%]" />
+      <div className="relative z-[1] -mb-[4%] w-[68%]">
+        <Lamp className="block w-full brightness-50 saturate-50" />
+        {lit && (
+          <>
+            <div className="chamber-glow" />
+            <Lamp className="absolute inset-0 block w-full chamber-lamp-on" />
+          </>
+        )}
+      </div>
       <div className="h-[calc(1.6*var(--u))] w-full rounded-t-sm foil-surface" />
       <div className="h-[calc(8*var(--u))] w-[86%] chamber-rostrum" />
       <div className="h-[calc(1.4*var(--u))] w-[104%] rounded-sm bg-ink-800" />

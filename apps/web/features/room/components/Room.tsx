@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import type { RoomClosedReason } from '@secret-hitler/core';
 import { Button } from '@/shared/components/ui';
 import type { RequestErrorCode } from '@/shared/lib/socket';
 import { errorMessage } from '@/shared/utils/errorMessage';
+import { SESSION_CLOSE } from '@/shared/utils/viewTransitions';
 import { useIdentity, useIdentityHydrated } from '@/features/identity';
 import { Game } from '@/features/game';
 import { useRoomConnection } from '../hooks/useRoomConnection';
@@ -14,7 +15,12 @@ import { JoinRoomForm } from './JoinRoomForm';
 import { Lobby } from './lobby/Lobby';
 import { RoomMessage } from './RoomMessage';
 
-export function Room({ code }: { code: string }) {
+/**
+ * The room route's client entry. It reads the code from the URL itself, so a navigation from the
+ * landing renders the lobby in its first commit and the chamber can glide across.
+ */
+export function Room() {
+  const code = useParams<{ code: string }>().code.toUpperCase();
   const hydrated = useIdentityHydrated();
   const confirmed = useIdentity((s) => s.confirmedFor === code);
   const [attempt, setAttempt] = useState(0);
@@ -39,16 +45,17 @@ type ConnectedProps = { code: string; onRetry: () => void; onRename: () => void 
 
 function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
   const { status, joinError } = useRoomConnection(code);
-  const view = useRoomStore((s) => s.view);
+  // The store still holds the last room until this one's connection resets it.
+  const view = useRoomStore((s) => (s.view?.code === code ? s.view : null));
   const closed = useRoomStore((s) => s.closed);
 
   if (closed) return <Closed code={code} reason={closed} onRetry={onRetry} />;
   if (joinError) return <JoinFailed code={code} error={joinError} {...{ onRetry, onRename }} />;
-  if (!view) return <RoomMessage title={`Room ${code}`} body="Connecting…" busy />;
 
+  // While connecting the lobby is already up, so it stays mounted when the view arrives.
   return (
     <>
-      {status !== 'connected' && (
+      {status === 'reconnecting' && (
         <p
           role="status"
           className="fixed inset-x-0 top-0 z-40 bg-fascist-deep py-1 text-center text-sm font-medium text-paper"
@@ -56,7 +63,7 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
           Connection lost. Reconnecting…
         </p>
       )}
-      {view.game ? <Game room={view} game={view.game} /> : <Lobby room={view} />}
+      {view?.game ? <Game room={view} game={view.game} /> : <Lobby code={code} room={view} />}
     </>
   );
 }
@@ -65,7 +72,7 @@ function useGoHome(code: string) {
   const router = useRouter();
   return () => {
     useIdentity.getState().forgetSeat(code);
-    router.push('/');
+    router.push('/', { transitionTypes: SESSION_CLOSE });
   };
 }
 
