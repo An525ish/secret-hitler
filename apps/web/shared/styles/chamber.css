@@ -131,25 +131,25 @@
   display: block;
   width: 100%;
   height: 0;
-  padding-bottom: 38%;
+  padding-bottom: 46%;
   margin-top: -18%;
   border-radius: 0.2em 0.2em 0.1em 0.1em;
   background: linear-gradient(
     180deg,
-    color-mix(in oklch, var(--color-marble) 30%, var(--color-ink-700)) 0 14%,
-    var(--color-brass-strong) 14% 19%,
-    var(--color-ink-800) 19% 70%,
+    color-mix(in oklch, var(--color-marble) 30%, var(--color-ink-700)) 0 11.5%,
+    var(--color-brass-strong) 11.5% 15.5%,
+    var(--color-ink-800) 15.5% 70%,
     var(--color-ink-950)
   );
   box-shadow: 0 0.35em 0.5em -0.2em oklch(0 0 0 / 0.7);
 }
 
-/* The vote lamp on a desk: turns on once, in order round the chamber (`--i`). */
+/* The vote lamp on a desk's rim: turns on once, in order round the chamber (`--i`). */
 @utility chamber-light {
   position: absolute;
   left: 50%;
-  top: 48%;
-  width: 18%;
+  top: 13.5%;
+  width: 12%;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
@@ -175,27 +175,43 @@
 }
 
 /*
- * A bench's name plate, over the head: nearer benches stand in front and lower, so they can't
- * cover it. Too small to read in a narrow chamber, so hidden there.
+ * A bench's name plate, a deco plaque set flush into the desk front: a brass frame and inner rule
+ * round a recessed lacquer face, brass letters, scaled with the bench. Hidden in a narrow chamber.
  */
 @utility chamber-plate {
+  --rivet: var(--color-brass) 0.07em, transparent 0.1em;
   position: absolute;
-  bottom: 100%;
+  top: 58%;
   left: 50%;
-  translate: -50% -15%;
-  max-width: 150%;
-  padding: 0.05em 0.5em;
+  translate: -50% -50%;
+  max-width: 92%;
+  padding: 0.2em 0.75em 0.14em;
   overflow: hidden;
-  border: 1px solid color-mix(in oklch, var(--color-brass) 35%, transparent);
+  border: 1px solid transparent;
   border-radius: 0.2em;
-  background-color: var(--color-ink-950);
-  color: var(--color-paper);
+  background:
+    radial-gradient(circle at 0.36em 50%, var(--rivet)) padding-box,
+    radial-gradient(circle at calc(100% - 0.36em) 50%, var(--rivet)) padding-box,
+    linear-gradient(
+        180deg,
+        color-mix(in oklch, var(--color-paper) 10%, var(--color-ink-800)),
+        var(--color-ink-950) 55%
+      )
+      padding-box,
+    linear-gradient(160deg, var(--color-brass), var(--color-brass-strong)) border-box;
+  box-shadow:
+    inset 0 0 0 0.1em var(--color-ink-950),
+    inset 0 0 0 calc(0.1em + 1px) color-mix(in oklch, var(--color-brass) 35%, transparent),
+    inset 0 0.12em 0.2em oklch(0 0 0 / 0.6),
+    0 1px 0 color-mix(in oklch, var(--color-paper) 10%, transparent);
+  color: var(--color-brass);
   font-family: var(--font-display);
-  font-size: 0.95em;
+  font-size: 0.58em;
   font-weight: 700;
-  line-height: 1.3;
-  letter-spacing: 0.1em;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
   text-overflow: ellipsis;
+  text-shadow: 0 0.06em 0 oklch(0 0 0 / 0.8);
   text-transform: uppercase;
   white-space: nowrap;
 

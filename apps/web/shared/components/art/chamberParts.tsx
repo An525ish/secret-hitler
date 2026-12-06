@@ -30,8 +30,8 @@ export function Bench({ seat, order, style }: { seat: Occupant | null; order: nu
       )}
       <div className={cn('chamber-desk', !seat && 'opacity-50')}>
         {seat && <div key={who} className="chamber-light" />}
+        {seat?.name && <p className="chamber-plate">{seat.name}</p>}
       </div>
-      {seat?.name && <p className="chamber-plate">{seat.name}</p>}
     </div>
   );
 }
