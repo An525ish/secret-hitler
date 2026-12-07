@@ -13,8 +13,8 @@ type Props = {
 };
 
 /**
- * Draws the current full-cover moment over the whole screen. Caption moments are the bottom
- * bar's job. Portalled to `body`, so it can sit inside `GameFrame` (where `tier` is known)
+ * Draws the current full-cover moment over the whole screen. Caption moments are the turn
+ * banner's job. Portalled to `body`, so it can sit inside `GameFrame` (where `tier` is known)
  * without being trapped under the bars' stacking contexts. A moment only starts after mount,
  * so `document` always exists here.
  */

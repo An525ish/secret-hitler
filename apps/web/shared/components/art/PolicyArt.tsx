@@ -109,7 +109,15 @@ function GlyphAt({ icon: Icon, x, y, size }: { icon: Glyph; x: number; y: number
  * adds the sunburst medallion, the chevrons and the name plate; mini keeps a bold foil rule, the
  * glyph and a foil bar where the name sits, so it still reads at a well's size.
  */
-export function PolicyFaceArt({ p, policy, detail }: { p: string; policy: Policy; detail: CardDetail }) {
+export function PolicyFaceArt({
+  p,
+  policy,
+  detail,
+}: {
+  p: string;
+  policy: Policy;
+  detail: CardDetail;
+}) {
   const face = FACE[policy];
   const ground = (
     <>
@@ -157,12 +165,35 @@ export function PolicyFaceArt({ p, policy, detail }: { p: string; policy: Policy
       <path d={chevrons(7.4, 1)} fill="none" stroke={url(p, 'foil')} strokeWidth={0.7} />
 
       <path d={RAYS} className="stroke-brass/45" strokeWidth={0.6} />
-      <circle cx={25} cy={29} r={13} className="fill-ink-950/30" stroke={url(p, 'foil')} strokeWidth={1.1} />
-      <circle cx={25} cy={29} r={11.2} fill={url(p, 'halo')} className="stroke-brass/40" strokeWidth={0.45} />
+      <circle
+        cx={25}
+        cy={29}
+        r={13}
+        className="fill-ink-950/30"
+        stroke={url(p, 'foil')}
+        strokeWidth={1.1}
+      />
+      <circle
+        cx={25}
+        cy={29}
+        r={11.2}
+        fill={url(p, 'halo')}
+        className="stroke-brass/40"
+        strokeWidth={0.45}
+      />
       <GlyphAt icon={face.glyph} x={14} y={18} size={22} />
 
       <path d="M7 47.6H43" className="stroke-brass/50" strokeWidth={0.45} />
-      <rect x={7.5} y={49.2} width={35} height={10.2} rx={1} className="fill-ink-950/40" stroke={url(p, 'foil')} strokeWidth={0.75} />
+      <rect
+        x={7.5}
+        y={49.2}
+        width={35}
+        height={10.2}
+        rx={1}
+        className="fill-ink-950/40"
+        stroke={url(p, 'foil')}
+        strokeWidth={0.75}
+      />
       <text
         x={25}
         y={56.9}
@@ -222,7 +253,11 @@ export function PolicyBackArt({ p, detail = 'full' }: { p: string; detail?: Card
           <path d={chevrons(61.6, -1)} fill="none" className="stroke-brass/45" strokeWidth={0.7} />
         </>
       )}
-      <path d="M25 26L34 35L25 44L16 35Z" className="fill-ink-950 stroke-brass/70" strokeWidth={0.8} />
+      <path
+        d="M25 26L34 35L25 44L16 35Z"
+        className="fill-ink-950 stroke-brass/70"
+        strokeWidth={0.8}
+      />
       <path d="M25 30.2L29.8 35L25 39.8L20.2 35Z" fill={url(p, 'foil')} />
     </>
   );

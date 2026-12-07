@@ -13,21 +13,34 @@ const ID = {
   raised: 'seated-arms-raised',
 } as const;
 
-/** A forearm lying on the desk, drawn as the left one: a shaded sleeve and the bare hand. */
-const SLEEVE =
-  'M7 26.5Q6 29.5 7.2 33.2Q7.6 34.2 9 34.2L18.6 34Q19.4 33.9 19.4 33V32Q19.4 31.2 18.6 31.1L11 30.4Q10.4 28.4 9.6 26.6Z';
-const HAND = 'M18.6 31Q22.6 30.5 23.3 32.3Q23.2 34 19 34.1Z';
+/*
+ * The arms share the figure's hue and start inside its shoulder line (the torso's edge runs
+ * 19.4 24.3, 11.2 27.6, 8.9 31 here), so each sleeve grows out of the body. Shade marks the
+ * inside of the arm and the cuff; the hands are bare.
+ */
 
-/** The right arm raised, holding a ballot up beside the head. */
-const RAISED_SLEEVE =
-  'M38.6 27.6Q41.6 26.4 43.6 23.6L46.8 19.4Q47.6 18.2 47.3 16.6L46.4 12.4L43 12.8L43.8 16.6L41.6 19.8L38.2 24Z';
-const RAISED_HAND = 'M42.6 12.9Q42.4 9.4 44.6 9Q47 9 46.8 12.5Z';
+/** The left arm at rest: upper arm down the side, elbow at the desk, forearm on the desk top. */
+const ARM =
+  'M17.6 24.8Q10.8 25.4 8.7 29.2L8.2 32.6Q8.2 34.4 10 34.4L16 34.2V31.4L12.8 31Q13 29.6 13.8 28.4Q15.2 26.4 17.6 24.8Z';
+const ARM_SHADE = 'M13.8 28.4Q13 29.6 12.8 31L16 31.4V32.2L12 31.8Q12 29.8 13.8 28.4Z';
+const HAND = 'M15.6 31.4Q19.8 30.8 20.6 32.6Q20.5 34.3 15.8 34.3Z';
+const CUFF = 'M16 31.4V34.2';
+const KNUCKLES = 'M17.2 31.8Q18.8 31.5 19.6 32.2';
 
-function Sleeve({ d }: { d: string }) {
+/** The right arm up: elbow propped on the desk, forearm upright, the hand holding the ballot. */
+const RAISED_ARM =
+  'M32.4 24.9Q39.4 25.6 41.4 28.6L43.2 29.6L43 23L46.6 22.6L47.2 30.4Q47.4 32.6 45.4 32.6L41 32Q38.4 31.6 37 30Q35 27 32.4 24.9Z';
+const RAISED_SHADE = 'M41.4 28.6L43.2 29.6L43 23L44.2 22.9L44.4 30.6L41.6 30.2Z';
+const RAISED_HAND = 'M42.8 23.2Q42.4 19.4 44.8 19Q47.2 19 47 22.9Z';
+const RAISED_CUFF = 'M42.9 23.1L46.7 22.7';
+
+function Limb({ d, shade, hand, cuff }: { d: string; shade: string; hand: string; cuff: string }) {
   return (
     <>
       <path d={d} />
-      <path d={d} className="fill-ink-950/40" />
+      <path d={shade} className="fill-ink-950/35" />
+      <path d={hand} />
+      <path d={cuff} className="fill-none stroke-ink-950/45" strokeWidth="0.5" />
     </>
   );
 }
@@ -43,7 +56,10 @@ export function SeatedDefs() {
         <symbol id={ID.chair} viewBox="0 0 50 30">
           <path className="fill-ink-700" d="M7 30V8.5Q7 0.6 15 0.4H35Q43 0.6 43 8.5V30Z" />
           <path className="fill-ink-800" d="M10 30V9.4Q10 3.4 16 3.2H34Q40 3.4 40 9.4V30Z" />
-          <path className="fill-paper/10" d="M10 9.4Q10 3.4 16 3.2H34Q37 3.3 38.4 5H16.6Q11.6 5.2 11.2 10.4Z" />
+          <path
+            className="fill-paper/10"
+            d="M10 9.4Q10 3.4 16 3.2H34Q37 3.3 38.4 5H16.6Q11.6 5.2 11.2 10.4Z"
+          />
           <path
             className="fill-none stroke-brass/70"
             strokeWidth="0.6"
@@ -56,9 +72,8 @@ export function SeatedDefs() {
           </g>
         </symbol>
         <symbol id={ID.arm} viewBox="0 0 50 35">
-          <Sleeve d={SLEEVE} />
-          <path d={HAND} />
-          <path d="M20 31.5Q21.6 31.2 22.2 32" className="fill-none stroke-paper/50" strokeWidth="0.5" />
+          <Limb d={ARM} shade={ARM_SHADE} hand={HAND} cuff={CUFF} />
+          <path d={KNUCKLES} className="fill-none stroke-paper/50" strokeWidth="0.5" />
         </symbol>
         <symbol id={ID.rest} viewBox="0 0 50 35">
           <use href={`#${ID.arm}`} />
@@ -66,8 +81,7 @@ export function SeatedDefs() {
         </symbol>
         <symbol id={ID.raised} viewBox="0 0 50 35">
           <use href={`#${ID.arm}`} />
-          <Sleeve d={RAISED_SLEEVE} />
-          <path d={RAISED_HAND} />
+          <Limb d={RAISED_ARM} shade={RAISED_SHADE} hand={RAISED_HAND} cuff={RAISED_CUFF} />
         </symbol>
       </defs>
     </svg>

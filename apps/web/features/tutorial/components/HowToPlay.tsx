@@ -34,9 +34,9 @@ export function HowToPlay() {
 
       <Section title="Your role">
         <p className="text-paper-muted">
-          Tap the envelope at your seat, then hold to peek at your card. Let go and it hides, so pass the phone
-          around without worry. In 5 and 6 player games Hitler knows the Fascist. In bigger games
-          Hitler knows nobody.
+          Tap the envelope at your seat, then hold the seal to see your card. Let go and it seals
+          again, so pass the phone around without worry. In 5 and 6 player games Hitler knows the
+          Fascist. In bigger games Hitler knows nobody.
         </p>
       </Section>
 

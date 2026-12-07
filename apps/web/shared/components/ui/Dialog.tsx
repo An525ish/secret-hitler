@@ -10,6 +10,11 @@ type Props = {
   description?: string;
   /** Decorative header above the title (an icon medallion). */
   art?: ReactNode;
+  /**
+   * No panel: the caller draws the surface and the visible heading, and the title and
+   * description stay for screen readers only. Children sit straight in the dialog.
+   */
+  bare?: boolean;
   children?: ReactNode;
   className?: string;
 };
@@ -18,7 +23,8 @@ type Props = {
  * Native <dialog> opened with showModal(): the browser gives us the focus trap, inert
  * background, Escape handling and focus restore for free.
  */
-export function Dialog({ open, onClose, title, description, art, children, className }: Props) {
+export function Dialog(props: Props) {
+  const { open, onClose, title, description, art, bare = false, children, className } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -41,20 +47,25 @@ export function Dialog({ open, onClose, title, description, art, children, class
       }}
       onClick={(e) => e.target === e.currentTarget && onClose()}
       className={cn(
-        'm-auto w-[min(100%-2rem,28rem)] rounded-sheet border border-ink-700 bg-ink-900 p-6 text-paper shadow-sheet',
+        bare
+          ? 'm-auto border-0 bg-transparent p-0 text-paper'
+          : 'm-auto w-[min(100%-2rem,28rem)] rounded-sheet border border-ink-700 bg-ink-900 p-6 text-paper shadow-sheet',
         className,
       )}
     >
       {art}
-      <h2 id={titleId} className="font-display text-2xl font-bold tracking-wide uppercase">
+      <h2
+        id={titleId}
+        className={bare ? 'sr-only' : 'font-display text-2xl font-bold tracking-wide uppercase'}
+      >
         {title}
       </h2>
       {description && (
-        <p id={descriptionId} className="mt-2 text-paper-muted">
+        <p id={descriptionId} className={bare ? 'sr-only' : 'mt-2 text-paper-muted'}>
           {description}
         </p>
       )}
-      {children && <div className="mt-6">{children}</div>}
+      {children && (bare ? children : <div className="mt-6">{children}</div>)}
     </dialog>
   );
 }

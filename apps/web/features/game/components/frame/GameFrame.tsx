@@ -15,15 +15,20 @@ type Props = {
   board: BoardView;
   /** Opens the boards sheet. Stable, so the rails re-render only when the board changes. */
   onBoards: () => void;
-  /** Fills the frame. Pass `cover` on to `Stage`, so the camera and the tray share one number. */
-  children: (frame: { tier: Tier; cover: number }) => {
+  /**
+   * Fills the frame. Pass `cover` on to `Stage`, so the camera and the tray share one number;
+   * `boxHeight` is the camera box's px (0 until measured).
+   */
+  children: (frame: { tier: Tier; cover: number; boxHeight: number }) => {
     /** Top-right: the menu button. */
     menu: ReactNode;
+    /** Top-centre, in the menu's row: the turn banner. */
+    banner?: ReactNode;
     /** The full-screen chamber. */
     stage: ReactNode;
     /** Rises from the caption's top edge over the stage and the rails: the close-up tray. */
     tray?: ReactNode;
-    /** The caption, the commit and the log line, floating on the bottom fade. */
+    /** The commit and the log line, floating on the bottom fade. */
     caption: ReactNode;
     /** Dialogs that need the tier (the boards sheet). */
     sheets?: ReactNode;
@@ -37,18 +42,18 @@ const REM = 16;
 /**
  * Per tier, without the safe areas: the corner row the menu sits in, the caption under the
  * commit and log, the width of each policy rail and the gap between a rail and the room.
- * Compact grows from 52 / 134 px at 320 to 56 / 146 at 375, its rails from 36 px at 320 to
- * 44 px at 412 (Pixel 7).
+ * Compact's corner row grows from 52 px at 320 to 56 at 375, its rails from 36 px at 320 to
+ * 44 px at 412 (Pixel 7); its caption is one 56 px row with 8 px over and under it, 72 throughout.
  */
 const CHROME: Record<Tier, { top: string; bottom: string; rail: string; gap: string }> = {
   compact: {
     top: 'clamp(3.25rem, 1.8rem + 7.27cqw, 3.5rem)',
-    bottom: 'clamp(8.375rem, 4rem + 21.82cqw, 9.125rem)',
+    bottom: '4.5rem',
     rail: 'clamp(2.25rem, 0.51rem + 8.7cqw, 2.75rem)',
     gap: '0.125rem',
   },
-  medium: { top: '3.75rem', bottom: '9.75rem', rail: '3.5rem', gap: '0.5rem' },
-  wide: { top: '3.75rem', bottom: '7rem', rail: '4.5rem', gap: '0.75rem' },
+  medium: { top: '3.75rem', bottom: '7rem', rail: '3.5rem', gap: '0.5rem' },
+  wide: { top: '3.75rem', bottom: '6rem', rail: '4.5rem', gap: '0.75rem' },
 };
 
 function tierOf(width: number): Tier {
@@ -73,7 +78,7 @@ export function GameFrame({ closeUp, phase, board, onBoards, children, overlay }
   const { ref: boxRef, height: boxHeight } = useStageSize();
   const tier: Tier = tierOf(width);
   const cover = coverFor(closeUp, tier, phase, boxHeight);
-  const { menu, stage, tray, caption, sheets } = children({ tier, cover });
+  const { menu, banner, stage, tray, caption, sheets } = children({ tier, cover, boxHeight });
   const chrome = CHROME[tier];
 
   return (
@@ -112,6 +117,7 @@ export function GameFrame({ closeUp, phase, board, onBoards, children, overlay }
         {caption}
       </div>
       <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex h-(--hud-top) items-center justify-end pt-[env(safe-area-inset-top)] pr-[max(var(--hud-pad),env(safe-area-inset-right))] [--hud-pad:0.5rem] *:pointer-events-auto @[40rem]:[--hud-pad:1rem]">
+        {banner}
         {menu}
       </div>
       {sheets}

@@ -72,6 +72,7 @@ export function Stage({
               game={game}
               seats={seats}
               selected={picking?.selected ?? null}
+              rostrumCut={camera.framing.rostrumCut}
               onBoards={onBoards}
             />
           </div>
@@ -83,6 +84,7 @@ export function Stage({
               seats={seats}
               roster={roster}
               picking={picking}
+              cut={camera.framing.cut}
               onRole={onRole}
             />
           </div>

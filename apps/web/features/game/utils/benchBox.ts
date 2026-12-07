@@ -7,6 +7,8 @@ export type BoxPx = { width: number; height: number };
 export type Extent = { left: number; right: number; top: number; bottom: number };
 
 const REM = 16;
+/** `--you` on your bench's tile. */
+const YOU = 1.35;
 
 /**
  * `--bench` in `bench-tile` (`assembly-stage.css`), the width of a bench at the front of the
@@ -30,14 +32,55 @@ export function benchEm(o: Orientation, box: BoxPx, gap: number, y: number, you:
     (gap * size.gap * Math.min(box.width, box.height)) / 100,
   );
   const base = Math.min(size.max, Math.max(size.min, fit));
-  return (base * (0.6 + y * 0.005) * (you ? 1.35 : 1)) / 5;
+  return (base * (0.6 + y * 0.005) * (you ? YOU : 1)) / 5;
+}
+
+/** A box in px from a bench's point, left and up negative. */
+export type Span = { left: number; right: number; top: number; bottom: number };
+
+/**
+ * The parts of a bench another must not cover, from `Seat`, `DeskProps` and `table.css`, in px
+ * from its tile's centre. The office sign (`DeskSign`): its foot 0.9em down the tile, centred,
+ * its text 0.4em of an unscaled bench and at least 0.5rem, CHANCELLOR the widest. The raised
+ * ballot (`held-ballot`): 3.74em from the left, 1em down, tilted a little. The nameplate: a
+ * typical name at the larger, desktop minimum, at most 150 % of the tile.
+ */
+export function benchParts(
+  o: Orientation,
+  box: BoxPx,
+  gap: number,
+  bench: { y: number; you: boolean },
+) {
+  const em = benchEm(o, box, gap, bench.y, bench.you);
+  const h = Math.max((bench.you ? 7.1 : 6.3) * em, 44);
+  const top = -h / 2;
+  const font = Math.max((0.4 * em) / (bench.you ? YOU : 1), 8);
+  const foot = top + 0.9 * em;
+  const sign: Span = {
+    left: -4.15 * font,
+    right: 4.15 * font,
+    top: foot - 1.22 * font,
+    bottom: foot,
+  };
+  const w = Math.max(1.5 * em, 14);
+  const ballot: Span = {
+    left: 1.24 * em,
+    right: 1.34 * em + w,
+    top: top + em,
+    bottom: top + em + 1.4 * w,
+  };
+  const plateFont = bench.you ? Math.max(0.95 * em, 14) : Math.max(0.62 * em, 13);
+  const half = Math.min(3.75 * em, bench.you ? 2.4 * plateFont + 0.5 * em : 3 * plateFont);
+  const plateTop = top + (bench.you ? 6.15 * em : 5.08 * em - 0.77 * plateFont);
+  const plateH = (bench.you ? 1.3 : 1.54) * plateFont;
+  const plate: Span = { left: -half, right: half, top: plateTop, bottom: plateTop + plateH };
+  return { em, h, sign, ballot, plate };
 }
 
 /**
- * Everything a bench draws, from `Seat` and `DeskProps`: the 5em tile (6.3em tall, 7.1em for
- * yours), the office sign (its text at least 0.5rem), the raised ballot past the right edge,
- * the nameplates (a typical name; at most 150 % of the tile) and, at game over, the role badge
- * under the tile.
+ * Everything a bench draws: the 5em tile (6.3em tall, 7.1em for yours), the office sign over
+ * the head, the raised ballot past the right edge, the nameplates and, at game over, the role
+ * badge under the tile (`benchParts` for the first three).
  */
 export function benchExtent(
   o: Orientation,
@@ -45,21 +88,16 @@ export function benchExtent(
   gap: number,
   bench: { y: number; you: boolean; badge: boolean },
 ): Extent {
-  const em = benchEm(o, box, gap, bench.y, bench.you);
+  const { em, h, sign, ballot, plate } = benchParts(o, box, gap, bench);
   const w = Math.max(5 * em, 44);
-  const h = Math.max((bench.you ? 7.1 : 6.3) * em, 44);
-  const sign = 3.65 * Math.max(0.4 * em, 8);
-  const plateFont = bench.you ? Math.max(0.95 * em, 14) : Math.max(0.62 * em, 11);
-  const plate = Math.min(3.75 * em, bench.you ? 2.4 * plateFont + 0.5 * em : 3 * plateFont);
-  const ballot = 3.84 * em + Math.max(1.5 * em, 14) - w / 2;
   const badge = bench.badge ? 41 : 0;
-  const half = Math.max(w / 2, sign, plate, badge);
-  const plateBottom = bench.you ? 6.15 * em + 1.3 * plateFont - h / 2 : 0;
+  const half = Math.max(w / 2, sign.right, plate.right, badge);
+  const plateBottom = bench.you ? plate.bottom : 0;
   const badgeBottom = bench.badge ? h / 2 + 0.3 * em + 22 : 0;
   return {
     left: half,
-    right: Math.max(half, ballot),
-    top: h / 2,
+    right: Math.max(half, ballot.right),
+    top: Math.max(h / 2, -sign.top),
     bottom: Math.max(h / 2, plateBottom, badgeBottom),
   };
 }

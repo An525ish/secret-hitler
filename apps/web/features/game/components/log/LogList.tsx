@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { PlayerView } from '@secret-hitler/core';
 import { logLines } from '../../utils/log';
 import { cn } from '@/shared/utils/cn';
+import { ClaimSlip } from './ClaimSlip';
 
 type Props = {
   game: PlayerView;
@@ -11,11 +12,11 @@ type Props = {
   className?: string;
   /** Stick to the newest entry as the game moves. Off for end-of-game replay. */
   follow?: boolean;
-  /** No paper of its own: for use on a page that is already paper (the front page). */
+  /** No paper and no padding of its own: the caption's one-line ticker. */
   bare?: boolean;
 };
 
-/** Scrollable public history. Same lines during the game and on the replay screen. */
+/** Scrollable public history. Claims read as slips; every other entry as a line. */
 export function LogList({ game, label, className, follow = false, bare = false }: Props) {
   const lines = logLines(game);
   const endRef = useRef<HTMLLIElement>(null);
@@ -34,7 +35,7 @@ export function LogList({ game, label, className, follow = false, bare = false }
         className,
       )}
     >
-      <ol className="flex flex-col gap-1.5 p-3 text-sm leading-snug">
+      <ol className={cn('flex flex-col gap-1.5 text-sm leading-snug', bare ? 'px-0.5' : 'p-3')}>
         {lines.map((line, i) => (
           <li
             key={line.key}
@@ -46,7 +47,7 @@ export function LogList({ game, label, className, follow = false, bare = false }
               !line.tone && 'border-ink-950/15',
             )}
           >
-            {line.text}
+            {line.claim ? <ClaimSlip slip={line.claim} /> : line.text}
           </li>
         ))}
       </ol>

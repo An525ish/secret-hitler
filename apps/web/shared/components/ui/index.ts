@@ -4,9 +4,9 @@ export { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, type ButtonVariant 
 export { FlipIn, PartyCard, PolicyCard, RoleCard, VoteCard, type CardSize } from './Card';
 export { Dialog } from './Dialog';
 export { ErrorScreen, HOME_LINK } from './ErrorScreen';
-export { HoldButton } from './HoldButton';
+export { HoldButton, HoldHint } from './HoldButton';
 export { Input, INPUT_BASE } from './Input';
-export { PeekGuard } from './PeekGuard';
+export { OfficeTag } from './OfficeTag';
 export { QrCode } from './QrCode';
 export { Sheet } from './Sheet';
 export { Toaster } from './Toaster';

@@ -1,13 +1,7 @@
 import { useId, type ReactNode } from 'react';
 import { Check, X } from 'lucide-react';
 import type { Party, Policy, Role, Vote } from '@secret-hitler/core';
-import {
-  CARD,
-  PolicyArtDefs,
-  PolicyBackArt,
-  PolicyFaceArt,
-  type CardDetail,
-} from '../art';
+import { CARD, PolicyArtDefs, PolicyBackArt, PolicyFaceArt, type CardDetail } from '../art';
 import { ROLE_META } from '../../constants/game';
 import { cn } from '../../utils/cn';
 
@@ -157,7 +151,11 @@ function CardArt({
 /** Black lacquer under brass rays and a foil diamond, matching the backs on the table. */
 function Back({ size, className }: { size: CardSize; className?: string }) {
   return (
-    <CardArt size={size} className={className} draw={(p, d) => <PolicyBackArt p={p} detail={d} />} />
+    <CardArt
+      size={size}
+      className={className}
+      draw={(p, d) => <PolicyBackArt p={p} detail={d} />}
+    />
   );
 }
 
@@ -224,9 +222,16 @@ export function FlipIn({
   );
 }
 
-export function RoleCard({ role, size = 'lg' }: { role: Role; size?: CardSize }) {
+type RoleCardProps = {
+  role: Role;
+  size?: CardSize;
+  /** What screen readers hear, for a card that isn't yours: "Dee was Liberal". */
+  label?: string | undefined;
+};
+
+export function RoleCard({ role, size = 'lg', label }: RoleCardProps) {
   return (
-    <div role="img" aria-label={`Your role: ${ROLE_META[role].label}`}>
+    <div role="img" aria-label={label ?? `Your role: ${ROLE_META[role].label}`}>
       <Frame size={size} surface={ROLE_META[role].surface}>
         <Face role={role} size={size} caption="role" />
         {!isCompact(size) && (

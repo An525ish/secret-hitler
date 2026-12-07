@@ -4,6 +4,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PlayerView, RoomView } from '@secret-hitler/core';
 import { useIdentity, useIdentityHydrated } from '@/features/identity';
 import { TutorialOverlay } from '@/features/tutorial';
+import { useClaimHold } from '../hooks/useClaimHold';
 import { useMomentQueue } from '../hooks/useMomentQueue';
 import { useTurnPick } from '../hooks/useTurnPick';
 import type { Opener } from '../types';
@@ -17,6 +18,7 @@ import { GameFrame } from './frame/GameFrame';
 import { GameMenu } from './frame/GameMenu';
 import { PrimaryAction } from './frame/PrimaryAction';
 import { RoleHost } from './frame/RoleHost';
+import { TurnBanner } from './frame/TurnBanner';
 import { MomentHost } from './moments/MomentHost';
 import { MomentPoster } from './moments/MomentPoster';
 import { Stage } from './stage/Stage';
@@ -24,13 +26,16 @@ import { Stage } from './stage/Stage';
 type Props = { room: RoomView; game: PlayerView };
 
 /**
- * A seat's game screen: the chamber filling the screen between the two policy rails, the menu
- * top-right, your close-up rising over it, and the caption, commit and log floating at the bottom.
+ * A seat's game screen: the chamber filling the screen between the two policy rails, the turn
+ * banner top-centre and the menu top-right, your close-up rising over it, and the commit and log
+ * floating at the bottom.
  * Big moments, the role and the tutorial sit on top. Sheets keep their open state to themselves
  * and the room opens them through stable callbacks, so opening one never re-renders the stage.
  */
 export function Game({ room, game }: Props) {
-  const turnKey = `${game.phase}:${game.log.length}`;
+  // Claims never start a turn, so one landing keeps the open tray and its pick.
+  const turnKey = `${game.phase}:${game.log.filter((e) => e.type !== 'claim').length}`;
+  const claimHold = useClaimHold(game);
   // Starts at the newest result, so a refresh never shows an old investigation again.
   const [seenInvestigation, setSeenInvestigation] = useState(() => lastInvestigationIndex(game));
   const turn = useTurnPick(game, turnKey);
@@ -44,15 +49,15 @@ export function Game({ room, game }: Props) {
   const onBoards = useCallback(() => boards.current?.open(), []);
   const onRole = useCallback(() => role.current?.open(), []);
 
-  // A cast ballot keeps its vote tray, under the turn it opened in, until the fly-out ends.
-  const closeUp = turn.cast ? 'vote' : closeUpFor({ game, seenInvestigation });
+  // A cast ballot keeps its vote tray, under the turn it opened in, until the fly-out ends; a
+  // claim the server took keeps its tray until its stamp has been seen.
+  const closeUp = turn.cast
+    ? 'vote'
+    : (closeUpFor({ game, seenInvestigation }) ?? (claimHold === null ? null : 'claims'));
   // The dossier covers any later turn until it is closed, so that turn's commit waits too.
   const commit = closeUp !== 'investigation';
   const moment = moments.current;
-  const shot = useMemo(
-    () => shotFor({ game, viewer: game.viewerId, moment }),
-    [game, moment],
-  );
+  const shot = useMemo(() => shotFor({ game, viewer: game.viewerId, moment }), [game, moment]);
 
   return (
     <GameFrame
@@ -73,7 +78,7 @@ export function Game({ room, game }: Props) {
         </>
       }
     >
-      {({ tier, cover }) => ({
+      {({ tier, cover, boxHeight }) => ({
         menu: (
           <GameMenu
             code={room.code}
@@ -100,7 +105,9 @@ export function Game({ room, game }: Props) {
               room={room}
               game={game}
               tier={tier}
+              boxHeight={boxHeight}
               kind={closeUp}
+              claimHold={claimHold}
               pick={turn.pick}
               onChoose={turn.choose}
               cast={turn.cast?.vote ?? null}
@@ -108,6 +115,23 @@ export function Game({ room, game }: Props) {
             />
             <MomentHost game={game} tier={tier} queue={moments} />
           </>
+        ),
+        banner: (
+          <TurnBanner
+            tier={tier}
+            game={game}
+            moment={
+              moment && moments.cover === 'caption' ? (
+                <MomentPoster
+                  key={moment.at}
+                  moment={moment}
+                  game={game}
+                  tier={tier}
+                  onDone={moments.skip}
+                />
+              ) : null
+            }
+          />
         ),
         caption: (
           <CaptionFade
@@ -117,21 +141,11 @@ export function Game({ room, game }: Props) {
             primary={
               commit ? (
                 <PrimaryAction
+                  tier={tier}
                   game={game}
                   hostId={room.hostId}
                   pick={turn.pick}
                   onAccepted={turn.clear}
-                />
-              ) : null
-            }
-            moment={
-              moment && moments.cover === 'caption' ? (
-                <MomentPoster
-                  key={moment.at}
-                  moment={moment}
-                  game={game}
-                  tier={tier}
-                  onDone={moments.skip}
                 />
               ) : null
             }

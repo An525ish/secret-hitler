@@ -5,6 +5,7 @@ import { CLIENT_EVENTS, SERVER_EVENTS, type RoomClosedReason } from '@secret-hit
 import { getSocket, request, type RequestErrorCode } from '@/shared/lib/socket';
 import { useIdentity } from '@/features/identity';
 import { useRoomStore } from '../stores/roomStore';
+import type { Reassigned } from '../utils/characters';
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting';
 
@@ -15,6 +16,7 @@ export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting';
 export function useRoomConnection(code: string) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting');
   const [joinError, setJoinError] = useState<RequestErrorCode | null>(null);
+  const [reassigned, setReassigned] = useState<Reassigned | null>(null);
 
   useEffect(() => {
     const socket = getSocket();
@@ -32,8 +34,14 @@ export function useRoomConnection(code: string) {
       );
       if (!active) return;
       if (ack.ok) {
-        const { playerId, seatToken } = ack.data;
-        useIdentity.getState().saveSeat(code, { playerId, token: seatToken });
+        const { playerId, seatToken, avatar: given } = ack.data;
+        const identity = useIdentity.getState();
+        identity.saveSeat(code, { playerId, token: seatToken });
+        // Someone already had it: keep the one the server gave, so a reconnect asks for that.
+        if (given !== avatar) {
+          identity.setProfile(name, given);
+          setReassigned({ from: avatar, to: given });
+        }
         setJoinError(null);
         setStatus('connected');
       } else {
@@ -66,5 +74,5 @@ export function useRoomConnection(code: string) {
     };
   }, [code]);
 
-  return { status, joinError };
+  return { status, joinError, reassigned };
 }

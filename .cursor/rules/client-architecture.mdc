@@ -26,14 +26,14 @@ apps/web/
   features/
     identity/   name + avatar, seat tokens in localStorage
     room/       socket connection lifecycle, room store, join/leave, lobby UI
-    game/       stage (table + camera), frame (policy rails, menu, caption fade), close-ups, moments, claims, log
+    game/       stage (chamber + camera), frame (policy rails, menu, caption fade), close-ups, moments, claims, log
     tutorial/   how-to-play content, first-game overlay
       <feature>/
         components/   hooks/   stores/   utils/
         types.ts      client-only types (protocol types come from core)
         index.ts      PUBLIC API, the only import path for other slices
   shared/
-    components/ui/    Button, Card, Sheet, Dialog, PeekGuard, Avatar, Badge, Toaster
+    components/ui/    Button, Card, Sheet, Dialog, OfficeTag, Avatar, Badge, Toaster
     components/art/   decorative SVG: Character + CHARACTERS, Dove, Lizard, HitlerMark, Lamp, Glyph
     styles/           utility CSS (@utility) imported by globals.css: surfaces, table, stage
     hooks/            useIntent, useReducedMotion, usePeekHold

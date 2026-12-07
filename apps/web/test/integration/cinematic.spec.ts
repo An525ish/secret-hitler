@@ -1,5 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { WINNER, openPhone, playUntil, seatButtons, startGame } from '../helpers/players';
+import {
+  WINNER,
+  bannerTitle,
+  openPhone,
+  playUntil,
+  seatButtons,
+  startGame,
+} from '../helpers/players';
 
 const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve'];
 /** Faces sit in the card's `aria-hidden` art (screen readers hear a live line), so match the DOM. */
@@ -64,6 +71,43 @@ test('on a 320 × 568 phone every seat is on the stage and every target is thumb
       expect(height, 'target height').toBeGreaterThanOrEqual(44);
     }
   }).toPass();
+});
+
+test('on a 320 × 568 phone the turn banner keeps 12 px from the menu and shows its whole line', async ({
+  browser,
+}) => {
+  const names = ['Ada', 'Ben', 'Fay', 'Gus', 'Eve'];
+  const phones = await Promise.all(
+    names.map(() => openPhone(browser, { viewport: { width: 320, height: 568 } })),
+  );
+  await startGame(phones, names);
+  const ribbon = (phone: Page) => phone.locator('[data-banner] [data-tone]').last();
+  const expectClear = async (phone: Page, what: string) => {
+    await expect(async () => {
+      const banner = await boxOf(ribbon(phone));
+      const menu = await boxOf(phone.getByRole('button', { name: 'Menu' }));
+      expect(menu.x - (banner.x + banner.width), `${what}: gap to the menu`).toBeGreaterThanOrEqual(
+        12,
+      );
+      const clipped = await ribbon(phone)
+        .locator('span[aria-hidden]')
+        .first()
+        .evaluate((line) => line.scrollHeight > line.clientHeight + 1);
+      expect(clipped, `${what}: the line is whole`).toBe(false);
+    }).toPass();
+  };
+
+  const waiting = await phoneShowing(phones, (phone) =>
+    bannerTitle(phone).filter({ hasText: /^Waiting on / }),
+  );
+  await expectClear(waiting, 'waiting');
+
+  const voting = (phone: Page) => bannerTitle(phone).filter({ hasText: /^Vote on / });
+  await playUntil(phones, async () => {
+    for (const phone of phones) if (await voting(phone).isVisible()) return true;
+    return false;
+  });
+  await expectClear(await phoneShowing(phones, voting), 'vote');
 });
 
 test('a phone with reduced motion plays a full game to a winner', async ({ browser }) => {

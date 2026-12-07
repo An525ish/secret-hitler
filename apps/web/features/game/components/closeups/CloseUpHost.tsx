@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react';
 import type { PlayerView, RoomView, Vote } from '@secret-hitler/core';
 import type { Tier } from '../../utils/camera';
-import { lastInvestigationIndex, type CloseUpKind } from '../../utils/closeUp';
+import { claimsBeside, lastInvestigationIndex, type CloseUpKind } from '../../utils/closeUp';
 import { cue } from '../../utils/cue';
 import type { TurnPick } from '../../utils/primary';
 import { nameOf, turnActions } from '../../utils/view';
@@ -20,8 +20,12 @@ type Props = {
   room: RoomView;
   game: PlayerView;
   tier: Tier;
+  /** The camera box's px (0 until measured): a short box holds one move, like a phone. */
+  boxHeight: number;
   /** From `closeUpFor`. `null` still mounts the host, so the turn cue plays for stage picks. */
   kind: CloseUpKind | null;
+  /** From `useClaimHold`: the claim you just made, kept stamped a moment after it lands. */
+  claimHold: number | null;
   /** This turn's pick from `useTurnPick`, and its setter for ballots and cards. */
   pick: TurnPick;
   onChoose: (next: TurnPick) => void;
@@ -32,19 +36,25 @@ type Props = {
 
 function trayFor(
   kind: CloseUpKind,
-  { room, game, tier, pick, onChoose, cast, onInvestigationClosed }: Omit<Props, 'kind'>,
+  props: Omit<Props, 'kind'>,
 ): { title: string; body: ReactNode } {
-  // The turn's move comes first, so open claims never push it out of the tray: they follow it,
-  // beside it once the screen is wide. With no turn left they are the whole tray.
+  const { room, game, tier, boxHeight, claimHold, pick, onChoose, cast, onInvestigationClosed } =
+    props;
+  // One move per tray on a phone, upright or on its side: open claims wait for a tray of their
+  // own. From the medium tier, on a taller box, they sit beside the move.
+  const beside = claimsBeside(kind, game, tier, boxHeight);
   const turn = (title: string, body: ReactNode) => ({
     title,
-    body: (
-      <div className="flex flex-col gap-4 @[40rem]:flex-row @[40rem]:items-center">
+    body: beside ? (
+      <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">{body}</div>
-        <Claims game={game} beside />
+        <Claims game={game} held={claimHold} beside />
       </div>
+    ) : (
+      body
     ),
   });
+  const compact = tier === 'compact';
 
   switch (kind) {
     case 'investigation': {
@@ -60,7 +70,7 @@ function trayFor(
     case 'vote':
       return turn(
         'Your vote',
-        <VoteCloseUp game={game} roster={room.seats} pick={pick} cast={cast} onChoose={onChoose} />,
+        <VoteCloseUp game={game} pick={pick} cast={cast} onChoose={onChoose} named={!compact} />,
       );
     case 'discard':
     case 'enact':
@@ -72,6 +82,7 @@ function trayFor(
           kind={kind}
           pick={pick}
           onChoose={onChoose}
+          hint={!beside}
         />,
       );
     case 'veto':
@@ -79,7 +90,7 @@ function trayFor(
     case 'peek':
       return turn('Top of the deck', <PeekCloseUp game={game} />);
     case 'claims':
-      return { title: 'Your claim', body: <Claims game={game} /> };
+      return { title: 'Your claim', body: <Claims game={game} held={claimHold} /> };
     case 'gameOver':
       return { title: 'Replay', body: <GameOverCloseUp room={room} game={game} tier={tier} /> };
     default: {

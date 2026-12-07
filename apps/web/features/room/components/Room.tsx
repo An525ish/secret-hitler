@@ -44,7 +44,7 @@ export function Room() {
 type ConnectedProps = { code: string; onRetry: () => void; onRename: () => void };
 
 function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
-  const { status, joinError } = useRoomConnection(code);
+  const { status, joinError, reassigned } = useRoomConnection(code);
   // The store still holds the last room until this one's connection resets it.
   const view = useRoomStore((s) => (s.view?.code === code ? s.view : null));
   const closed = useRoomStore((s) => s.closed);
@@ -63,7 +63,11 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
           Connection lost. Reconnecting…
         </p>
       )}
-      {view?.game ? <Game room={view} game={view.game} /> : <Lobby code={code} room={view} />}
+      {view?.game ? (
+        <Game room={view} game={view.game} />
+      ) : (
+        <Lobby code={code} room={view} reassigned={reassigned} />
+      )}
     </>
   );
 }

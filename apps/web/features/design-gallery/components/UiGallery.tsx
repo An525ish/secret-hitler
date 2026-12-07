@@ -15,9 +15,13 @@ import {
 import { ArtGallery } from './ArtGallery';
 import { BoardGallery } from './BoardGallery';
 import { CardGallery } from './CardGallery';
+import { ClaimsGallery } from './ClaimsGallery';
 import { CloseUpGallery } from './CloseUpGallery';
+import { ControlsGallery } from './ControlsGallery';
 import { RailGallery } from './RailGallery';
+import { RecordGallery } from './RecordGallery';
 import { RegisterGallery } from './RegisterGallery';
+import { RoleGallery } from './RoleGallery';
 import { Section } from './Section';
 import { TableGallery } from './TableGallery';
 
@@ -87,6 +91,10 @@ export function UiGallery() {
       <RailGallery />
       <RegisterGallery />
       <CloseUpGallery />
+      <ClaimsGallery />
+      <RecordGallery />
+      <RoleGallery />
+      <ControlsGallery />
       <TableGallery />
 
       <Section title="Dialog">

@@ -16,7 +16,7 @@ import {
  * Vote reveals, enactments, executions and wins from the server's log, one at a time. Only
  * entries that arrive while mounted play: a refresh never replays history. Each one cues once,
  * ends on its own after `MOMENT_MS`, and Escape or `skip` ends it early. `cover` says where it
- * draws: `full` in `MomentHost`, `caption` in the caption fade.
+ * draws: `full` in `MomentHost`, `caption` in the turn banner.
  */
 export function useMomentQueue(game: PlayerView): {
   current: Moment | null;

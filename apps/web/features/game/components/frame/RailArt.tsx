@@ -1,7 +1,5 @@
-import { Ban, Trophy } from 'lucide-react';
 import type { Party, Power } from '@secret-hitler/core';
-import { PolicyArtDefs, type Glyph } from '@/shared/components/art';
-import { POWER_META, ROLE_META } from '@/shared/constants/game';
+import { INSIGNIA, InsigniaDefs, PolicyArtDefs, type InsigniaName } from '@/shared/components/art';
 
 /**
  * The rail's drawing units: a column 30 wide with a stepped cap, a well per slot and a stepped
@@ -47,31 +45,21 @@ const TINT: Record<Party, string> = {
   fascist: '[stop-color:var(--color-fascist-deep)]',
 };
 
-function GlyphSymbol({ id, icon: Icon, bold = false }: { id: string; icon: Glyph; bold?: boolean }) {
-  return (
-    <symbol id={id} viewBox="0 0 24 24" overflow="visible">
-      <Icon className={bold ? 'stroke-[2.4]' : undefined} />
-    </symbol>
-  );
-}
-
 /**
  * Everything one rail draws more than once: the card art's fills (foil, lacquer, the faction
- * patterns), the column's tint, the win well's glow and the glyphs.
+ * patterns), the insignia (medallion, laurel, its powers), the column's tint and the win glow.
  */
 export function RailDefs(props: { p: string; party: Party; powers: readonly (Power | null)[] }) {
   const { p, party, powers } = props;
-  const used = [...new Set(powers.filter((x): x is Power => x !== null))];
+  const names: InsigniaName[] = [
+    'laurel',
+    ...new Set(powers.filter((x): x is Power => x !== null)),
+  ];
   return (
     <>
       <PolicyArtDefs p={p} />
+      <InsigniaDefs p={p} names={names} />
       <defs>
-        <GlyphSymbol id={`${p}-mark`} icon={ROLE_META[party].icon} />
-        <GlyphSymbol id={`${p}-trophy`} icon={Trophy} bold />
-        <GlyphSymbol id={`${p}-veto`} icon={Ban} bold />
-        {used.map((power) => (
-          <GlyphSymbol key={power} id={`${p}-${power}`} icon={POWER_META[power].icon} bold />
-        ))}
         <linearGradient id={`${p}-tint`} x1={0} y1={0} x2={0} y2={1}>
           <stop offset={0} className={`${TINT[party]} [stop-opacity:0.95]`} />
           <stop offset={0.2} className={`${TINT[party]} [stop-opacity:0.55]`} />
@@ -92,37 +80,33 @@ export function RailDefs(props: { p: string; party: Party; powers: readonly (Pow
   );
 }
 
-/** A glyph from the defs, upright and centred on (x, y). */
-export function Mark(props: {
+/** A symbol from the defs, `size` square and centred on (x, y). */
+function Use({ href, x, y, size }: { href: string; x: number; y: number; size: number }) {
+  return <use href={href} x={x - size / 2} y={y - size / 2} width={size} height={size} />;
+}
+
+const MEDAL = 2 * (INSIGNIA.medal + 0.4);
+
+/** A bronze medallion at (x, y), `scale` of a well's, with insignia `name` struck on it. */
+export function Medallion(props: {
   p: string;
-  name: string;
+  name?: InsigniaName;
   x: number;
   y: number;
-  size: number;
-  className: string;
+  scale?: number;
 }) {
-  const { p, name, x, y, size, className } = props;
+  const { p, name, x, y, scale = 1 } = props;
   return (
-    <use
-      href={railHref(p, name)}
-      x={x - size / 2}
-      y={y - size / 2}
-      width={size}
-      height={size}
-      className={className}
-    />
+    <>
+      <Use href={railHref(p, 'medal')} x={x} y={y} size={MEDAL * scale} />
+      {name && <Use href={railHref(p, `ins-${name}`)} x={x} y={y} size={INSIGNIA.glyph * scale} />}
+    </>
   );
 }
 
-/** A glyph cut into brass: a dark groove under a brass face, offset a hair down. */
-export function Engraved(props: { p: string; name: string; x: number; y: number; size: number; bright?: boolean }) {
-  const { bright = false, ...at } = props;
-  return (
-    <>
-      <Mark {...at} y={at.y + 0.6} className="text-ink-950/90" />
-      <Mark {...at} className={bright ? 'text-brass' : 'text-brass/55'} />
-    </>
-  );
+/** The win well's laurel and crown, centred on (x, y). */
+export function Laurel({ p, x, y }: { p: string; x: number; y: number }) {
+  return <Use href={railHref(p, 'ins-laurel')} x={x} y={y} size={INSIGNIA.laurel} />;
 }
 
 /** The Liberal rail's sixth row: a foil fan, so both columns stand six rows tall. */

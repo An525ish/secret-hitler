@@ -33,10 +33,22 @@ export type Scene = {
 
 const spanOf = (values: number[]): Span => [Math.min(...values), Math.max(...values)];
 
+const stageAt = (z: number) => (q: number, o: number, g: number) =>
+  50 + z * (o - 50) + g * z * (q - o);
+
+/** Where a stage rect (the rostrum) lands at zoom `z`, before the pan. */
+export function rectAt(r: Rect, { origin, growths }: Scene, z: number, kept: boolean): Item {
+  const at = stageAt(z);
+  const xs = growths.flatMap((g) => [r.x, r.x + r.w].map((q) => at(q, origin.x, g)));
+  const ys = growths.flatMap((g) => [r.y, r.y + r.h].map((q) => at(q, origin.y, g)));
+  return { x: spanOf(xs), y: spanOf(ys), kept, bench: false };
+}
+
 /** Where every bench (and the rostrum, when framed) lands at zoom `z`, before the pan. */
-export function itemsAt({ benches, keep, rostrum, origin, growths }: Scene, z: number): Item[] {
+export function itemsAt(scene: Scene, z: number): Item[] {
+  const { benches, keep, rostrum, origin, growths } = scene;
   const s = labelScale(z);
-  const at = (q: number, o: number, g: number) => 50 + z * (o - 50) + g * z * (q - o);
+  const at = stageAt(z);
   const items = benches.map((b): Item => {
     const xs = growths.flatMap((g) => {
       const c = at(b.at.x, origin.x, g);
@@ -48,11 +60,7 @@ export function itemsAt({ benches, keep, rostrum, origin, growths }: Scene, z: n
     });
     return { x: spanOf(xs), y: spanOf(ys), kept: keep === 'all' || keep.has(b.id), bench: true };
   });
-  if (rostrum) {
-    const xs = growths.flatMap((g) => [rostrum.x, rostrum.x + rostrum.w].map((q) => at(q, origin.x, g)));
-    const ys = growths.flatMap((g) => [rostrum.y, rostrum.y + rostrum.h].map((q) => at(q, origin.y, g)));
-    items.push({ x: spanOf(xs), y: spanOf(ys), kept: true, bench: false });
-  }
+  if (rostrum) items.push(rectAt(rostrum, scene, z, true));
   return items;
 }
 
@@ -88,10 +96,13 @@ export function keptSpan(items: Item[]): { x: Span; y: Span } | null {
 export function fitZoom(scene: Scene, visible: number, most: number): number {
   const fits = (z: number) => {
     const span = keptSpan(itemsAt(scene, z));
-    return !span || (span.x[1] - span.x[0] <= 100 + EPSILON && span.y[1] - span.y[0] <= visible + EPSILON);
+    return (
+      !span ||
+      (span.x[1] - span.x[0] <= 100 + EPSILON && span.y[1] - span.y[0] <= visible + EPSILON)
+    );
   };
   if (fits(most)) return most;
-  let [low, high] = [Z.fit, most];
+  let [low, high]: number[] = [Z.fit, most];
   if (!fits(low)) return low;
   for (let i = 0; i < 30; i++) {
     const mid = (low + high) / 2;
@@ -99,6 +110,32 @@ export function fitZoom(scene: Scene, visible: number, most: number): number {
     else high = mid;
   }
   return low;
+}
+
+export const overlap = (a: Item, b: Item) =>
+  a.x[0] < b.x[1] - EPSILON &&
+  b.x[0] < a.x[1] - EPSILON &&
+  a.y[0] < b.y[1] - EPSILON &&
+  b.y[0] < a.y[1] - EPSILON;
+
+/**
+ * The farthest zoom from `low` up at which no two kept benches' footprints overlap. Benches part
+ * as the camera closes in, since their labels grow at half the stage's rate.
+ */
+export function apartZoom(scene: Scene, low: number): number {
+  const apart = (z: number) => {
+    const kept = itemsAt(scene, z).filter((i) => i.kept && i.bench);
+    return kept.every((a, i) => kept.slice(i + 1).every((b) => !overlap(a, b)));
+  };
+  if (apart(low)) return low;
+  if (!apart(Z.max)) return Z.max;
+  let [near, far]: number[] = [Z.max, low];
+  for (let i = 0; i < 30; i++) {
+    const mid = (near + far) / 2;
+    if (apart(mid)) near = mid;
+    else far = mid;
+  }
+  return near;
 }
 
 /**
@@ -121,6 +158,13 @@ function clear(item: Item, x: number, y: number, e: Edges) {
     top >= e.visible - EPSILON;
   return out || (left >= -EPSILON && right <= 100 + EPSILON && top >= -EPSILON);
 }
+
+/** Whether `item` crosses an edge at pan `p`. */
+export const crosses = (item: Item, p: Point, e: Edges) => !clear(item, p.x, p.y, e);
+
+/** The benches, by index, that cross an edge at pan `p`. */
+export const crossing = (items: Item[], p: Point, e: Edges) =>
+  items.flatMap((item, index) => (item.bench && crosses(item, p, e) ? [index] : []));
 
 /** Candidate pans on one axis, nearest the ideal first. */
 function candidates(ideal: number, edges: number[], low: number, high: number): number[] {

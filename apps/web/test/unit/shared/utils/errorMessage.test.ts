@@ -1,13 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { ErrorCode } from '@secret-hitler/core';
-import { errorMessage } from '../../../../shared/utils/errorMessage.ts';
+import { avatarTakenMessage, errorMessage } from '../../../../shared/utils/errorMessage.ts';
 
 const CODES: (ErrorCode | 'timeout')[] = [
   'invalidPayload',
   'roomNotFound',
   'roomFull',
   'nameTaken',
+  'avatarTaken',
   'gameInProgress',
   'notEnoughPlayers',
   'noGame',
@@ -30,4 +31,8 @@ test('errorMessage: every code has short copy in the product voice', () => {
     assert.ok(!copy.includes('—'), `${code}: no em dashes in UI copy`);
     assert.match(copy, /\.$/, `${code}: ends as a sentence`);
   }
+});
+
+test('avatarTakenMessage: names who holds the character and says what to do', () => {
+  assert.equal(avatarTakenMessage('Ben'), 'Ben has that character. Pick another.');
 });

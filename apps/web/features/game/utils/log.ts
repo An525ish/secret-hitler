@@ -1,14 +1,6 @@
-import {
-  HAND_SIZE,
-  type LogEntry,
-  type PlayerId,
-  type PlayerView,
-  type Vote,
-} from '@secret-hitler/core';
-import { formatClaimLabel } from './claims.ts';
+import type { LogEntry, PlayerId, PlayerView, Vote } from '@secret-hitler/core';
+import { claimSlip, type ClaimSlip } from './claims.ts';
 import { nameOf, WIN_REASON } from './view.ts';
-
-const OFFICE = { president: 'President', chancellor: 'Chancellor' } as const;
 
 function tally(votes: Record<PlayerId, Vote>): { ja: number; nein: number } {
   let ja = 0;
@@ -55,10 +47,8 @@ export function formatLogEntry(entry: LogEntry, game: PlayerView): string {
       return `${who(entry.presidentId)} made ${who(entry.targetId)} the next President`;
     case 'executed':
       return `${who(entry.presidentId)} executed ${who(entry.targetId)}`;
-    case 'claim': {
-      const handSize = entry.office === 'president' ? HAND_SIZE : HAND_SIZE - 1;
-      return `${who(entry.playerId)} claims ${formatClaimLabel(entry.liberals, handSize)} as ${OFFICE[entry.office]}`;
-    }
+    case 'claim':
+      return claimSlip(entry, game).sentence;
     case 'gameOver':
       return game.winner === 'liberal'
         ? `Liberals win. ${WIN_REASON[entry.reason]}`
@@ -75,10 +65,19 @@ function toneOf(entry: LogEntry): LogTone {
   return null;
 }
 
-export function logLines(game: PlayerView): { key: string; text: string; tone: LogTone }[] {
+type LogLine = {
+  key: string;
+  text: string;
+  tone: LogTone;
+  /** Set on claims, which draw as a slip with `text` for screen readers. */
+  claim: ClaimSlip | null;
+};
+
+export function logLines(game: PlayerView): LogLine[] {
   return game.log.map((entry, i) => ({
     key: `${i}-${entry.type}`,
     text: formatLogEntry(entry, game),
     tone: toneOf(entry),
+    claim: entry.type === 'claim' ? claimSlip(entry, game) : null,
   }));
 }

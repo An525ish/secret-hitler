@@ -60,19 +60,55 @@ export const DRIFT = 0.04;
  * Fraction of the camera box (the stage between the corner row, the rails and the caption) a close-up hides,
  * one source for the tray and the framing.
  */
-export const CLOSEUP_COVER: Record<Tier, { turn: number; claims: number; gameOver: number }> = {
-  compact: { turn: 0.5, claims: 0.3, gameOver: 0.55 },
-  medium: { turn: 0.42, claims: 0.24, gameOver: 0.55 },
-  wide: { turn: 0.38, claims: 0.22, gameOver: 0.5 },
+export const CLOSEUP_COVER: Record<
+  Tier,
+  { turn: number; vote: number; claims: number; gameOver: number }
+> = {
+  compact: { turn: 0.5, vote: 0.4, claims: 0.3, gameOver: 0.55 },
+  medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55 },
+  wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5 },
 };
 
 /** The claims tray's content in px: its title, the prompt and one row of chips, with slack. */
 export const CLAIMS_TRAY_PX = 128;
 
+const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+
+/** A tray's title row and foot padding in px (`--tray-head`, `--tray-pb` in `dispatch.css`). */
+const TRAY_FRAME = 48;
+
+/**
+ * What a phone's turn tray holds, by the box's height `h` in px: Ja! and Nein (`ballot`), a hand
+ * or the peek's cards lying down (`card`, whose top 36% tucks under the row above).
+ */
+export const PHONE_OBJECT = {
+  ballot: (h: number) => clamp(0.24 * h, 96, 140),
+  card: (h: number) => clamp(0.27 * h, 112, 168),
+} as const;
+
+/**
+ * A phone's turn tray in px, sized to its one move so the room above keeps the rest: the ballots
+ * and the picked one's 8% rise; the fan, 1.5rem for its drop and the picked card's rise and
+ * 1.5rem for the hint line (the peek's hint fits inside its drop); the veto's backs beside its
+ * note and hold.
+ */
+const PHONE_TRAY: Partial<Record<CloseUpKind, (h: number) => number>> = {
+  vote: (h) => TRAY_FRAME + 1.08 * PHONE_OBJECT.ballot(h),
+  discard: (h) => TRAY_FRAME + 48 + 0.64 * PHONE_OBJECT.card(h),
+  enact: (h) => TRAY_FRAME + 48 + 0.64 * PHONE_OBJECT.card(h),
+  peek: (h) => TRAY_FRAME + 24 + 0.64 * Math.min(PHONE_OBJECT.card(h), 157),
+  veto: () => TRAY_FRAME + 120,
+};
+
+/** A box shorter than this in px (a phone on its side) can't hold a turn tray at its share. */
+export const SHORT_BOX = 360;
+
 /**
  * Game over always leaves room for the replay, even on the table, which never gets a close-up.
- * On a short box (`stageHeight` in px) the claims tray rises until its chips fit, but never
- * past a turn's tray.
+ * A phone's turn tray is sized to its move (`PHONE_TRAY`, `stageHeight` the box's px) so the
+ * room above keeps more of the box, never past a turn's share. The claims tray rises until its
+ * chips fit, up to a turn's share. On a short box both rise toward their content, up to game
+ * over's share.
  */
 export function coverFor(
   kind: CloseUpKind | null,
@@ -83,9 +119,16 @@ export function coverFor(
   const cover = CLOSEUP_COVER[tier];
   if (phase === 'gameOver') return cover.gameOver;
   if (kind === null) return 0;
+  const tray = stageHeight > 0 ? PHONE_TRAY[kind] : undefined;
+  if (tray && tier === 'compact') return Math.min(cover.turn, tray(stageHeight) / stageHeight);
+  const short = stageHeight > 0 && stageHeight < SHORT_BOX;
+  if (tray && short) {
+    return Math.min(cover.gameOver, Math.max(cover.turn, tray(stageHeight) / stageHeight));
+  }
+  if (kind === 'vote') return cover.vote;
   if (kind !== 'claims') return cover.turn;
   const fit = stageHeight > 0 ? CLAIMS_TRAY_PX / stageHeight : 0;
-  return Math.min(cover.turn, Math.max(cover.claims, fit));
+  return Math.min(short ? cover.gameOver : cover.turn, Math.max(cover.claims, fit));
 }
 
 type Framed = { target: ShotTarget; zoom: number; drift: boolean };

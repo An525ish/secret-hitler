@@ -13,7 +13,7 @@ import {
   type ShotTarget,
   type Tier,
 } from '../../../../../features/game/utils/camera.ts';
-import { momentsSince } from '../../../../../features/game/utils/moments.ts';
+import { MOMENT_STAGE, momentsSince } from '../../../../../features/game/utils/moments.ts';
 import {
   SEATS,
   legislate,
@@ -43,10 +43,8 @@ const still = (target: ShotTarget, zoom: number, grade: Grade = 'none') => ({
 });
 /** A bystander's shot: the whole chamber, drifting toward `target`. */
 const waiting = (target: ShotTarget, grade: Grade = 'none') => ({
-  target,
-  zoom: Z.wide,
+  ...still(target, Z.wide, grade),
   drift: true,
-  grade,
 });
 
 const other = (id: string) => SEATS.find((s) => s.id !== id)!.id;
@@ -73,16 +71,17 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
   });
   assert.equal(DRIFT, 0.04);
   assert.deepEqual(CLOSEUP_COVER, {
-    compact: { turn: 0.5, claims: 0.3, gameOver: 0.55 },
-    medium: { turn: 0.42, claims: 0.24, gameOver: 0.55 },
-    wide: { turn: 0.38, claims: 0.22, gameOver: 0.5 },
+    compact: { turn: 0.5, vote: 0.4, claims: 0.3, gameOver: 0.55 },
+    medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55 },
+    wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5 },
   });
   const tiers: Tier[] = ['compact', 'medium', 'wide'];
   for (const tier of tiers) {
     const cover = CLOSEUP_COVER[tier];
     assert.equal(coverFor(null, tier, 'nominating'), 0, tier);
     assert.equal(coverFor('claims', tier, 'nominating'), cover.claims, tier);
-    for (const kind of ['investigation', 'vote', 'discard', 'enact', 'veto', 'peek'] as const) {
+    assert.equal(coverFor('vote', tier, 'voting'), cover.vote, tier);
+    for (const kind of ['investigation', 'discard', 'enact', 'veto', 'peek'] as const) {
       assert.equal(coverFor(kind, tier, 'voting'), cover.turn, `${tier} ${kind}`);
     }
     for (const kind of [null, 'gameOver', 'investigation', 'claims'] as const) {
@@ -91,26 +90,40 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
   }
 });
 
-test('coverFor: the claims tray fits its chips on short stages, and never outgrows a turn', () => {
+test('coverFor: the claims tray fits its chips, past a turn share only on a short box', () => {
   // Title 40 px, prompt 16 + 6, one row of chips 50, padding 12.
   const content = 124;
-  // Camera box heights (the screen less the pills' band and the caption): 320 × 568 and
-  // 375 × 667 phones, a 1024 × 768 tablet, a 1280 × 800 desktop, a 768 × 1024 tablet.
-  const stages: [Tier, number][] = [
-    ['compact', 382],
-    ['compact', 465],
-    ['wide', 596],
-    ['wide', 628],
-    ['medium', 808],
-  ];
-  for (const [tier, height] of stages) {
+  // Box heights: 320 × 568 and 375 × 667 phones, a 1280 × 800 desktop, a 768 × 1024 tablet.
+  const stages = { 382: 'compact', 465: 'compact', 628: 'wide', 808: 'medium' } as const;
+  for (const [box, tier] of Object.entries(stages)) {
+    const height = Number(box);
     const cover = coverFor('claims', tier, 'legislativePresident', height);
     assert.ok(cover * height >= content, `${tier} ${height}: ${cover * height} px`);
     assert.ok(cover <= CLOSEUP_COVER[tier].turn, `${tier} ${height}`);
   }
-  // A 915 × 412 landscape phone's box (196 px) is too short: claims stop at the turn's share.
-  assert.equal(coverFor('claims', 'medium', 'legislativePresident', 196), 0.42);
+  // A 915 × 412 landscape phone's 240 px box: claims rise past a turn's share, up to game over's.
+  assert.ok(coverFor('claims', 'medium', 'legislativePresident', 240) * 240 >= content);
   assert.equal(coverFor('claims', 'wide', 'voting', 2000), CLOSEUP_COVER.wide.claims);
+});
+
+test('coverFor: a phone turn tray fits its one move; a short box lifts turn trays', () => {
+  // 320 × 568, 375 × 667 and Pixel 7 boxes, with the ballots each should get. `--room` is the
+  // tray less its 48px head and foot, as the close-ups size to it.
+  const boxes = { 444: [96, 110], 539: [110, 140], 711: [120, 140] } as const;
+  for (const [box, [low, high]] of Object.entries(boxes)) {
+    const h = Number(box);
+    const room = (kind: 'vote' | 'discard' | 'peek' | 'veto') =>
+      coverFor(kind, 'compact', 'voting', h) * h - 48;
+    const ballot = room('vote') / 1.08;
+    assert.ok(ballot >= low - 1e-9 && ballot <= high + 1e-9, `${h}: ballots ${ballot}`);
+    const card = (room('discard') - 48) / 0.64;
+    assert.ok(card >= 112 - 1e-9 && card <= 168 + 1e-9, `${h}: hand ${card}`);
+    assert.ok((room('peek') - 24) / 0.64 >= 112 - 1e-9, `${h}: peek`);
+    assert.ok((room('veto') - 20) * (5 / 7) >= 56, `${h}: veto backs`);
+    const turns = (['vote', 'discard', 'peek', 'veto'] as const).map((k) => room(k) + 48);
+    assert.ok(Math.max(...turns) < CLOSEUP_COVER.compact.turn * h, `${h}: ${turns}`);
+  }
+  assert.equal(coverFor('vote', 'medium', 'voting', 240), CLOSEUP_COVER.medium.gameOver, '915');
 });
 
 test('shotFor: the President nominates from the wide shot; the rest wait on them', () => {
@@ -128,7 +141,6 @@ test('shotFor: keys name the phase, the log length and the target, and repeat', 
   const { length } = view(state, president).log;
   assert.equal(shot(state, president).key, `nominating:${length}:wide`);
   assert.equal(shot(state, president).key, shot(state, president).key);
-
   const waitingKeys = new Set(watchers(state, president).map((id) => shot(state, id).key));
   assert.equal(waitingKeys.size, 1);
 });
@@ -262,7 +274,7 @@ test('shotFor: a playing moment frames the stage from MOMENT_STAGE, the same for
 
   for (const id of watchers(after)) {
     const result = shot(after, id, vote);
-    assert.deepEqual(framed(result), still(WIDE, Z.wide), id);
+    assert.deepEqual(framed(result), still(WIDE, MOMENT_STAGE.vote.zoom), id);
     assert.equal(result.fromMoment, true, id);
   }
   assert.equal(shot(after, next).fromMoment, false);
@@ -284,5 +296,5 @@ test('shotFor: the execution moment closes in on the dead, who then watch like a
   const win = { kind: 'win', at: 99, winner: 'liberal', reason: 'hitlerExecuted' } as const;
   assert.deepEqual(framed(shot(after, president, win)), still(CRANE, Z.crane));
   const enact = { kind: 'enact', at: 98, policy: 'liberal', chaos: false } as const;
-  assert.deepEqual(framed(shot(after, president, enact)), still(WIDE, Z.wide));
+  assert.deepEqual(framed(shot(after, president, enact)), still(WIDE, MOMENT_STAGE.enact.zoom));
 });

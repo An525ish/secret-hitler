@@ -72,10 +72,12 @@ test('registerFor: names the government that enacted a Liberal policy', () => {
   const enact = lastEnactment(game);
   assert.equal(enact.policy, 'liberal');
   assert.deepEqual(registerFor(game, enact), {
+    edition: 1,
     dateline: 'Round 1',
     headline: `${name(presidentId)} and ${name(chancellorId)} enact a Liberal policy`,
     liberal: 1,
     fascist: 0,
+    power: null,
   });
 });
 
@@ -86,11 +88,26 @@ test('registerFor: names the government that enacted a Fascist policy, tracks co
   const enact = lastEnactment(game);
   assert.equal(enact.policy, 'fascist');
   assert.deepEqual(registerFor(game, enact), {
+    edition: 2,
     dateline: 'Round 2',
     headline: `${name(presidentId)} and ${name(chancellorId)} enact a Fascist policy`,
     liberal: 1,
     fascist: 1,
+    power: null,
   });
+});
+
+test('registerFor: the Fascist slot with a power names the President who must use it', () => {
+  let last = session(newGame(), 'fascist');
+  for (let i = 0; i < 8 && last.state.board.fascist < 3; i++) last = session(last.state, 'fascist');
+  assert.equal(last.state.board.fascist, 3);
+  const game = view(last.state, 'a');
+  const register = registerFor(game, lastEnactment(game));
+  assert.deepEqual(register.power, {
+    name: 'peek',
+    line: `${name(last.presidentId)} sees the next three policies`,
+  });
+  assert.equal(register.edition, register.liberal + register.fascist);
 });
 
 test('registerFor: a failed vote counts as a round but the government is the one voted in', () => {
@@ -100,17 +117,19 @@ test('registerFor: a failed vote counts as a round but the government is the one
   assert.match(register.headline, new RegExp(`^${name(presidentId)} and ${name(chancellorId)} `));
 });
 
-test('registerFor: chaos names nobody and says why', () => {
+test('registerFor: chaos names nobody, says why and grants no power', () => {
   const state = failElection(failElection(failElection(newGame())));
   const game = view(state, 'a');
   const enact = lastEnactment(game);
   assert.equal(enact.chaos, true);
   const label = enact.policy === 'liberal' ? 'Liberal' : 'Fascist';
   assert.deepEqual(registerFor(game, enact), {
+    edition: 1,
     dateline: 'Round 3 · Three failed elections',
-    headline: `The house stalls. A ${label} policy passes`,
+    headline: `The people enact a ${label} policy`,
     liberal: enact.policy === 'liberal' ? 1 : 0,
     fascist: enact.policy === 'fascist' ? 1 : 0,
+    power: null,
   });
 });
 
@@ -120,8 +139,8 @@ test('registerFor: a queued enactment shows the tracks as they stood then, not n
   const game = view(second.state, 'a');
   const [early] = momentsSince(game.log, 0).filter((m) => m.kind === 'enact');
   assert.ok(early?.kind === 'enact');
-  const { liberal, fascist } = registerFor(game, early);
-  assert.deepEqual({ liberal, fascist }, { liberal: 1, fascist: 0 });
+  const { edition, liberal, fascist } = registerFor(game, early);
+  assert.deepEqual({ edition, liberal, fascist }, { edition: 1, liberal: 1, fascist: 0 });
 });
 
 test('registerFor: public facts only, so every seat reads the same front page', () => {

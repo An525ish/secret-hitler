@@ -9,14 +9,14 @@ import { MOMENT_STAGE, type Moment, type MomentPosterProps } from '../../utils/m
 import { nameOf } from '../../utils/view';
 import { MomentBody } from './MomentBody';
 
-/** The caption fade's sizes, so a caption moment reads like the caption it replaces. */
+/** The turn banner's sizes, so a caption moment reads like the headline it replaces. */
 const LINE: Record<Tier, string> = {
-  compact: 'text-[0.9375rem] @[22.5rem]:text-lg',
-  medium: 'text-xl',
-  wide: 'text-2xl',
+  compact: 'text-[0.8125rem] @[22.5rem]:text-sm',
+  medium: 'text-base',
+  wide: 'text-lg',
 };
 
-/** One line per beat, for the caption row. Public log facts only. */
+/** One line per beat, for the turn banner. Public log facts only. */
 function lineFor(moment: Moment, game: PlayerView): string {
   switch (moment.kind) {
     case 'vote': {
@@ -39,9 +39,9 @@ function lineFor(moment: Moment, game: PlayerView): string {
 
 /**
  * THE SLOT: what a big moment looks like. `full` covers the whole screen in a static ink
- * overlay with an Assembly panel (tap anywhere to skip); `caption` is one line in the bottom
- * bar's caption row, so the stage stays visible. Both take focus on Skip and hand it back when
- * the moment ends.
+ * overlay with an Assembly panel (tap anywhere to skip); `caption` is one line in the turn
+ * banner, so the stage stays visible. Both take focus on Skip and hand it back when the moment
+ * ends.
  */
 export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) {
   const skipRef = useRef<HTMLButtonElement>(null);
@@ -50,7 +50,10 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
 
   useEffect(() => {
     const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    skipRef.current?.focus({ preventScroll: true });
+    const skip = skipRef.current;
+    // Browsers ring a scripted focus that no tap preceded; ring it only for keyboard users.
+    skip?.toggleAttribute('data-quiet', !back?.matches(':focus-visible'));
+    skip?.focus({ preventScroll: true });
     return () => back?.focus({ preventScroll: true });
   }, [at]);
 
@@ -59,9 +62,13 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
       type="button"
       ref={skipRef}
       onClick={onDone}
+      onKeyDown={(e) => e.currentTarget.removeAttribute('data-quiet')}
       className={cn(
-        'min-h-11 shrink-0 rounded-pill text-sm text-paper-muted hover:text-paper',
-        caption ? '-my-2 px-3' : 'border border-brass/40 px-6',
+        'shrink-0 rounded-pill text-sm text-paper-muted hover:text-paper',
+        'focus-visible:outline-2 focus-visible:-outline-offset-2 data-quiet:focus-visible:outline-none',
+        caption
+          ? 'relative h-7 px-2.5 font-display text-xs font-bold tracking-wider uppercase before:absolute before:inset-x-0 before:-inset-y-2'
+          : 'min-h-11 border border-brass/40 px-6',
       )}
     >
       Skip
@@ -74,7 +81,7 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
         <p
           aria-live="polite"
           className={cn(
-            'min-w-0 truncate font-display leading-none font-bold tracking-wide uppercase',
+            'min-w-0 truncate font-display leading-tight font-bold tracking-[0.08em] uppercase foil',
             LINE[tier],
           )}
         >
@@ -89,11 +96,11 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
     <div
       onClick={onDone}
       className={cn(
-        '@container fixed inset-0 z-40 flex flex-col items-center justify-center gap-6 p-6 pt-safe pb-safe',
+        '@container fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 p-4 pt-safe pb-safe @3xl:gap-6 @3xl:p-6',
         'bg-ink-950/95 text-paper transition-opacity duration-200 starting:opacity-0',
       )}
     >
-      <div aria-live="polite" className="flex w-full flex-col items-center gap-6">
+      <div aria-live="polite" className="flex min-h-0 w-full flex-col items-center gap-6">
         <MomentBody moment={moment} game={game} />
       </div>
       {skip}

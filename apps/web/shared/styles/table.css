@@ -105,12 +105,15 @@
   }
 }
 
-/* A brass office sign standing on a desk. Size it with `font-size`; colour from the caller. */
+/*
+ * A brass office sign over a seat, 1.22em tall with a 1em icon. Size it with `font-size`; colour
+ * from the caller. `benchBox.ts` measures it.
+ */
 @utility desk-sign {
   display: flex;
   align-items: center;
   gap: 0.25em;
-  padding: 0.18em 0.45em 0.14em;
+  padding: 0.12em 0.45em 0.1em;
   border-radius: 0.15em;
   font-family: var(--font-display);
   font-weight: 700;
@@ -124,14 +127,16 @@
 }
 
 /*
- * A ballot in a voter's raised hand, beside their head, sized by the bench (`em`). It rises off
- * the desk once cast; `ballot-lying` lays it on the desk once the votes are counted.
+ * A ballot in a voter's raised hand, beside their head and under the office sign, sized by the
+ * bench (`em`). It rises off the desk once cast; `ballot-counted` stands it at the desk's right
+ * end, clear of the hands, once the votes are counted.
  */
 @utility held-ballot {
+  --ballot-w: max(1.5em, 0.875rem);
   position: absolute;
   left: 3.74em;
-  top: 0.05em;
-  width: max(1.5em, 0.875rem);
+  top: 1em;
+  width: var(--ballot-w);
   aspect-ratio: 5 / 7;
   rotate: 6deg;
   transition:
@@ -147,10 +152,11 @@
   }
 }
 
-@utility ballot-lying {
-  translate: -3.4em 2.55em;
-  rotate: -12deg;
-  scale: 0.72;
+/* Centred 4.6em across, its foot on the desk top at 3.85em: moves the held centre there. */
+@utility ballot-counted {
+  translate: calc(0.86em - var(--ballot-w) * 0.5) calc(2.85em - var(--ballot-w) * 1.064);
+  rotate: 3deg;
+  scale: 0.52;
 }
 
 /* The ballot's face turning up at the division: one flip, on the face only. */

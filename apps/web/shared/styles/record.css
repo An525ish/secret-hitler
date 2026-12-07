@@ -1,0 +1,73 @@
+/*
+ * A player's public record: a dossier sheet in the close-up tray's family. Black lacquer whose
+ * top edge steps up twice to a crown carrying the title plate (`tray-title`, which reads
+ * `--crown`), edged all round in one fine brass rule. Unlike the tray it is whole: no fading
+ * foot, no dissolving ends, since it is a dialog over the room. Nothing here animates.
+ */
+@utility record-sheet {
+  --crown: clamp(10rem, 46%, 13rem);
+  --step: 1.25rem;
+  --rise: 0.375rem;
+  --crown-l: calc(50% - var(--crown) / 2);
+  --crown-r: calc(50% + var(--crown) / 2);
+  isolation: isolate;
+
+  /* The stepped outline, `--o` inside every edge: 0 for the rule, 1px for the lacquer. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: polygon(
+      var(--o) calc(var(--rise) * 2 + var(--o)),
+      calc(var(--crown-l) - var(--step) + var(--o)) calc(var(--rise) * 2 + var(--o)),
+      calc(var(--crown-l) - var(--step) + var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-l) + var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-l) + var(--o)) var(--o),
+      calc(var(--crown-r) - var(--o)) var(--o),
+      calc(var(--crown-r) - var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-r) + var(--step) - var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-r) + var(--step) - var(--o)) calc(var(--rise) * 2 + var(--o)),
+      calc(100% - var(--o)) calc(var(--rise) * 2 + var(--o)),
+      calc(100% - var(--o)) calc(100% - var(--o)),
+      var(--o) calc(100% - var(--o))
+    );
+  }
+
+  /* The brass rule: only its 1px band shows past the lacquer. */
+  &::before {
+    --o: 0px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--color-brass-strong) 55%, transparent),
+      var(--color-brass-strong) 30%,
+      color-mix(in oklch, var(--color-brass), var(--color-paper) 30%) 50%,
+      var(--color-brass-strong) 70%,
+      color-mix(in oklch, var(--color-brass-strong) 55%, transparent)
+    );
+  }
+
+  /* The lacquer: lit under the crown, sinking to ink toward its ends and foot. */
+  &::after {
+    --o: 1px;
+    background:
+      radial-gradient(
+        16rem 6rem at 50% 0%,
+        color-mix(in oklch, var(--color-brass) 10%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        120% 100% at 50% 10%,
+        transparent 60%,
+        color-mix(in oklch, var(--color-ink-950) 70%, transparent)
+      ),
+      linear-gradient(
+        180deg,
+        var(--color-ink-800),
+        var(--color-ink-900) 3rem,
+        var(--color-ink-950) 90%
+      );
+  }
+}

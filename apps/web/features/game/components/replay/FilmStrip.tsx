@@ -83,7 +83,8 @@ function currentFrame(scroller: HTMLElement, list: HTMLOListElement): number {
 
 /**
  * The game replay: one frame per round, then the cast. Swipe (native scroll snap), the round
- * buttons, or Arrow, Home and End on the strip.
+ * buttons, or Arrow, Home and End on the strip. The strip shrinks to its tray: a long round
+ * scrolls inside its own frame, so the frame's edges and the round buttons always show.
  */
 export function FilmStrip({ game, roster, tier, className }: Props) {
   const frames = useMemo(() => filmFrames(game), [game]);
@@ -99,7 +100,7 @@ export function FilmStrip({ game, roster, tier, className }: Props) {
 
   const move = (to: Move) => scrollFrames(scroller.current, list.current, to, reduced);
   const frameClass = cn(
-    'surface-paper flex shrink-0 snap-start flex-col gap-2 rounded-sm p-3',
+    'surface-paper flex shrink-0 snap-start flex-col gap-2 overflow-y-auto overscroll-y-contain rounded-sm p-3',
     FRAME_WIDTH[tier],
   );
   const who = (id: PlayerId) => ({
@@ -115,7 +116,7 @@ export function FilmStrip({ game, roster, tier, className }: Props) {
   };
 
   return (
-    <div className={cn('@container flex flex-col gap-2', TYPE[tier], className)}>
+    <div className={cn('@container flex min-h-0 flex-col gap-2', TYPE[tier], className)}>
       <section
         ref={scroller}
         aria-label="Game replay"
@@ -126,9 +127,9 @@ export function FilmStrip({ game, roster, tier, className }: Props) {
             setIndex(currentFrame(scroller.current, list.current));
           }
         }}
-        className="film-sprockets relative snap-x snap-mandatory scroll-px-3 overflow-x-auto overscroll-x-contain bg-local px-3 font-typewriter motion-safe:scroll-smooth"
+        className="film-sprockets relative min-h-0 snap-x snap-mandatory scroll-px-3 overflow-x-auto overscroll-x-contain bg-local px-3 font-typewriter motion-safe:scroll-smooth"
       >
-        <ol ref={list} className="flex w-max items-stretch gap-3">
+        <ol ref={list} className="flex h-full w-max items-stretch gap-3">
           {frames.map((frame) => {
             switch (frame.kind) {
               case 'round':
@@ -144,7 +145,7 @@ export function FilmStrip({ game, roster, tier, className }: Props) {
           })}
         </ol>
       </section>
-      <div className="flex items-center justify-center gap-2 text-paper-muted">
+      <div className="flex shrink-0 items-center justify-center gap-2 text-paper-muted">
         <button
           type="button"
           aria-label="Previous round"

@@ -3,6 +3,7 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { LobbySeat, PlayerId, PlayerView, PublicPlayer } from '@secret-hitler/core';
 import { SeatedDefs } from '@/shared/components/art';
+import { Badge } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import {
   benchLamp,
@@ -36,6 +37,8 @@ type Props = {
         onPick: (id: PlayerId) => void;
       })
     | null;
+  /** Benches the camera fades out of shot, from `Framing.cut`. */
+  cut?: readonly PlayerId[];
   /** Opens your role: the sealed envelope on your desk. */
   onRole?: () => void;
 };
@@ -95,10 +98,11 @@ function tileVars(seats: Seats, id: PlayerId) {
  * The label layer's benches, in clockwise DOM order from the viewer. Each `li` follows the camera
  * through `cam-label`, so the bench inside owns every other transition. Yours is the big one.
  * Over them, outside the "Players" list, sit the taps that aren't picks: another bench opens
- * that player's public record, your envelope opens your role. Lamps, drapes, ballots and props
- * animate only for what happens after mount.
+ * that player's public record, your envelope opens your role, and the game-over role badges, so
+ * a nearer bench never covers one. Lamps, drapes, ballots and props animate only for what
+ * happens after mount.
  */
-export function SeatLayer({ game, seats, roster, picking = null, onRole }: Props) {
+export function SeatLayer({ game, seats, roster, picking = null, cut = [], onRole }: Props) {
   const [mounted] = useState({ at: game.log.length, phase: game.phase });
   const live = game.log.length > mounted.at || game.phase !== mounted.phase;
   const [recordId, setRecordId] = useState<PlayerId | null>(null);
@@ -135,6 +139,7 @@ export function SeatLayer({ game, seats, roster, picking = null, onRole }: Props
         order,
         pick: seatPick(id, game.viewerId, picking),
         execution: picking?.kind === 'execution',
+        cut: cut.includes(id),
         lamp: benchLamp(game, player, mounted.at),
         desk,
         termLimited,
@@ -159,18 +164,15 @@ export function SeatLayer({ game, seats, roster, picking = null, onRole }: Props
             style={tileVars(seats, bench.id) ?? undefined}
             className={cn('cam-label bench-tile', bench.isYou && '[--you:1.35]')}
           >
-            <Seat
-              bench={bench}
-              sig={JSON.stringify(bench)}
-              onPick={picking ? onPick : undefined}
-            />
+            <Seat bench={bench} sig={JSON.stringify(bench)} onPick={picking ? onPick : undefined} />
           </li>
         ))}
       </ul>
       {benches.map((bench) => {
-        const record = !picks && !bench.isYou;
-        const role = bench.isYou && onRole;
-        if (!record && !role) return null;
+        const record = !picks && !bench.isYou && !bench.cut;
+        const role = bench.isYou && !bench.cut && onRole;
+        const badge = !bench.cut && bench.role;
+        if (!record && !role && !badge) return null;
         return (
           <div
             key={bench.id}
@@ -198,17 +200,20 @@ export function SeatLayer({ game, seats, roster, picking = null, onRole }: Props
                 <span className="sr-only">Your role</span>
               </button>
             )}
+            {badge && (
+              <span
+                aria-hidden
+                className="absolute top-[calc(100%+0.3em)] left-1/2 -translate-x-1/2"
+              >
+                <Badge kind={badge} className="w-max max-w-none shadow-card" />
+              </span>
+            )}
           </div>
         );
       })}
       {recordId && (
         <div className="pointer-events-auto">
-          <PlayerRecord
-            game={game}
-            playerId={recordId}
-            roster={roster}
-            onClose={closeRecord}
-          />
+          <PlayerRecord game={game} playerId={recordId} roster={roster} onClose={closeRecord} />
         </div>
       )}
     </div>

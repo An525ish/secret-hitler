@@ -1,143 +1,203 @@
 /*
- * The close-ups in the Assembly look: the tray, the red dispatch box, the ballots, the role
- * envelope and the dossier. Lighting is baked into gradients; nothing here animates by itself.
+ * The close-ups in the Assembly look: the tray, its ballots, the role envelope and the dossier.
+ * Lighting is baked into gradients; nothing here animates by itself.
  */
 
 /*
- * The sheet your move rises on: ink that thickens out of the floor under one fine gold rule,
- * which the rounded top corners taper away. No frame and no shadow, so the objects on it lead.
- * `--room` is the height left under the title for a tray's object; open claims stacked under
- * the move (phones only, they sit beside it from 40rem) take theirs out first.
+ * The tray your move rises on: black lacquer whose top edge steps up twice to a crown carrying
+ * the title plate, under one fine brass rule. Drawn on the pseudo-elements, so a lifted card may
+ * rise past the edge unclipped. Its foot thins into the caption; from 48rem its ends dissolve too.
+ * `--tray-head` is the title row (the plate and 0.5rem under it), `--tray-pb` the padding over
+ * the foot, and `--room` the height left between them for a tray's object.
  */
 @utility closeup-tray {
-  --claims-h: 0rem;
-  --room: calc(var(--cover) * var(--stage-h) - 2.25rem - var(--claims-h));
+  --tray-head: 2.5rem;
+  --tray-pb: 0.5rem;
+  --room: calc(var(--cover) * var(--stage-h) - var(--tray-head) - var(--tray-pb));
+  --crown: clamp(11rem, 52%, 14rem);
+  --step: 1.25rem;
+  --rise: 0.375rem;
+  --crown-l: calc(50% - var(--crown) / 2);
+  --crown-r: calc(50% + var(--crown) / 2);
+  --tray-foot: linear-gradient(
+    180deg,
+    var(--color-ink-950) calc(100% - 2rem),
+    color-mix(in oklch, var(--color-ink-950) 35%, transparent)
+  );
+  --tray-ends: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-ink-950) 7rem,
+    var(--color-ink-950) calc(100% - 7rem),
+    transparent
+  );
   isolation: isolate;
-  border-top: 1px solid color-mix(in oklch, var(--color-brass) 45%, transparent);
-  background:
-    radial-gradient(
-      60% 3rem at 50% 0%,
-      color-mix(in oklch, var(--color-brass) 7%, transparent),
-      transparent
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-ink-900) 55%, transparent),
-      color-mix(in oklch, var(--color-ink-950) 88%, transparent) 3.5rem,
-      color-mix(in oklch, var(--color-ink-950) 94%, transparent)
-    );
 
-  &:has([data-claims]) {
-    --claims-h: 5rem;
+  /* The stepped outline, `--o` inside the top edge: 0 for the rule, 1px for the lacquer. */
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    clip-path: polygon(
+      0 calc(var(--rise) * 2 + var(--o)),
+      calc(var(--crown-l) - var(--step) + var(--o)) calc(var(--rise) * 2 + var(--o)),
+      calc(var(--crown-l) - var(--step) + var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-l) + var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-l) + var(--o)) var(--o),
+      calc(var(--crown-r) - var(--o)) var(--o),
+      calc(var(--crown-r) - var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-r) + var(--step) - var(--o)) calc(var(--rise) + var(--o)),
+      calc(var(--crown-r) + var(--step) - var(--o)) calc(var(--rise) * 2 + var(--o)),
+      100% calc(var(--rise) * 2 + var(--o)),
+      100% 100%,
+      0 100%
+    );
   }
 
-  @container (width >= 40rem) {
-    &:has([data-claims]) {
-      --claims-h: 0rem;
+  /* The brass rule: only its 1px band shows past the lacquer. */
+  &::before {
+    --o: 0px;
+    bottom: auto;
+    height: calc(var(--rise) * 2 + 1px);
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklch, var(--color-brass-strong) 45%, transparent),
+      var(--color-brass-strong) 30%,
+      color-mix(in oklch, var(--color-brass), var(--color-paper) 30%) 50%,
+      var(--color-brass-strong) 70%,
+      color-mix(in oklch, var(--color-brass-strong) 45%, transparent)
+    );
+  }
+
+  /* The lacquer, 1px inside the rule: lit under the crown, darker toward its ends and foot. */
+  &::after {
+    --o: 1px;
+    background:
+      radial-gradient(
+        13rem 4.5rem at 50% 0%,
+        color-mix(in oklch, var(--color-brass) 10%, transparent),
+        transparent
+      ),
+      radial-gradient(
+        120% 110% at 50% 10%,
+        transparent 55%,
+        color-mix(in oklch, var(--color-ink-950) 80%, transparent)
+      ),
+      linear-gradient(
+        180deg,
+        var(--color-ink-800),
+        var(--color-ink-900) 2.5rem,
+        var(--color-ink-950) 85%
+      );
+    mask-image: var(--tray-foot);
+  }
+
+  @container (width >= 48rem) {
+    &::before {
+      mask-image: var(--tray-ends);
+    }
+
+    &::after {
+      mask-image: var(--tray-foot), var(--tray-ends);
+      mask-composite: intersect;
     }
   }
 }
 
-/* The tray's name: small Bodoni between two hairlines, quiet so the objects lead. */
+/*
+ * The tray's name, engraved in a 1.5rem brass plate on the crown, a screw at each end. The
+ * plate keeps its own height, so a close-up's `--tray-head` leaves 0.5rem clear under it.
+ */
 @utility tray-title {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  gap: 0.75rem;
-  padding: 0.5rem 1.5rem 0.25rem;
-  font-family: var(--font-headline);
-  font-size: 0.6875rem;
-  line-height: 0.875rem;
-  font-style: italic;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--color-paper-muted);
+  height: var(--tray-head, 2.25rem);
+  padding-top: 0.5rem;
 
-  &::before,
-  &::after {
-    content: '';
-    flex: 0 1 6rem;
-    min-width: 1rem;
-    height: 1px;
-    background: linear-gradient(
-      90deg,
-      transparent,
-      color-mix(in oklch, var(--color-paper) 22%, transparent)
-    );
-  }
-
-  &::after {
-    scale: -1 1;
-  }
-}
-
-/* A shallow well in the sheet that loose cards lie in (the peek). */
-@utility tray-well {
-  border-radius: var(--radius-card);
-  background: color-mix(in oklch, var(--color-ink-950) 60%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--color-paper) 8%, transparent),
-    inset 0 6px 10px -6px color-mix(in oklch, var(--color-ink-950) 90%, transparent);
-}
-
-/*
- * The opened red dispatch box: oxblood lacquer in a fine brass rim, the raised lid's edge and
- * its brass clasp standing just above. Padding leaves room for the lid; the cards lie inside.
- */
-@utility dispatch-box {
-  position: relative;
-  isolation: isolate;
-  border: 1px solid color-mix(in oklch, var(--color-brass-strong) 75%, transparent);
-  border-radius: var(--radius-card);
-  padding: 1rem 0.75rem 0.625rem;
-  background:
-    radial-gradient(
-      90% 70% at 50% 35%,
-      color-mix(in oklch, var(--color-fascist-deep), var(--color-fascist) 14%),
-      transparent
-    ),
-    linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-fascist-deep), var(--color-ink-950) 60%),
-      var(--color-fascist-deep) 28%,
-      color-mix(in oklch, var(--color-fascist-deep), var(--color-ink-950) 35%)
-    );
-  box-shadow: 0 14px 24px -14px color-mix(in oklch, var(--color-ink-950) 90%, transparent);
-
-  /* The lid's lacquer edge over the back of the box, the clasp at its middle. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: -0.4375rem 0.5rem auto;
-    z-index: -1;
-    height: 0.875rem;
-    border-radius: 0.5rem 0.5rem 0.125rem 0.125rem;
+  & > span {
+    max-width: calc(var(--crown) - 1rem);
+    height: 1.5rem;
+    overflow: hidden;
+    padding: 0.28125rem 0.9375rem 0.21875rem calc(0.9375rem + 0.2em);
+    border-radius: 0.1875rem;
+    font-family: var(--font-display);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    line-height: 1rem;
+    letter-spacing: 0.2em;
+    text-overflow: ellipsis;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: color-mix(in oklch, var(--color-ink-950), var(--color-brass-strong) 18%);
+    text-shadow: 0 1px 0 color-mix(in oklch, var(--color-paper) 55%, transparent);
     background:
-      linear-gradient(
-          180deg,
-          color-mix(in oklch, var(--color-brass), var(--color-paper) 35%),
-          var(--color-brass) 45%,
-          var(--color-brass-strong)
+      radial-gradient(
+          circle at 0.4375rem 50%,
+          color-mix(in oklch, var(--color-ink-950) 55%, transparent) 0.09rem,
+          transparent 0.13rem
         )
-        50% 100% / 2.25rem 0.625rem no-repeat,
+        no-repeat,
+      radial-gradient(
+          circle at calc(100% - 0.4375rem) 50%,
+          color-mix(in oklch, var(--color-ink-950) 55%, transparent) 0.09rem,
+          transparent 0.13rem
+        )
+        no-repeat,
       linear-gradient(
         180deg,
-        color-mix(in oklch, var(--color-fascist), var(--color-fascist-deep) 45%),
-        var(--color-fascist-deep)
+        color-mix(in oklch, var(--color-brass), var(--color-paper) 40%),
+        var(--color-brass) 45%,
+        var(--color-brass-strong)
       );
-    box-shadow: inset 0 -1px 0 var(--color-brass-strong);
+    box-shadow:
+      inset 0 1px 0 color-mix(in oklch, var(--color-paper) 70%, transparent),
+      inset 0 -1px 0 color-mix(in oklch, var(--color-ink-950) 35%, transparent);
   }
+}
 
-  /* A fine brass rule round the well. */
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0.625rem 0.25rem 0.25rem;
-    z-index: -1;
-    pointer-events: none;
-    border: 1px solid color-mix(in oklch, var(--color-brass) 20%, transparent);
-    border-radius: 0.5rem;
-  }
+/* The tray's Ja!: a cream paper ballot, faintly laid and lit from the top left. */
+@utility ballot-paper {
+  color: var(--color-ink-950);
+  background-color: color-mix(in oklch, var(--color-paper), var(--color-kraft) 14%);
+  background-image:
+    radial-gradient(
+      120% 90% at 25% 0%,
+      color-mix(in oklch, var(--color-paper) 75%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      140% 110% at 50% 45%,
+      transparent 55%,
+      color-mix(in oklch, var(--color-kraft) 40%, transparent)
+    ),
+    repeating-linear-gradient(
+      0deg,
+      color-mix(in oklch, var(--color-ink-950) 2.5%, transparent) 0 1px,
+      transparent 1px 4px
+    );
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-kraft), var(--color-ink-950) 25%),
+    var(--shadow-card);
+}
+
+/* The tray's Nein: a charcoal ballot with a soft top light, the same cut as the Ja!. */
+@utility ballot-charcoal {
+  color: var(--color-paper);
+  background-color: var(--color-ink-800);
+  background-image:
+    radial-gradient(
+      120% 80% at 25% 0%,
+      color-mix(in oklch, var(--color-paper) 10%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(170deg, var(--color-ink-700), var(--color-ink-800) 45%, var(--color-ink-900));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklch, var(--color-paper) 16%, transparent),
+    var(--shadow-card);
 }
 
 /* Ja!: an ivory marble ballot with faint grey veins in a pale brass rim. */
@@ -183,7 +243,7 @@
     0 1px 0 color-mix(in oklch, var(--color-paper) 12%, transparent);
 }
 
-/* The role envelope's lacquer body, seen from the back. Flaps are drawn over it in SVG. */
+/* The sealed role envelope on your desk: a lacquer body inside a brass rule. */
 @utility envelope {
   background:
     radial-gradient(

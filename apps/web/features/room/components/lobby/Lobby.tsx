@@ -19,8 +19,10 @@ import {
   sessionPart,
 } from '@/shared/utils/viewTransitions';
 import { SoundToggle, useIdentity } from '@/features/identity';
+import { reassignedNotice, type Reassigned } from '../../utils/characters';
 import { benchSeats, lobbyBenches } from '../../utils/lobbyBenches';
 import { BenchTag } from './BenchTag';
+import { CharacterDialog } from './CharacterDialog';
 import { InviteActions } from './InviteActions';
 import { RollCall } from './RollCall';
 import { RoomCodeBoard } from './RoomCodeBoard';
@@ -30,6 +32,8 @@ type Props = {
   code: string;
   /** `null` while the socket connects: the room shows what this phone already knows. */
   room: RoomView | null;
+  /** Set when the server gave you another character on join, because someone had yours. */
+  reassigned: Reassigned | null;
 };
 
 /**
@@ -38,9 +42,10 @@ type Props = {
  * code hangs top-left, the invite top-right, and Start sits in a bottom bar (`h-28`, which the
  * chamber's `mb-28` leaves clear) over the stage's foot.
  */
-export function Lobby({ code, room }: Props) {
+export function Lobby({ code, room, reassigned }: Props) {
   const router = useRouter();
   const [kicking, setKicking] = useState<LobbySeat | null>(null);
+  const [picking, setPicking] = useState(false);
   const { send, pending } = useIntent();
   const name = useIdentity((s) => s.name);
   const avatar = useIdentity((s) => s.avatar);
@@ -59,6 +64,7 @@ export function Lobby({ code, room }: Props) {
     });
 
   const isHost = !!room && room.youId === room.hostId;
+  const pick = () => setPicking(true);
   const tag = (seat: LobbySeat) => (
     <BenchTag
       key={seat.id}
@@ -66,8 +72,10 @@ export function Lobby({ code, room }: Props) {
       you={seat.id === room?.youId}
       host={seat.id === room?.hostId}
       onKick={isHost && seat.id !== room?.youId ? () => setKicking(seat) : undefined}
+      onPick={seat.id === room?.youId ? pick : undefined}
     />
   );
+  const notice = room && reassignedNotice(room, reassigned);
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:max-w-none lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
@@ -125,15 +133,23 @@ export function Lobby({ code, room }: Props) {
         >
           <div
             aria-busy={!room || undefined}
-            className="flex flex-col gap-7 sm:max-lg:mx-auto sm:max-lg:max-w-lg sm:max-lg:p-8 sm:max-lg:deco-frame lg:h-full lg:justify-between lg:gap-4"
+            className="flex flex-col gap-7 sm:max-lg:mx-auto sm:max-lg:max-w-lg sm:max-lg:p-8 sm:max-lg:deco-frame lg:relative lg:h-full lg:justify-between lg:gap-4"
           >
+            {notice && (
+              <p
+                role="status"
+                className="rounded-card border border-brass/40 bg-ink-900 px-4 py-3 text-center text-sm text-paper lg:absolute lg:inset-x-0 lg:bottom-14 lg:mx-auto lg:w-fit lg:max-w-xs lg:translate-y-1/2 xl:max-w-md"
+              >
+                {notice}
+              </p>
+            )}
             <InviteActions
               code={code}
               className="lg:pointer-events-auto lg:w-[25rem] lg:self-end lg:pt-2 lg:pr-10 xl:w-[29rem]"
             />
             {room ? (
               <>
-                <RollCall room={room} onKick={setKicking} />
+                <RollCall room={room} onKick={setKicking} onPick={pick} />
                 <StartBar
                   room={room}
                   onStart={() => send(CLIENT_EVENTS.gameStart, {})}
@@ -165,6 +181,7 @@ export function Lobby({ code, room }: Props) {
           </Button>
         </div>
       </Dialog>
+      {room && <CharacterDialog room={room} open={picking} onClose={() => setPicking(false)} />}
     </div>
   );
 }

@@ -2,11 +2,16 @@ import { MAX_PLAYERS, MIN_PLAYERS, type PlayerId } from '@secret-hitler/core';
 import { benchExtent } from './benchBox.ts';
 import { DRIFT, Z, type Shot } from './camera.ts';
 import {
+  apartZoom,
+  crosses,
+  crossing,
   fitZoom,
   itemsAt,
+  overlap,
   keptSpan,
   loose,
   place,
+  rectAt,
   wholeCount,
   type Bench,
   type Edges,
@@ -37,8 +42,17 @@ export type Viewport = {
 /**
  * Translate in percent of the box, applied after scaling by `z` about the box centre.
  * `focus` is the framed point in stage percent before the camera, for the drift's origin.
+ * `cut`: benches a close shot fades out, since no pan at a readable zoom takes them wholly out.
+ * `rostrumCut`: the same for the rostrum, in a shot that doesn't frame it.
  */
-export type Framing = { x: number; y: number; z: number; focus: Point };
+export type Framing = {
+  x: number;
+  y: number;
+  z: number;
+  focus: Point;
+  cut?: readonly PlayerId[];
+  rostrumCut?: boolean;
+};
 
 export type Transition = 'none' | 'move' | 'cut';
 
@@ -143,18 +157,24 @@ export function benchesOf(seats: Map<PlayerId, Point>, viewport: Viewport): Benc
  * a bystander's drift and game over frame every bench whole above the close-up (the wide shot
  * the rostrum too), as close as `zoom` allows. A close shot lands its focus mid-box above the
  * close-up, keeps the benches in `keep` whole and every other bench wholly in or wholly out of
- * the box, pulling out only when no pan manages that. The corner row never shows fog: when the
- * box is too short for that and the shot, the camera pushes in and benches that can't show
- * whole leave the shot.
+ * the box. It never pulls out past the wide shot's zoom with no close-up, nor so far that two
+ * kept benches touch: when `keep` can't fit above the close-up there, it lets kept benches go
+ * from the front (yours first, so a vote keeps the President and nominee over you). When no pan
+ * at that zoom takes every other bench wholly in or out, the ones across an edge fade (`cut`):
+ * on a phone the corner row is taller than the gap between rows. The rostrum follows the same
+ * rule: whole in a wide shot, else wholly in, wholly out or faded. The corner
+ * row never shows fog: when the box is too short for that and the shot, the camera pushes in
+ * and benches that can't show whole leave the shot.
  */
 export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Viewport): Framing {
   const aimed = aim(shot, seats, viewport) ?? WIDE_AIM;
   const { focus, zoom, all } = shot.drift ? { ...WIDE_AIM, zoom: shot.zoom } : aimed;
   const visible = 100 * (1 - viewport.cover);
+  const bounds = ROSTRUM[viewport.orientation].bounds;
   const scene: Scene = {
     benches: benchesOf(seats, viewport),
     keep: all ? 'all' : new Set(shot.keep),
-    rostrum: all && shot.target.kind !== 'crane' ? ROSTRUM[viewport.orientation].bounds : null,
+    rostrum: all && shot.target.kind !== 'crane' ? bounds : null,
     origin: aimed.focus,
     growths: shot.drift ? [1, 1 + DRIFT] : [1],
   };
@@ -167,6 +187,8 @@ export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Vi
   };
   const fog = (z: number) => edges.top - 50 + z * (50 - FOG_TOP);
   const result = (p: Point, z: number): Framing => ({ x: p.x, y: p.y, z, focus: aimed.focus });
+  const finish = (f: Framing): Framing =>
+    crosses(rectAt(bounds, scene, f.z, false), f, edges) ? { ...f, rostrumCut: true } : f;
 
   type Aimer = (items: ReturnType<typeof itemsAt>, z: number) => Point;
   const centred: Aimer = (items) => {
@@ -205,17 +227,37 @@ export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Vi
   };
   const most = Math.min(zoom, Z.max);
   const wholeZoom = clamp(fitZoom(everyone, visible, most), Z.fit, Z.max);
-  if (all) return whole(wholeZoom) ?? pushIn(everyone, wholeZoom, centred);
+  if (all) return finish(whole(wholeZoom) ?? pushIn(everyone, wholeZoom, centred));
 
-  const first = clamp(fitZoom(scene, visible, most), Z.fit, Z.max);
-  const last = Math.min(first, wholeZoom);
-  for (let step = first; ; step -= STEP) {
-    const z = Math.max(step, last);
-    const placed = place(itemsAt(scene, z), edges, ideal([], z), fog(z));
-    if (placed) return result(placed, z);
-    if (z <= last + EPSILON) break;
+  const floor = fitZoom({ ...everyone, rostrum: bounds, growths: [1] }, 100, Z.wide);
+  const settle = (s: Scene, low: number, first: number, fade: boolean): Framing | null => {
+    for (let step = first; ; step -= STEP) {
+      const z = Math.max(step, low);
+      const items = itemsAt(s, z);
+      const placed = place(fade ? items.filter((i) => i.kept) : items, edges, ideal([], z), fog(z));
+      if (placed) {
+        const held = items.filter((i) => i.kept);
+        const dropped = items.flatMap((item, i) =>
+          !item.kept && shot.keep.includes(s.benches[i]!.id) && held.some((k) => overlap(item, k))
+            ? [i]
+            : [],
+        );
+        const cut = [...crossing(items, placed, edges), ...dropped].map((i) => s.benches[i]!.id);
+        return cut.length ? { ...result(placed, z), cut: [...new Set(cut)] } : result(placed, z);
+      }
+      if (z <= low + EPSILON) return null;
+    }
+  };
+  const tails = shot.keep.length ? shot.keep.map((_, i) => shot.keep.slice(i)) : [[]];
+  for (const tail of tails) {
+    const kept: Scene = { ...scene, keep: new Set(tail) };
+    const low = apartZoom(kept, floor);
+    const first = fitZoom(kept, visible, Math.max(most, low));
+    if (first < low - EPSILON) continue;
+    const framed = settle(kept, low, first, false) ?? settle(kept, low, first, true);
+    if (framed) return finish(framed);
   }
-  return whole(last) ?? pushIn(scene, first, ideal);
+  return finish(pushIn(scene, floor, ideal));
 }
 
 /**

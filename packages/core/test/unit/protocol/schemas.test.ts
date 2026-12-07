@@ -3,6 +3,8 @@ import { describe, it } from 'node:test';
 import {
   AVATAR_COUNT,
   gameActionSchema,
+  lobbyAvatarSchema,
+  MAX_PLAYERS,
   nameSchema,
   roomCodeSchema,
   roomCreateSchema,
@@ -55,8 +57,16 @@ describe('room identifiers', () => {
     );
   });
 
-  it('there are 12 avatars', () => {
+  it('there are 12 avatars, more than a full room, so a free one always exists', () => {
     assert.equal(AVATAR_COUNT, 12);
+    assert.ok(AVATAR_COUNT > MAX_PLAYERS);
+  });
+
+  it('lobby character change: one bounded avatar', () => {
+    assert.deepEqual(lobbyAvatarSchema.parse({ avatar: 4, name: 'x' }), { avatar: 4 });
+    for (const bad of [{}, { avatar: -1 }, { avatar: AVATAR_COUNT }, { avatar: '2' }, null]) {
+      assert.equal(lobbyAvatarSchema.safeParse(bad).success, false, JSON.stringify(bad));
+    }
   });
 
   it('avatar 0 to 11 accepted, 12 and up rejected', () => {

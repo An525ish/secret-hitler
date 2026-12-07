@@ -1,12 +1,14 @@
 'use client';
 
 import { CLIENT_EVENTS, type PlayerId, type PlayerView } from '@secret-hitler/core';
-import { Button, HoldButton } from '@/shared/components/ui';
+import { Button, HoldButton, HoldHint } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
 import { useGameActions } from '../../hooks/useGameActions';
+import type { Tier } from '../../utils/camera';
 import { HOLD_MS, primaryFor, type TurnPick } from '../../utils/primary';
 
 type Props = {
+  tier: Tier;
   game: PlayerView;
   hostId: PlayerId;
   /** This turn's pick (seat, ballot or card position). */
@@ -16,21 +18,18 @@ type Props = {
 };
 
 /**
- * The caption's one commit: a hold for irreversible picks, a tap for the rest, and a hint
- * naming what to pick while nothing legal is picked. Renders nothing when there is no commit.
+ * The caption's one commit: a hold for irreversible picks, a tap for the rest. While nothing
+ * legal is picked, a hint names what to pick, except on phones, where the tray or the banner
+ * already says it. Renders nothing when there is nothing to show.
  */
-export function PrimaryAction({ game, hostId, pick, onAccepted }: Props) {
+export function PrimaryAction({ tier, game, hostId, pick, onAccepted }: Props) {
   const { act, pending: acting } = useGameActions();
   const { send, pending: ending } = useIntent();
   const primary = primaryFor({ game, hostId, pick });
   if (!primary) return null;
 
   if (primary.disabled) {
-    return (
-      <p className="flex min-h-14 w-full items-center justify-center rounded-pill border-2 border-dashed border-ink-600 px-6 text-center font-display text-lg font-bold tracking-wide text-paper-muted uppercase">
-        {primary.label}
-      </p>
-    );
+    return tier === 'compact' ? null : <HoldHint className="w-full">{primary.label}</HoldHint>;
   }
 
   const { intent, label, hold, variant } = primary;

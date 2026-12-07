@@ -3,14 +3,22 @@ import type { LobbySeat } from '@secret-hitler/core';
 import { cn } from '@/shared/utils/cn';
 import { KickButton } from './KickButton';
 
-type Props = { seat: LobbySeat; you: boolean; host: boolean; onKick?: () => void };
+type Props = {
+  seat: LobbySeat;
+  you: boolean;
+  host: boolean;
+  onKick?: () => void;
+  /** Your seat: tap it to change your character. */
+  onPick?: () => void;
+};
 
 /**
  * A seated bench's tag over the chamber, where desktop reads the roll call: the name for screen
- * readers (the plaque is art), a brass Host band over the host's head, an away mark over the
- * faded character, and the host's kick button on the desk's corner. Placed in the bench's `em`.
+ * readers (the plaque is art), a brass Host band over the head, an away mark over the faded
+ * character, the host's kick button on the desk's corner, and on your seat a button over the
+ * whole bench to change your character. Placed in the bench's `em`.
  */
-export function BenchTag({ seat, you, host, onKick }: Props) {
+export function BenchTag({ seat, you, host, onKick, onPick }: Props) {
   const away = !seat.connected;
   return (
     <>
@@ -20,6 +28,14 @@ export function BenchTag({ seat, you, host, onKick }: Props) {
         {host && ', Host'}
         {away && ', away'}
       </span>
+      {onPick && (
+        <button
+          type="button"
+          onClick={onPick}
+          aria-label="Change your character"
+          className="pointer-events-auto absolute top-[-5.2em] left-0 h-[7.2em] w-full cursor-pointer rounded-card transition-[scale] duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brass active:scale-97 active:bg-ink-950/20"
+        />
+      )}
       {host && (
         <span
           aria-hidden

@@ -46,7 +46,7 @@ test('formatLogEntry: nomination, election, enactment, and claim', () => {
   );
   assert.equal(
     formatLogEntry({ type: 'claim', playerId: president, office: 'president', liberals: 1 }, v),
-    `${named(president)} claims 2F 1L as President`,
+    `${named(president)} claims 1 Liberal and 2 Fascist as President`,
   );
 });
 
@@ -58,11 +58,18 @@ test('logLines: covers the public trail of a finished session', () => {
     actorId: chancellor,
     liberals: 0,
   });
-  const lines = logLines(view(state, 'a')).map((l) => l.text);
+  const all = logLines(view(state, 'a'));
+  const lines = all.map((l) => l.text);
   assert.ok(lines.some((t) => t.includes('nominated')));
   assert.ok(lines.some((t) => t.includes('Elected') || t.includes('Election failed')));
   assert.ok(lines.some((t) => /policy enacted/i.test(t)));
   assert.ok(lines.some((t) => t.includes('claims 2 Fascist as Chancellor')));
+
+  const claims = all.filter((l) => l.claim);
+  assert.equal(claims.length, 1);
+  assert.deepEqual(claims[0]!.claim!.hand, ['fascist', 'fascist']);
+  assert.equal(claims[0]!.claim!.office, 'chancellor');
+  assert.equal(claims[0]!.claim!.sentence, claims[0]!.text);
 });
 
 test('formatLogEntry: game over names the winning team and reason', () => {

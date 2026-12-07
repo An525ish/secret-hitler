@@ -1,3 +1,5 @@
 import base from './playwright.config';
 
-export default { ...base, use: { ...base.use, channel: undefined } };
+const config = { ...base, use: { ...base.use, channel: undefined } };
+
+export default config;

@@ -1,9 +1,9 @@
 'use client';
 
-import { Trophy, Zap } from 'lucide-react';
+import { Zap } from 'lucide-react';
 import type { Party, Power } from '@secret-hitler/core';
 import { CHAOS_AT, FASCIST_POLICIES_TO_WIN, LIBERAL_POLICIES_TO_WIN } from '@secret-hitler/core';
-import { PolicyFaceSvg } from '../art';
+import { InsigniaSvg, PolicyFaceSvg } from '../art';
 import { POWER_META, ROLE_META } from '../../constants/game';
 import { useSettled } from '../../hooks/useSettled';
 import { cn } from '../../utils/cn';
@@ -15,7 +15,7 @@ type Props = {
   /** Fascist only: the power on each slot (index 0 = first policy). */
   powers?: readonly (Power | null)[];
   vetoUnlocked?: boolean;
-  /** Square slots for the in-game board, where vertical space is tight. */
+  /** Short slots for the in-game board, where vertical space is tight; insignia shrink to fit. */
   compact?: boolean;
   /**
    * The first slot that stamps in when the board appears; earlier ones sit still. Defaults to
@@ -38,7 +38,8 @@ const EMBLEM: Record<Party, string> = { liberal: 'text-liberal', fascist: 'text-
 /**
  * A policy track as a brass board: lacquer in a gold rule, the count on a split-flap numeral
  * that falls over when it changes, and a slot per policy. Enacted slots hold the policy card's
- * own face (`PolicyFaceSvg`); empty Fascist slots show their power, and the last slot is the win.
+ * own face (`PolicyFaceSvg`); empty Fascist slots show their power on a medallion and the last
+ * slot the laurel, the same insignia as the rails (`InsigniaSvg`).
  */
 export function Track({
   party,
@@ -89,7 +90,7 @@ export function Track({
           const filled = i < enacted;
           const isWin = i === total - 1;
           const power = powers[i] ?? null;
-          const PowerIcon = power ? POWER_META[power].icon : isWin ? Trophy : null;
+          const insignia = power ?? (isWin ? 'laurel' : null);
           const slotLabel = power ? POWER_META[power].label : isWin ? `${label}s win` : null;
           return (
             <li
@@ -114,12 +115,14 @@ export function Track({
                   />
                 </span>
               ) : (
-                PowerIcon && (
-                  <PowerIcon
-                    className={cn(
-                      isWin ? 'text-brass' : 'text-brass/60',
-                      compact ? 'size-5' : 'size-2/5',
-                    )}
+                insignia && (
+                  <InsigniaSvg
+                    name={insignia}
+                    className={
+                      compact
+                        ? 'size-[calc(100%-0.375rem)] @5xl:aspect-square @5xl:h-auto @5xl:max-h-full @5xl:w-3/4'
+                        : 'aspect-square max-h-full w-3/4'
+                    }
                   />
                 )
               )}

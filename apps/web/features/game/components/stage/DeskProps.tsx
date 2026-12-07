@@ -1,37 +1,39 @@
 import type { CSSProperties } from 'react';
-import { Check, Gavel, Landmark, Search, X } from 'lucide-react';
-import type { Office, Vote } from '@secret-hitler/core';
+import { Check, Search, X } from 'lucide-react';
+import type { Vote } from '@secret-hitler/core';
 import { Arms } from '@/shared/components/art';
+import { OfficeTag } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import type { Desk } from '../../utils/benches';
 
 /*
  * The props on a bench's desk, all art (the bench's screen-reader line says what they mean),
- * sized in the bench's `em`: the desk top is at 3.75em, the bench 5em wide.
+ * sized in the bench's `em`: the desk top is at 3.75em, the bench 5em wide. The hands rest
+ * 1.6 to 2.1em from each side, so the box between them looks held and the counted ballot
+ * stands past the right elbow. `benchBox.ts` measures the sign and ballot: change both together.
  */
 
-const SIGN: Record<Office, { label: string; icon: typeof Landmark; look: string }> = {
-  president: { label: 'President', icon: Landmark, look: 'bg-brass text-ink-950' },
-  chancellor: { label: 'Chancellor', icon: Gavel, look: 'surface-paper text-ink-950' },
-};
-
-/** The brass office sign standing on the desk; it slides over from the last holder (`from`). */
-export function DeskSign({ sign, from }: { sign: NonNullable<Desk['sign']>; from?: CSSProperties }) {
-  const { label, icon: Icon, look } = SIGN[sign.office];
+/**
+ * The brass office sign over the head, its foot on the hat's crown and the same size on every
+ * bench (yours too). It slides over from the last holder's head (`from`).
+ */
+export function DeskSign({
+  sign,
+  from,
+}: {
+  sign: NonNullable<Desk['sign']>;
+  from?: CSSProperties;
+}) {
   return (
-    <span
+    <OfficeTag
       aria-hidden
+      office={sign.office}
+      nominee={sign.nominee}
+      ghost={sign.ghost}
+      size="sign"
       style={{ '--rest-x': '-50%', '--rest-y': '-100%', ...from } as CSSProperties}
-      className={cn(
-        'absolute top-[3.95em] left-1/2 desk-sign desk-travel text-[max(0.4em,0.5rem)]',
-        look,
-        (sign.nominee || sign.ghost) && 'outline-1 outline-offset-1 outline-brass outline-dashed',
-        sign.ghost && 'opacity-60',
-      )}
-    >
-      <Icon className="size-[1.15em]" strokeWidth={2.5} />
-      {sign.nominee ? 'Nominee' : label}
-    </span>
+      className="absolute top-[0.9em] left-1/2 z-1 desk-travel text-[max(calc(0.4em/var(--you,1)),0.5rem)]"
+    />
   );
 }
 
@@ -68,9 +70,10 @@ function BallotFace({ vote, className }: { vote: Vote; className?: string }) {
 }
 
 /**
- * A voter's ballot and arms. Cast: held up face down beside the head. At a division the table
- * watched: it comes down on the desk and flips face up, once, and the arms rest. Already counted
- * when the bench appeared: it just lies on the desk face up.
+ * A voter's ballot and arms. Cast: held up face down beside the head, elbow on the desk. At a
+ * division the table watched: it comes down to stand at the desk's right end, past the elbow,
+ * and flips face up, once, and the arms rest. Already counted when the bench appeared: it just
+ * stands there face up.
  */
 export function DeskBallot({
   ballot,
@@ -90,7 +93,7 @@ export function DeskBallot({
         aria-hidden
         className={cn(
           'held-ballot',
-          vote !== null && 'ballot-lying',
+          vote !== null && 'ballot-counted',
           vote !== null && !reveal && 'transition-none',
         )}
       >
@@ -105,13 +108,15 @@ export function DeskBallot({
   );
 }
 
-/** The sealed red dispatch box on the holder's desk, a brass pip per card inside. */
+/** The sealed red dispatch box between the holder's hands, a brass pip per card inside. */
 export function DeskBox({ cards, from }: { cards: number; from?: CSSProperties }) {
   return (
     <span
       aria-hidden
-      style={{ '--rest-x': '-100%', '--rest-y': '-100%', '--travel': '500ms', ...from } as CSSProperties}
-      className="absolute top-[3.95em] left-[5em] w-[1.5em] stage-dispatch desk-travel"
+      style={
+        { '--rest-x': '-50%', '--rest-y': '-100%', '--travel': '500ms', ...from } as CSSProperties
+      }
+      className="absolute top-[3.95em] left-1/2 w-[1.25em] stage-dispatch desk-travel"
     >
       {[0, 1, 2].map((i) => (
         <span key={i} className={cn('dispatch-pip', i >= cards && 'opacity-0')} />
@@ -120,13 +125,13 @@ export function DeskBox({ cards, from }: { cards: number; from?: CSSProperties }
   );
 }
 
-/** The investigation folder on the President's desk while they look into someone. */
+/** The investigation folder between the President's hands while they look into someone. */
 export function DeskDossier() {
   return (
     <span
       aria-hidden
-      style={{ '--rest-x': '-100%', '--rest-y': '-100%' } as CSSProperties}
-      className="absolute top-[3.95em] left-[5em] grid aspect-4/3 w-[1.5em] place-items-center rounded-[0.1em] dossier-folder desk-travel"
+      style={{ '--rest-x': '-50%', '--rest-y': '-100%' } as CSSProperties}
+      className="absolute top-[3.95em] left-1/2 grid aspect-4/3 w-[1.25em] place-items-center rounded-[0.1em] dossier-folder desk-travel"
     >
       <Search className="size-1/2 opacity-70" strokeWidth={2.5} />
     </span>

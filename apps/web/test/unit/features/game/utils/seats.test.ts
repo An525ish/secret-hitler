@@ -37,15 +37,44 @@ for (const o of ORIENTATIONS) {
       const points = seatPositions(n, o);
       assert.equal(points.length, n);
       for (const { x, y } of points) {
-        assert.ok(x >= 10 && x <= 90 && y >= 10 && y <= 90, `n=${n}: (${x}, ${y}) is too close`);
+        assert.ok(x >= 8 && x <= 92 && y >= 10 && y <= 92, `n=${n}: (${x}, ${y}) is too close`);
       }
     }
   });
 
-  test(`seatPositions(${o}): every bench stands on the floor's horseshoe`, () => {
+  test(`seatPositions(${o}): every bench stands on the horseshoe or a step in from it`, () => {
     for (const n of COUNTS) {
       for (const p of seatPositions(n, o)) {
+        const half =
+          FLOOR[o].rx * Math.sqrt(Math.max(0, 1 - ((p.y - CENTER.y) / FLOOR[o].ry) ** 2));
+        const out = Math.abs(p.x - CENTER.x);
+        // Points round to 0.01, which moves the ellipse's half-width at their y by up to 0.01 more.
+        assert.ok(
+          out <= half + 0.02 && out >= 0.75 * half - 0.02,
+          `n=${n}: (${p.x}, ${p.y}) is off it`,
+        );
+      }
+    }
+  });
+
+  test(`seatPositions(${o}): the benches nearest you stand on the horseshoe`, () => {
+    for (const n of COUNTS) {
+      const [, ...rest] = seatPositions(n, o);
+      for (const p of [rest[0]!, rest.at(-1)!]) {
         assert.ok(Math.abs(onEllipse(p, o) - 1) < 0.01, `n=${n}: (${p.x}, ${p.y}) is off it`);
+      }
+    }
+  });
+
+  test(`seatPositions(${o}): on a portrait floor, every second bench up an arm steps in`, () => {
+    if (o !== 'portrait') return;
+    const [, ...rest] = seatPositions(10, o);
+    const left = rest.slice(0, 5);
+    const right = rest.slice(5).reverse();
+    for (const arm of [left, right]) {
+      for (const [j, p] of arm.entries()) {
+        const on: boolean = Math.abs(onEllipse(p, o) - 1) < 0.01;
+        assert.equal(on, j % 2 === 0, `(${p.x}, ${p.y}), bench ${j + 1} from you`);
       }
     }
   });

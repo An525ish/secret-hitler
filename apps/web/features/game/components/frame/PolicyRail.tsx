@@ -3,7 +3,7 @@
 import { memo, useId, type CSSProperties } from 'react';
 import type { BoardView, Party, Policy, Power } from '@secret-hitler/core';
 import { FASCIST_POLICIES_TO_WIN, LIBERAL_POLICIES_TO_WIN } from '@secret-hitler/core';
-import { CARD, PolicyFaceArt } from '@/shared/components/art';
+import { CARD, FoilEmblem, PolicyFaceArt, WaxSeal } from '@/shared/components/art';
 import { ROLE_META } from '@/shared/constants/game';
 import { useSettled } from '@/shared/hooks/useSettled';
 import { cn } from '@/shared/utils/cn';
@@ -11,9 +11,9 @@ import { stampsIn } from '@/shared/utils/settled';
 import {
   BODY,
   DecoRule,
-  Engraved,
   Fan,
-  Mark,
+  Laurel,
+  Medallion,
   RAIL,
   RAIL_HEIGHT,
   RailDefs,
@@ -157,16 +157,17 @@ function Column({ p }: { p: string }) {
   );
 }
 
-/** The cap: the party mark in brass over the count in foil, which drops in when it changes. */
+/** The cap: the party's emblem struck in foil on a medallion, over the count, which drops in. */
 function Head(props: { p: string; party: Party; enacted: number; settled: number }) {
   const { p, party, enacted, settled } = props;
   return (
     <>
-      <Mark p={p} name="mark" x={MID} y={12} size={9.5} className="text-brass" />
+      <Medallion p={p} x={MID} y={11.2} scale={0.8} />
+      <FoilEmblem p={p} id="mark" icon={ROLE_META[party].icon} x={MID} y={11.2} size={10} />
       <g key={enacted} className={cn(stampsIn(enacted - 1, settled, enacted) && 'rail-stamp')}>
         <text
           x={MID}
-          y={26}
+          y={27.2}
           textAnchor="middle"
           className="font-display font-black"
           fill={railFill(p, 'foil')}
@@ -198,9 +199,19 @@ function Well(props: {
     <g>
       {/* The recess: dark, shadowed along its top edge, caught by light along its lip. */}
       <rect x={WX} y={top} width={WW} height={WH} rx={1.6} className="fill-ink-950/90" />
-      {win && !filled && <rect x={WX} y={top} width={WW} height={WH} rx={1.6} fill={railFill(p, 'glow')} />}
-      <path d={`M${WX + 1} ${top + 0.7}H${WX + WW - 1}`} className="stroke-ink-950" strokeWidth={1.2} />
-      <path d={`M${WX + 1.2} ${top + WH - 0.4}H${WX + WW - 1.2}`} className="stroke-brass/30" strokeWidth={0.5} />
+      {win && !filled && (
+        <rect x={WX} y={top} width={WW} height={WH} rx={1.6} fill={railFill(p, 'glow')} />
+      )}
+      <path
+        d={`M${WX + 1} ${top + 0.7}H${WX + WW - 1}`}
+        className="stroke-ink-950"
+        strokeWidth={1.2}
+      />
+      <path
+        d={`M${WX + 1.2} ${top + WH - 0.4}H${WX + WW - 1.2}`}
+        className="stroke-brass/30"
+        strokeWidth={0.5}
+      />
       <rect
         x={WX}
         y={top}
@@ -231,9 +242,9 @@ function Well(props: {
           </svg>
         </g>
       ) : win ? (
-        <Engraved p={p} name="trophy" x={MID} y={cy} size={12} bright />
+        <Laurel p={p} x={MID} y={cy} />
       ) : (
-        power && <Engraved p={p} name={power} x={MID} y={cy} size={10.5} />
+        power && <Medallion p={p} name={power} x={MID} y={cy} />
       )}
       {win && <Crown p={p} y={top} />}
     </g>
@@ -246,15 +257,7 @@ function Crown({ p, y }: { p: string; y: number }) {
   return <path d={d} fill={railFill(p, 'foil')} className="stroke-ink-950" strokeWidth={0.5} />;
 }
 
-/** The veto, unlocked: an oxblood wax seal in a brass ring on the fifth well's inner corner. */
+/** The veto, unlocked: a wax seal pressed on the fifth well's inner corner. */
 function VetoSeal({ p }: { p: string }) {
-  const x = WX + 2.6;
-  const y = wellTop(VETO_SLOT) + 3;
-  return (
-    <g>
-      <circle cx={x} cy={y} r={4.6} className="fill-fascist-deep stroke-ink-950" strokeWidth={0.8} />
-      <circle cx={x} cy={y} r={3.7} fill="none" stroke={railFill(p, 'foil')} strokeWidth={0.7} />
-      <Mark p={p} name="veto" x={x} y={y} size={4.6} className="text-paper" />
-    </g>
-  );
+  return <WaxSeal p={p} x={WX + 3.2} y={wellTop(VETO_SLOT) + 3.6} />;
 }

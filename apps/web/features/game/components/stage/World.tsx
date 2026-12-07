@@ -19,6 +19,8 @@ type Props = {
   selected?: PlayerId | null;
   /** Opens the boards sheet: the rostrum (lamp, tracker, deck and discard) is its one trigger. */
   onBoards?: () => void;
+  /** The camera fades the rostrum out of shot, from `Framing.rostrumCut`. */
+  rostrumCut?: boolean;
 };
 
 /** Tilt (degrees) between neighbours in a fan of cards. */
@@ -46,7 +48,7 @@ function useLeaving<T extends { key: string }>(items: T[]) {
  * on the benches. Card backs and public counts only. Cards travel only for what happens after
  * mount; a mid-game load just shows them.
  */
-export function World({ game, seats, onBoards }: Props) {
+export function World({ game, seats, onBoards, rostrumCut = false }: Props) {
   const cards = tableCards(game);
   const leftCards = useLeaving(cards);
   const [mounted] = useState({ at: game.log.length, phase: game.phase });
@@ -92,7 +94,7 @@ export function World({ game, seats, onBoards }: Props) {
           />
         );
       })}
-      <Rostrum game={game} onBoards={onBoards} />
+      <Rostrum game={game} onBoards={onBoards} cut={rostrumCut} />
       {backs.map(({ card, at, fading }) => {
         if (!at) return null;
         return (

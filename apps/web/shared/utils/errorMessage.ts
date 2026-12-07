@@ -6,6 +6,7 @@ const MESSAGES: Record<ErrorCode | 'timeout', string> = {
   roomNotFound: 'Room not found. Check the code.',
   roomFull: 'This room is full. Ten players max.',
   nameTaken: 'Someone here already has that name. Pick another.',
+  avatarTaken: 'Someone here already has that character. Pick another.',
   gameInProgress: 'A game is already running in this room. Wait for it to end.',
   notEnoughPlayers: 'You need at least 5 players to start.',
   noGame: 'There is no game running right now.',
@@ -23,4 +24,9 @@ const MESSAGES: Record<ErrorCode | 'timeout', string> = {
 
 export function errorMessage(code: ErrorCode | 'timeout'): string {
   return MESSAGES[code];
+}
+
+/** `avatarTaken` when the view says who holds it. */
+export function avatarTakenMessage(owner: string): string {
+  return `${owner} has that character. Pick another.`;
 }

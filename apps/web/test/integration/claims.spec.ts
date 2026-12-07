@@ -3,9 +3,7 @@ import { openPhone, playUntil, startGame } from '../helpers/players';
 
 const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve'];
 
-test('after a session, officers tap a claim chip and it lands in the game log', async ({
-  browser,
-}) => {
+test('after a session, officers tap a claim and it lands in the game log', async ({ browser }) => {
   const phones = await Promise.all(NAMES.map(() => openPhone(browser)));
   await startGame(phones, NAMES);
 
@@ -26,11 +24,15 @@ test('after a session, officers tap a claim chip and it lands in the game log', 
   );
 
   const chip = chips!.getByRole('button').first();
-  const label = (await chip.textContent())?.trim() ?? '';
+  const label = (await chip.getAttribute('aria-label'))?.replace(/^Claim /, '') ?? '';
   await chip.click();
 
   await expect(chips!).toHaveCount(0);
+  // The log draws a claim as a slip and reads it out Liberals first:
+  // "2 Fascist, 1 Liberal" is "1 Liberal and 2 Fascist".
+  const mixed = /^(\d) Fascist, (\d) Liberal$/.exec(label);
+  const spoken = mixed ? `${mixed[2]} Liberal and ${mixed[1]} Fascist` : label;
   await expect(chips!.page().getByRole('region', { name: 'Game log' })).toContainText(
-    new RegExp(`claims ${label.replace(/\s+/g, '\\s+')} as (President|Chancellor)`),
+    new RegExp(`claims ${spoken.replace(/\s+/g, '\\s+')} as (President|Chancellor)`),
   );
 });

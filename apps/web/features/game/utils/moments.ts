@@ -36,7 +36,7 @@ export const MOMENT_MS: Record<MomentKind, number> = {
 /** Where a moment points the camera. `subject` is the player it is about (the executed one). */
 type MomentTarget = Extract<ShotTarget, { kind: 'wide' | 'deck' | 'crane' }> | { kind: 'subject' };
 
-/** The stage under a moment. `caption` swaps only the caption fade's line, so the table shows. */
+/** The stage under a moment. `caption` swaps only the turn banner's line, so the table shows. */
 export type MomentStage = {
   target: MomentTarget;
   zoom: number;

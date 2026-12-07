@@ -101,7 +101,12 @@ describe('joinRoom: reclaiming a seat with its token', () => {
       { code: room.code, name: 'Player 1', avatar: 1, seatToken: p1.seatToken },
       'c-new',
     );
-    assert.deepEqual(again, { code: room.code, playerId: p1.playerId, seatToken: p1.seatToken });
+    assert.deepEqual(again, {
+      code: room.code,
+      playerId: p1.playerId,
+      seatToken: p1.seatToken,
+      avatar: 1,
+    });
     assert.equal(room.seats.length, 2);
     assert.equal(room.seats[1]!.connectionId, 'c-new');
   });
@@ -152,6 +157,49 @@ describe('joinRoom: reclaiming a seat with its token', () => {
     );
     assert.equal(room.seats.length, 3);
     assert.notEqual(result.seatToken, 'f'.repeat(32));
+  });
+});
+
+describe('joinRoom: characters are unique in a room', () => {
+  const avatars = (room: { seats: { avatar: number }[] }) => room.seats.map((s) => s.avatar);
+
+  it('keeps a free character', () => {
+    const { ctx } = makeCtx();
+    const { room } = seedRoom(ctx, 2);
+    const result = joinRoom(ctx, { code: room.code, name: 'Ben', avatar: 7 }, 'c');
+    assert.deepEqual(avatars(room), [0, 1, 7]);
+    assert.equal(result.avatar, 7);
+  });
+
+  it('a taken character is swapped for the first free one', () => {
+    const { ctx } = makeCtx();
+    const { room } = seedRoom(ctx, 1);
+    joinRoom(ctx, { code: room.code, name: 'Ben', avatar: 2 }, 'c1');
+    const result = joinRoom(ctx, { code: room.code, name: 'Cy', avatar: 2 }, 'c2');
+    assert.deepEqual(avatars(room), [0, 2, 1]);
+    assert.equal(result.avatar, 1, 'the ack says which character you got');
+  });
+
+  it('a full room of joins asking for the same character never shares one', () => {
+    const { ctx } = makeCtx();
+    const { room } = seedRoom(ctx, 1);
+    for (let i = 1; i < 10; i++) {
+      joinRoom(ctx, { code: room.code, name: `Same ${i}`, avatar: 0 }, `c${i}`);
+    }
+    assert.equal(new Set(avatars(room)).size, 10);
+    assert.deepEqual(avatars(room), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  });
+
+  it('a returning seat keeps its own character when it asks for a taken one', () => {
+    const { ctx } = makeCtx();
+    const { room, players } = seedRoom(ctx, 3);
+    const result = joinRoom(
+      ctx,
+      { code: room.code, name: 'Player 1', avatar: 2, seatToken: players[1]!.seatToken },
+      'c-new',
+    );
+    assert.deepEqual(avatars(room), [0, 1, 2]);
+    assert.equal(result.avatar, 1);
   });
 });
 

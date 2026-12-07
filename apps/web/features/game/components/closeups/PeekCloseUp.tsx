@@ -13,8 +13,8 @@ type Props = { game: PlayerView };
 const FAN = ['-rotate-6 translate-y-1', '-ml-4', '-ml-4 rotate-6 translate-y-1'];
 
 /**
- * The top three policies, face down in a fan. One hold over the fan stands all three up with
- * their faces showing, top card first; letting go lays them down and unmounts the faces.
+ * The top three policies, face down in a fan on the tray. One hold over the fan stands all three
+ * up with their faces showing, top card first; letting go lays them down and unmounts the faces.
  * "Done" is the caption's commit.
  */
 export function PeekCloseUp({ game }: Props) {
@@ -23,15 +23,17 @@ export function PeekCloseUp({ game }: Props) {
   const policies = game.peek ?? [];
 
   return (
-    <div className="flex flex-col items-center gap-2">
+    // Like the hand: a lying card needs about 64% of its height and the fan pulls up over the
+    // rest; held it stands up over the title. The room left under the hint line and the fan's
+    // drop, the fan's overlap across.
+    <div className="@container flex w-full flex-col items-center gap-1 [--card-w:clamp(2.5rem,min((var(--room)_-_1.5rem)*5/7/0.64,(100cqw_+_1rem)/3),7rem)] [--card-h:calc(var(--card-w)*7/5)]">
       <button
         type="button"
         aria-label="Hold to see the top three policies"
         aria-expanded={peek.revealed}
         aria-controls={readoutId}
         {...peek.handlers}
-        // A 5:7 card as tall as the tray's room leaves under the well's edges and the hint line.
-        className="no-callout flex touch-none justify-center px-5 pt-3 pb-2 select-none tray-well active:scale-99 [--card-w:clamp(2.5rem,(var(--room)_-_3.75rem)*5/7,6.5rem)]"
+        className="no-callout flex touch-none justify-center rounded-card px-2 -mt-[calc(var(--card-h)*0.36)] select-none active:scale-99"
       >
         {policies.map((policy, i) => (
           <span key={i} aria-hidden className={cn('tilt-row block', FAN[i])}>

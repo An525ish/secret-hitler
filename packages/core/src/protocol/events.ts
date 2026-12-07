@@ -3,6 +3,7 @@ import type { EngineErrorCode, PlayerId } from '../engine/types.ts';
 import type {
   emptySchema,
   gameActionSchema,
+  lobbyAvatarSchema,
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
@@ -13,6 +14,7 @@ export const CLIENT_EVENTS = {
   roomCreate: 'room:create',
   roomJoin: 'room:join',
   roomLeave: 'room:leave',
+  lobbyAvatar: 'lobby:avatar',
   lobbyKick: 'lobby:kick',
   gameStart: 'game:start',
   gameAction: 'game:action',
@@ -33,6 +35,7 @@ export type ErrorCode =
   | 'roomNotFound'
   | 'roomFull'
   | 'nameTaken'
+  | 'avatarTaken'
   | 'gameInProgress'
   | 'notEnoughPlayers'
   | 'noGame'
@@ -49,6 +52,8 @@ export interface JoinResult {
   playerId: PlayerId;
   /** Keep it to reclaim this seat after a refresh. Never shown to other players. */
   seatToken: string;
+  /** The seat's character: the one asked for, unless another seat already had it. */
+  avatar: number;
 }
 
 export type RoomClosedReason = 'kicked' | 'openedElsewhere' | 'removed' | 'expired';
@@ -63,6 +68,7 @@ export interface ClientToServerEvents {
   [CLIENT_EVENTS.roomCreate]: Intent<typeof roomCreateSchema, JoinResult>;
   [CLIENT_EVENTS.roomJoin]: Intent<typeof roomJoinSchema, JoinResult>;
   [CLIENT_EVENTS.roomLeave]: Intent<typeof emptySchema>;
+  [CLIENT_EVENTS.lobbyAvatar]: Intent<typeof lobbyAvatarSchema>;
   [CLIENT_EVENTS.lobbyKick]: Intent<typeof lobbyKickSchema>;
   [CLIENT_EVENTS.gameStart]: Intent<typeof emptySchema>;
   [CLIENT_EVENTS.gameAction]: Intent<typeof gameActionSchema>;

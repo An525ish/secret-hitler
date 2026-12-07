@@ -22,12 +22,6 @@ export function RoleHost({ game, youId, roster, held, ref }: Props) {
   useImperativeHandle(ref, () => ({ open: () => setOpen(true) }), []);
 
   return (
-    <RoleDialog
-      game={game}
-      youId={youId}
-      roster={roster}
-      open={open && !held}
-      onClose={close}
-    />
+    <RoleDialog game={game} youId={youId} roster={roster} open={open && !held} onClose={close} />
   );
 }

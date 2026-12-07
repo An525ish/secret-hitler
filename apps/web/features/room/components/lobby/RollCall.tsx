@@ -2,14 +2,14 @@ import { MAX_PLAYERS, type LobbySeat, type RoomView } from '@secret-hitler/core'
 import { openSeats, rollCall } from '../../utils/rollCall';
 import { DossierBack, DossierCard } from './DossierCard';
 
-type Props = { room: RoomView; onKick: (seat: LobbySeat) => void };
+type Props = { room: RoomView; onKick: (seat: LobbySeat) => void; onPick: () => void };
 
 /**
  * All ten seats as dossier portraits: yours first, then the rest in join order, then a face-down
- * card for each seat still open. The host can kick anyone but themself. Desktop reads the roll
- * call off the chamber's benches instead (`BenchTag`).
+ * card for each seat still open. Tap yours to change your character; the host can kick anyone
+ * but themself. Desktop reads the roll call off the chamber's benches instead (`BenchTag`).
  */
-export function RollCall({ room, onKick }: Props) {
+export function RollCall({ room, onKick, onPick }: Props) {
   const isHost = room.youId === room.hostId;
 
   return (
@@ -34,6 +34,7 @@ export function RollCall({ room, onKick }: Props) {
               you={you}
               host={seat.id === room.hostId}
               onKick={isHost && !you ? () => onKick(seat) : undefined}
+              onPick={you ? onPick : undefined}
             />
           );
         })}

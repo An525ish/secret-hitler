@@ -9,6 +9,7 @@ import type { Ctx, Identity, Room, Seat } from '../types/index.ts';
 import { ServiceError } from '../utils/errors.ts';
 import { newPlayerId, newRoomCode, newSeatToken, tokensEqual } from '../utils/ids.ts';
 import { logger } from '../utils/logger.ts';
+import { avatarTaken, freeAvatar } from './characters.ts';
 import { disconnect } from './presence.ts';
 import {
   clearGrace,
@@ -39,7 +40,7 @@ export function createRoom(ctx: Ctx, payload: RoomCreatePayload, connectionId: s
   ctx.store.set(room);
   logger.info('room created', { code: room.code });
   commit(ctx, room);
-  return { code: room.code, playerId: seat.id, seatToken: seat.token };
+  return joinResult(room, seat);
 }
 
 /** New seat, or reclaim an existing one with its seat token (refresh, second tab, network drop). */
@@ -53,7 +54,7 @@ export function joinRoom(ctx: Ctx, payload: RoomJoinPayload, connectionId: strin
 
   if (returning && !room.game) {
     if (!nameTaken(room, payload.name, seat.id)) seat.name = payload.name;
-    seat.avatar = payload.avatar;
+    if (!avatarTaken(room, payload.avatar, seat.id)) seat.avatar = payload.avatar;
   }
   if (seat.connectionId && seat.connectionId !== connectionId) {
     ctx.notify.connectionClosed(seat.connectionId, 'openedElsewhere');
@@ -62,7 +63,7 @@ export function joinRoom(ctx: Ctx, payload: RoomJoinPayload, connectionId: strin
   clearGrace(room, seat.id);
 
   commit(ctx, room);
-  return { code: room.code, playerId: seat.id, seatToken: seat.token };
+  return joinResult(room, seat);
 }
 
 /** Lobby: seat is freed. Mid-game: same as a disconnect, so the game can still finish. */
@@ -92,9 +93,13 @@ function addSeat(room: Room, payload: RoomJoinPayload): Seat {
   if (gameActive(room)) throw new ServiceError('gameInProgress');
   if (room.seats.length >= MAX_PLAYERS) throw new ServiceError('roomFull');
   if (nameTaken(room, payload.name)) throw new ServiceError('nameTaken');
-  const seat = newSeat(payload, null);
+  const seat = newSeat({ name: payload.name, avatar: freeAvatar(room, payload.avatar) }, null);
   room.seats.push(seat);
   return seat;
+}
+
+function joinResult(room: Room, seat: Seat): JoinResult {
+  return { code: room.code, playerId: seat.id, seatToken: seat.token, avatar: seat.avatar };
 }
 
 function newSeat(payload: { name: string; avatar: number }, connectionId: string | null): Seat {

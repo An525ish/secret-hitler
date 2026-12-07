@@ -9,6 +9,11 @@
 @import '../shared/styles/transitions.css';
 @import '../shared/styles/boards.css';
 @import '../shared/styles/rails.css';
+@import '../shared/styles/banner.css';
+@import '../shared/styles/register.css';
+@import '../shared/styles/claims.css';
+@import '../shared/styles/record.css';
+@import '../shared/styles/role.css';
 /*
  * The Assembly tokens. The default Tailwind palette is removed so only these colors exist.
  * Measured WCAG contrast vs ink-950: paper 17.4:1, paper-muted 10.1:1, brass 11.4:1,

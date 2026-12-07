@@ -66,9 +66,17 @@ function TrackerLamps({ count }: { count: number }) {
  * speaker's jade lamp on the rostrum desk with the election tracker on its front, and the deck
  * (as thick as the cards left in it) and the discard tray on the desk either side. The policy
  * tracks are the frame's rails. One button over the lot opens the boards sheet; the art itself
- * is hidden. Public counts only.
+ * is hidden. Public counts only. `cut`: faded out of shot, and the rails open the sheet instead.
  */
-export function Rostrum({ game, onBoards }: { game: PlayerView; onBoards?: () => void }) {
+export function Rostrum({
+  game,
+  onBoards,
+  cut = false,
+}: {
+  game: PlayerView;
+  onBoards?: () => void;
+  cut?: boolean;
+}) {
   const { liberal, fascist, drawCount, discardCount, electionTracker } = game.board;
   const describedBy = useId();
 
@@ -77,7 +85,10 @@ export function Rostrum({ game, onBoards }: { game: PlayerView; onBoards?: () =>
       <div
         aria-hidden
         style={LAMP}
-        className="seat-at pointer-events-none flex w-[44cqmin] flex-col items-center"
+        className={cn(
+          'seat-at pointer-events-none flex w-[44cqmin] flex-col items-center transition-opacity duration-150',
+          cut && 'opacity-0',
+        )}
       >
         <div className="relative w-[21cqmin]">
           <div className="absolute top-1/2 left-1/2 size-[46cqmin] -translate-1/2 rostrum-glow" />
@@ -112,7 +123,7 @@ export function Rostrum({ game, onBoards }: { game: PlayerView; onBoards?: () =>
           <CountTag count={discardCount} />
         </div>
       </div>
-      {onBoards && (
+      {onBoards && !cut && (
         <button
           type="button"
           aria-label="Board and deck"

@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { legalActions, type Action, type GameState, type Power } from '@secret-hitler/core';
 import {
+  claimsBeside,
   closeUpFor,
   lastInvestigationIndex,
   type CloseUpKind,
@@ -113,7 +114,7 @@ test('closeUpFor: claims rise after the session, only for its officers, gone onc
   assert.equal(kindFor(claimed, president), null);
 });
 
-test('closeUpFor: your turn outranks open claims, stage picks included', () => {
+test('closeUpFor: your turn outranks open claims, the peek included', () => {
   const fresh = newGame();
   const president = presidentOf(fresh);
   const chancellorId = SEATS.find((s) => s.id !== president)!.id;
@@ -126,7 +127,91 @@ test('closeUpFor: your turn outranks open claims, stage picks included', () => {
   const peeking = executive('peek', afterSession, president);
   assert.ok(legalActions(peeking, president).some((a) => a.type === 'claim'));
   assert.equal(kindFor(peeking, president), 'peek');
-  assert.equal(kindFor(executive('investigate', afterSession, president), president), null);
+});
+
+test('claimsBeside: a phone tray holds one move, so open claims wait and rise on their own', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  const chancellorId = SEATS.find((s) => s.id !== president)!.id;
+  const afterSession = legislate(fresh, chancellorId);
+  const voting = play(afterSession, nextMove(afterSession)!);
+  const ballot = view(voting, president);
+  assert.ok(legalActions(voting, president).some((a) => a.type === 'claim'));
+  assert.equal(kindFor(voting, president), 'vote');
+
+  assert.equal(claimsBeside('vote', ballot, 'compact'), false);
+  assert.equal(claimsBeside('vote', ballot, 'medium'), true);
+  assert.equal(claimsBeside('vote', ballot, 'wide'), true);
+
+  const voted = play(voting, { type: 'vote', actorId: president, vote: 'ja' });
+  assert.equal(kindFor(voted, president), 'claims');
+
+  const peeking = view(executive('peek', afterSession, president), president);
+  assert.equal(claimsBeside('peek', peeking, 'compact'), false);
+  assert.equal(claimsBeside('peek', peeking, 'medium'), true);
+  // A phone on its side (915 × 412, a 240 px box) holds one move too; a 1280 × 800 box doesn't.
+  assert.equal(claimsBeside('peek', peeking, 'medium', 240), false);
+  assert.equal(claimsBeside('vote', ballot, 'medium', 240), false);
+  assert.equal(claimsBeside('peek', peeking, 'wide', 628), true);
+});
+
+test('claimsBeside: only a turn tray with open claims carries them', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  const chancellorId = SEATS.find((s) => s.id !== president)!.id;
+  const afterSession = legislate(fresh, chancellorId);
+  const voting = play(afterSession, nextMove(afterSession)!);
+  const bystander = SEATS.find((s) => s.id !== president && s.id !== chancellorId)!.id;
+
+  assert.equal(kindFor(voting, bystander), 'vote');
+  assert.equal(claimsBeside('vote', view(voting, bystander), 'medium'), false);
+  for (const kind of ['claims', 'gameOver', 'investigation'] as const) {
+    assert.equal(claimsBeside(kind, view(afterSession, president), 'wide'), false, kind);
+  }
+});
+
+test('closeUpFor: a President using a targeted power keeps their open claims under the stage', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  const chancellorId = SEATS.find((s) => s.id !== president)!.id;
+  const afterSession = legislate(fresh, chancellorId);
+
+  for (const power of ['investigate', 'specialElection', 'execution'] as const) {
+    const state = executive(power, afterSession, president);
+    const moves = legalActions(state, president);
+    assert.ok(
+      moves.some((a) => a.type === 'usePower'),
+      power,
+    );
+    assert.ok(
+      moves.some((a) => a.type === 'claim'),
+      power,
+    );
+    assert.equal(kindFor(state, president), 'claims', power);
+
+    const claimed = play(state, { type: 'claim', actorId: president, liberals: 1 });
+    assert.equal(claimed.turn.phase, 'executive', power);
+    assert.equal(kindFor(claimed, president), null, power);
+  }
+});
+
+test('closeUpFor: a Chancellor nominating next keeps their open claims under the stage', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  const next = presidentOf(legislate(fresh, SEATS.find((s) => s.id !== president)!.id));
+  assert.notEqual(next, president);
+
+  const state = legislate(fresh, next);
+  assert.equal(state.turn.phase, 'nominating');
+  assert.equal(presidentOf(state), next);
+  const moves = legalActions(state, next);
+  assert.ok(moves.some((a) => a.type === 'nominate'));
+  assert.ok(moves.some((a) => a.type === 'claim'));
+  assert.equal(kindFor(state, next), 'claims');
+  assert.equal(kindFor(state, president), 'claims');
+
+  const claimed = play(state, { type: 'claim', actorId: next, liberals: 0 });
+  assert.equal(kindFor(claimed, next), null);
 });
 
 test('closeUpFor: an unseen investigation comes first until the President closes it', () => {

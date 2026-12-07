@@ -1,10 +1,12 @@
 import {
   CLIENT_EVENTS,
   emptySchema,
+  lobbyAvatarSchema,
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
 } from '@secret-hitler/core';
+import { changeAvatar } from '../../services/characters.ts';
 import { disconnect } from '../../services/presence.ts';
 import { createRoom, joinRoom, kickPlayer, leaveRoom } from '../../services/rooms.ts';
 import type { Ctx } from '../../types/index.ts';
@@ -39,6 +41,10 @@ export function registerRoomHandlers(ctx: Ctx, socket: GameSocket): void {
     leaveRoom(ctx, identityOf(socket), socket.id);
     delete socket.data.identity;
   });
+
+  onIntent(socket, CLIENT_EVENTS.lobbyAvatar, lobbyAvatarSchema, 1, ({ avatar }) =>
+    changeAvatar(ctx, identityOf(socket), avatar),
+  );
 
   onIntent(socket, CLIENT_EVENTS.lobbyKick, lobbyKickSchema, 1, ({ playerId }) =>
     kickPlayer(ctx, identityOf(socket), playerId),

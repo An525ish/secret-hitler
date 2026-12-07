@@ -39,7 +39,9 @@ function act(
   return action ? apply(state, action, seed) : state;
 }
 
-const nominate = (state: GameState) => act(state, presidentOf(state), (a) => a.type === 'nominate');
+/** The first legal nominee, passing over `avoid`. */
+const nominate = (state: GameState, avoid?: PlayerId) =>
+  act(state, presidentOf(state), (a) => a.type === 'nominate' && a.chancellorId !== avoid);
 
 const voteAll = (state: GameState, vote: 'ja' | 'nein') =>
   SEATS.reduce((s, { id }) => act(s, id, (a) => a.type === 'vote' && a.vote === vote), state);
@@ -54,9 +56,9 @@ function discardFor(state: GameState, actorId: PlayerId, keep: Policy): GameStat
   return act(state, actorId, (a) => a.type === 'discard' && a.index === index);
 }
 
-/** A government elected, then both officers steering toward `want`. */
-function enact(state: GameState, want: Policy): GameState {
-  const elected = voteAll(nominate(state), 'ja');
+/** A government elected (never with `avoid` as Chancellor), both officers steering toward `want`. */
+function enact(state: GameState, want: Policy, avoid?: PlayerId): GameState {
+  const elected = voteAll(nominate(state, avoid), 'ja');
   const passed = discardFor(elected, presidentOf(elected), want);
   return discardFor(passed, chancellorOf(passed), want);
 }
@@ -86,10 +88,28 @@ function lastEnactment(game: PlayerView): Enacted {
 const first = enact(fresh(), 'fascist');
 const second = enact(first, 'liberal');
 const third = enact(second, 'fascist');
+const fourth = enact(third, 'fascist');
 
-/** The Register for a government's Liberal, a government's Fascist, and a chaos enactment. */
-export const REGISTERS: Enacted[] = [second, third, chaos()].map((state) =>
-  lastEnactment(project(state, SEATS[0]!.id)),
+/** On to the fifth Fascist policy, the veto's: powers used on others, Hitler never in office. */
+function fifthFascist(start: GameState): GameState {
+  let state = start;
+  const hitler = state.players.find((p) => p.role === 'hitler')!.id;
+  for (let i = 0; i < 30 && state.board.fascist < 5; i++) {
+    state =
+      state.turn.phase === 'executive'
+        ? act(state, presidentOf(state), (a) => a.type === 'usePower' && a.targetId !== hitler)
+        : enact(state, 'fascist', hitler);
+  }
+  if (state.board.fascist !== 5) throw new Error('The gallery game never reached the veto');
+  return state;
+}
+
+/**
+ * The Register for a government's Liberal, a government's Fascist, the third Fascist (the
+ * President's policy peek), the fifth (the veto unlocked), and a chaos enactment.
+ */
+export const REGISTERS: Enacted[] = [second, third, fourth, fifthFascist(fourth), chaos()].map(
+  (state) => lastEnactment(project(state, SEATS[0]!.id)),
 );
 
 const voting = nominate(fresh());

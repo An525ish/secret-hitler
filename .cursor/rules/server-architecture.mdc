@@ -18,13 +18,14 @@ apps/server/src/
   socket/
     index.ts          io options (CORS, max payload), per-connection setup, disconnect hook
     intent.ts         onIntent(): rate limit → zod parse → handler → exactly one ack
-    handlers/         room.ts (create, join, leave, kick), game.ts (start, action, end)
+    handlers/         room.ts (create, join, leave, character, kick), game.ts (start, action, end)
     emit.ts           buildRoomView + createNotifier: the only place views are emitted
     rateLimit.ts      token bucket
     types.ts          GameServer / GameSocket / SocketData
   services/
     shared.ts         lookups, host check, removeSeat, closeRoom, commit()
     rooms.ts          create, join/reclaim, leave, kick
+    characters.ts     one character per seat: first free on join, lobby change
     presence.ts       disconnect, grace timers, host handover, idle sweep
     game.ts           start, playAction, end
   store/roomStore.ts  in-memory RoomStore (swap for Redis when >1 instance)

@@ -1,8 +1,10 @@
 'use client';
 
 import type { LobbySeat, PlayerId, PlayerView } from '@secret-hitler/core';
-import { Badge, Button, Dialog, PeekGuard, RoleCard } from '@/shared/components/ui';
-import { Portrait } from './closeups/Portrait';
+import { Button, Dialog, RoleCard } from '@/shared/components/ui';
+import { cn } from '@/shared/utils/cn';
+import { RoleEnvelope } from './role/RoleEnvelope';
+import { RoleKnowledge } from './role/RoleKnowledge';
 
 type Props = {
   game: PlayerView;
@@ -13,63 +15,43 @@ type Props = {
   onClose: () => void;
 };
 
-/** Everything secret this player knows, sealed in an envelope that opens while held. */
+const HINT = 'Hold the seal to look. Tilt the screen away.';
+
+/** A bottom sheet on phones, a centred sheet from 40rem: the record's lacquer, one column. */
+const SHEET = cn(
+  'record-sheet @container overflow-hidden open:flex open:flex-col backdrop:[backdrop-filter:none]',
+  'w-full max-w-full max-h-[calc(100dvh-0.5rem)] max-sm:mb-0',
+  'sm:w-[min(100%-2rem,28rem)]',
+);
+
+/**
+ * Everything secret this player knows, in a sealed dossier envelope on a lacquer sheet: hold
+ * the seal and the role card slides out, with your team or what you know beneath it. Escape,
+ * the backdrop and Close end it, and the native dialog hands focus back to your desk envelope.
+ */
 export function RoleDialog({ game, youId, roster = [], open, onClose }: Props) {
-  const me = game.players.find((p) => p.id === youId);
-  const known = game.players.filter((p) => p.id !== youId && p.role);
-  const investigated = game.players.filter((p) => !p.role && p.party);
-  const avatarOf = (id: PlayerId) => roster.find((s) => s.id === id)?.avatar;
+  const role = game.players.find((p) => p.id === youId)?.role;
 
   return (
     <Dialog
+      bare
       open={open}
       onClose={onClose}
       title="Your role"
-      description="Hold to look. Keep your screen away from the others."
-      className="border-brass/35!"
+      description={HINT}
+      className={SHEET}
     >
-      <PeekGuard subject="your role" className="min-h-80 w-full">
-        {me?.role && (
-          <div className="flex flex-col items-center gap-3 px-2 pt-3 [--card-w:7.5rem]">
-            <RoleCard role={me.role} size="fluid" />
-            {known.length > 0 && (
-              <ul aria-label="Your team" className="flex flex-wrap justify-center gap-3">
-                {known.map((p) => {
-                  const avatar = avatarOf(p.id);
-                  return (
-                    <li key={p.id} className="flex w-24 flex-col items-center gap-1">
-                      {avatar !== undefined && <Portrait avatar={avatar} className="w-11" />}
-                      <span className="max-w-full truncate font-display text-sm/4 font-bold tracking-wide uppercase">
-                        {p.name}
-                      </span>
-                      {p.role && <Badge kind={p.role} />}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {me.role !== 'fascist' && known.length === 0 && (
-              <p className="text-center text-sm text-paper-muted">
-                {me.role === 'liberal'
-                  ? 'You know no one. Find the Fascists and stop Hitler.'
-                  : 'Your Fascists know you. You do not know them.'}
-              </p>
-            )}
-            {investigated.length > 0 && (
-              <ul aria-label="Your investigations" className="flex flex-wrap justify-center gap-2">
-                {investigated.map((p) => (
-                  <li key={p.id} className="flex items-center gap-1 text-sm">
-                    You investigated {p.name}: {p.party && <Badge kind={p.party} />}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        )}
-      </PeekGuard>
-      <Button variant="secondary" onClick={onClose} className="mt-4 w-full">
-        Close
-      </Button>
+      <p aria-hidden className="shrink-0 tray-title">
+        <span>Your role</span>
+      </p>
+      <div className="flex min-h-0 flex-col items-center gap-3 px-4 pt-3 pb-safe">
+        <RoleEnvelope card={role && <RoleCard role={role} size="fluid" />} hint={HINT}>
+          <RoleKnowledge game={game} youId={youId} roster={roster} />
+        </RoleEnvelope>
+        <Button variant="ghost" onClick={onClose} className="min-w-32">
+          Close
+        </Button>
+      </div>
     </Dialog>
   );
 }

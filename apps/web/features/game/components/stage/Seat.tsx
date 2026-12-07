@@ -1,5 +1,4 @@
 import { memo, type CSSProperties } from 'react';
-import { Check } from 'lucide-react';
 import type { PlayerId, Role } from '@secret-hitler/core';
 import { Chair, Character } from '@/shared/components/art';
 import { Badge } from '@/shared/components/ui';
@@ -21,6 +20,8 @@ export type Bench = {
   pick: SeatPick;
   /** Rings the pick in crimson instead of brass. */
   execution: boolean;
+  /** Faded out of shot: the camera can't leave it whole or wholly out past an edge. */
+  cut: boolean;
   /** The vote lamp and drape, from `benchLamp`. */
   lamp: BenchLamp;
   desk: Desk;
@@ -73,27 +74,17 @@ function VoteLamp({ lamp, order }: { lamp: BenchLamp; order: number }) {
   );
 }
 
-/** A small brass tick on the plaque once the player has voted. Never how. */
-function VotedTick() {
-  return (
-    <Check
-      aria-hidden
-      strokeWidth={3}
-      className="mr-[0.25em] inline size-[1em] align-[-0.12em] transition-[opacity,scale] duration-200 starting:scale-0 starting:opacity-0"
-    />
-  );
-}
-
 function tone(pick: SeatPick, execution: boolean): string {
   switch (pick) {
     case 'off':
-    case 'dim':
       return 'border-transparent';
+    case 'dim':
+      return 'border-transparent cursor-not-allowed';
     case 'target':
-      return 'border-dashed border-brass/60 hover:border-brass active:scale-97';
+      return 'cursor-pointer border-dashed border-brass/60 hover:border-brass active:scale-97';
     case 'selected':
       return cn(
-        'active:scale-97',
+        'cursor-pointer active:scale-97',
         execution ? 'border-fascist bg-fascist/20' : 'border-brass bg-brass/15',
       );
     default: {
@@ -126,15 +117,14 @@ function Seated({ bench }: { bench: Bench }) {
               gone && 'text-ink-600!',
             )}
           >
-            {lamp.lamp === 'voted' && <VotedTick />}
             {name}
           </span>
         )}
       </span>
-      <DeskBallot ballot={desk.ballot} avatar={avatar} hidden={gone} />
-      {desk.sign && <DeskSign sign={desk.sign} from={bench.signFrom} />}
       {desk.box && <DeskBox key={desk.box.from} cards={desk.box.cards} from={bench.boxFrom} />}
       {desk.dossier && <DeskDossier />}
+      <DeskBallot ballot={desk.ballot} avatar={avatar} hidden={gone} />
+      {desk.sign && <DeskSign sign={desk.sign} from={bench.signFrom} />}
       {lamp.drape && (
         <span className={cn('bench-drape', lamp.drape === 'fresh' && 'bench-drape-in')} />
       )}
@@ -149,13 +139,21 @@ function Seated({ bench }: { bench: Bench }) {
  * are doing lies on the desk: office sign, ballot, dispatch box, dossier, your role envelope.
  * Executed: the lamp is out, the chair empty, the bench draped. A button only while picking.
  */
-function SeatView({ bench, onPick }: { bench: Bench; sig: string; onPick?: (id: PlayerId) => void }) {
+function SeatView({
+  bench,
+  onPick,
+}: {
+  bench: Bench;
+  sig: string;
+  onPick?: (id: PlayerId) => void;
+}) {
   const { isYou, pick, facts, role, termLimited, away } = bench;
   const className = cn(
     TILE,
     isYou ? BENCH_H.you : BENCH_H.other,
     tone(pick, bench.execution),
     pick === 'dim' && 'opacity-40',
+    bench.cut && 'pointer-events-none opacity-0',
   );
 
   const content = (
@@ -169,17 +167,15 @@ function SeatView({ bench, onPick }: { bench: Bench; sig: string; onPick?: (id: 
       )}
       {isYou && (
         <span className="absolute top-[6.15em] left-1/2 max-w-[150%] -translate-x-1/2 truncate rounded-sm px-[0.5em] py-[0.05em] font-display text-[max(0.95em,0.875rem)] leading-tight font-bold tracking-[0.12em] whitespace-nowrap text-ink-950 uppercase foil-surface">
-          {bench.lamp.lamp === 'voted' && <VotedTick />}
           {bench.name}
           <span className="sr-only"> (you)</span>
         </span>
       )}
       {!isYou && <span className="sr-only">{bench.name}</span>}
       {role && (
-        <Badge
-          kind={role}
-          className="absolute top-[calc(100%+0.3em)] left-1/2 z-1 w-max max-w-none -translate-x-1/2 shadow-card"
-        />
+        <span className="sr-only">
+          , <Badge kind={role} />
+        </span>
       )}
       {facts.length > 0 && <span className="sr-only">, {facts.join(', ')}</span>}
     </>

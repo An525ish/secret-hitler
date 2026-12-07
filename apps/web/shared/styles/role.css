@@ -1,0 +1,214 @@
+/*
+ * Your role: a sealed dossier envelope on the record's lacquer sheet. Held (`data-open`), the
+ * wax seal breaks, the flap folds up behind and the card slides out of the mouth; let go and
+ * the card slides back, the flap comes down and the seal closes over it. The envelope sizes to
+ * the sheet's width and the screen's height, so a 320 × 568 phone never scrolls. Only
+ * `translate`, `scale`, `rotate` and `opacity` move; reduced motion cross-fades in place.
+ */
+@utility role-envelope {
+  --env-w: min(84cqw, 17rem, calc(100dvh - 20rem));
+  --env-h: calc(var(--env-w) * 0.62);
+  /* The open flap's height and the card's climb: the card's top meets the flap's tip. */
+  --rise: calc(var(--env-w) * 0.36);
+  --card-w: calc(var(--env-w) * 0.42);
+  --seal: clamp(3.25rem, calc(var(--env-w) * 0.25), 4.5rem);
+  position: relative;
+  flex-shrink: 0;
+  width: var(--env-w);
+  height: calc(var(--rise) + var(--env-h));
+
+  @container (width >= 27rem) {
+    --env-w: min(76cqw, 19.5rem, calc(100dvh - 20rem));
+  }
+
+  &[data-open] .role-card {
+    translate: -50% 0;
+    transition: translate 360ms var(--ease-spring) 110ms;
+  }
+
+  &[data-open] .role-flap-up {
+    scale: 1 1;
+    transition: scale 150ms ease-out 170ms;
+  }
+
+  &[data-open] .role-flap-down {
+    scale: 1 0;
+    transition: scale 130ms ease-in 40ms;
+  }
+
+  &[data-open] .role-seal-left {
+    translate: -34% 10%;
+    rotate: -16deg;
+    opacity: 0;
+    transition-delay: 0ms;
+  }
+
+  &[data-open] .role-seal-right {
+    translate: 34% 10%;
+    rotate: 16deg;
+    opacity: 0;
+    transition-delay: 0ms;
+  }
+
+  /* Reduced motion: everything rests where it is shown and only fades. */
+  @media (prefers-reduced-motion: reduce) {
+    & :is(.role-card, .role-flap-up, .role-flap-down, .role-seal-left, .role-seal-right) {
+      transition: opacity 200ms ease-out;
+      rotate: none;
+      scale: none;
+    }
+
+    & .role-card {
+      translate: -50% 0;
+      opacity: 0;
+    }
+
+    & .role-flap-up {
+      opacity: 0;
+    }
+
+    &[data-open] :is(.role-card, .role-flap-up) {
+      opacity: 1;
+      transition: opacity 200ms ease-out;
+    }
+
+    &[data-open] :is(.role-flap-down, .role-seal-left, .role-seal-right) {
+      translate: none;
+      rotate: none;
+      scale: none;
+      opacity: 0;
+      transition: opacity 200ms ease-out;
+    }
+
+    &[data-open] .role-card {
+      translate: -50% 0;
+    }
+  }
+}
+
+/* The flap folded open: hinged on the mouth, standing up behind the card. Shut, it is folded flat. */
+@utility role-flap-up {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: var(--rise);
+  transform-origin: bottom;
+  scale: 1 0;
+  transition: scale 100ms ease-in 120ms;
+}
+
+/* The inside of the envelope, seen through the open mouth. Its top edge is the far panel's, behind the card. */
+@utility role-inside {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--env-h);
+  border-top: 1px solid color-mix(in oklch, var(--color-brass) 55%, transparent);
+  border-radius: 0.375rem;
+  background:
+    radial-gradient(
+      70% 80% at 50% 0%,
+      color-mix(in oklch, var(--color-brass) 7%, transparent),
+      transparent
+    ),
+    linear-gradient(180deg, var(--color-ink-950), var(--color-ink-900));
+  box-shadow: inset 0 0.5rem 0.75rem -0.375rem var(--color-ink-950);
+}
+
+/* The card, inside the pocket until held; it climbs to the top of the open flap. */
+@utility role-card {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: var(--card-w);
+  translate: -50% calc(var(--rise) + 0.375rem);
+  transition: translate 200ms cubic-bezier(0.4, 0, 1, 1);
+}
+
+@utility role-pocket {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--env-h);
+  overflow: hidden;
+  border-radius: 0.375rem;
+}
+
+/* The flap shut over the mouth, hinged on the top edge. */
+@utility role-flap-down {
+  position: absolute;
+  inset-inline: 0;
+  top: var(--rise);
+  height: calc(var(--env-h) * 37 / 62);
+  transform-origin: top;
+  transition: scale 140ms ease-out 220ms;
+}
+
+/* The near panel's brass edge, over the folds: sides and foot only, so the card passes in front of the top. */
+@utility role-rim {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--env-h);
+  border: 1px solid color-mix(in oklch, var(--color-brass) 55%, transparent);
+  border-top-color: transparent;
+  border-radius: 0.375rem;
+  box-shadow: 0 0.75rem 1.5rem -0.625rem var(--color-ink-950);
+  pointer-events: none;
+}
+
+/* The wax seal on the flap's tip. */
+@utility role-seal {
+  position: absolute;
+  top: calc(var(--rise) + var(--env-h) * 37 / 62);
+  left: 50%;
+  width: var(--seal);
+  height: var(--seal);
+  translate: -50% -55%;
+  pointer-events: none;
+}
+
+/* The seal's halves overlap a little at the break, so the whole seal shows no seam. */
+@utility role-seal-left {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 50% 0 0);
+  transition:
+    translate 160ms ease-out 300ms,
+    rotate 160ms ease-out 300ms,
+    opacity 160ms ease-out 300ms;
+}
+
+@utility role-seal-right {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 0 0 48%);
+  transition:
+    translate 160ms ease-out 300ms,
+    rotate 160ms ease-out 300ms,
+    opacity 160ms ease-out 300ms;
+}
+
+/* The hold target: the whole envelope, seal and all. */
+@utility role-hold {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: var(--env-h);
+  border-radius: 0.375rem;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A line cut into the lacquer: brass in the groove, a dark lip above and a lit lip below. */
+@utility role-engraved {
+  font-family: var(--font-display);
+  font-size: var(--engrave-size, 0.8125rem);
+  font-weight: 700;
+  line-height: 1.25rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: color-mix(in oklch, var(--color-brass), var(--color-ink-950) 22%);
+  text-shadow:
+    0 -1px 0 var(--color-ink-950),
+    0 1px 0 color-mix(in oklch, var(--color-paper) 12%, transparent);
+}

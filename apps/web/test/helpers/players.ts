@@ -42,9 +42,9 @@ export async function hold(page: Page, target: Locator, ms: number): Promise<voi
 /** Hold times with headroom over the app's 700 ms commit and 1500 ms execution holds. */
 const HOLD = { commit: 900, grave: 1800 } as const;
 
-/** The caption: what is happening right now, as this phone tells it. */
-export function captionTitle(page: Page): Locator {
-  return page.locator('[data-caption]').getByRole('heading', { level: 2 });
+/** The turn banner: what is happening right now, as this phone tells it. */
+export function bannerTitle(page: Page): Locator {
+  return page.locator('[data-banner]').getByRole('heading', { level: 2 });
 }
 
 /** The players around the table. Seats are buttons only while this phone is picking one. */
@@ -60,7 +60,7 @@ export const WINNER = /^(Liberals|Fascists) win$/;
  * skip them with `claims: false` to reach a session's end untouched.
  */
 export async function takeTurn(page: Page, { claims = true } = {}): Promise<boolean> {
-  const before = await captionTitle(page).textContent();
+  const before = await bannerTitle(page).textContent();
   const visible = (l: Locator) => l.first().isVisible();
 
   const target = seatButtons(page);
@@ -90,20 +90,21 @@ export async function takeTurn(page: Page, { claims = true } = {}): Promise<bool
   } else if (await done.isVisible()) {
     await done.click();
   } else if (claims && (await visible(claim))) {
-    // Claims do not advance the phase, so the caption stays put.
+    // Claims do not advance the phase, so the banner stays put.
     await claim.first().click();
-    // The chips stay on screen, disabled, until the server answers; the next pass must not see them.
+    // The tiles stay on screen, disabled, until the server answers and the "Claimed" stamp has
+    // been seen; the next pass must not see them.
     await expect(claimList).toBeHidden();
     return true;
   } else {
     return false;
   }
-  await expect(captionTitle(page)).not.toHaveText(before ?? '');
+  await expect(bannerTitle(page)).not.toHaveText(before ?? '');
   return true;
 }
 
 /**
- * Skips a big moment (the full-cover poster, or the vote line in the caption), then closes the
+ * Skips a big moment (the full-cover poster, or the vote line in the banner), then closes the
  * investigation result. The result is a tray, not a modal, so a poster on top would block it.
  */
 async function clearOverlays(page: Page): Promise<void> {

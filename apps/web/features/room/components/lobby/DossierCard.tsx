@@ -4,7 +4,14 @@ import { Character } from '@/shared/components/art';
 import { cn } from '@/shared/utils/cn';
 import { KickButton } from './KickButton';
 
-type Props = { seat: LobbySeat; you: boolean; host: boolean; onKick?: () => void };
+type Props = {
+  seat: LobbySeat;
+  you: boolean;
+  host: boolean;
+  onKick?: () => void;
+  /** Yours: tap the card to change your character. */
+  onPick?: () => void;
+};
 
 /** An empty seat: a lacquer card back with a brass seal, lying face down. */
 export function DossierBack({ className }: { className?: string }) {
@@ -28,17 +35,26 @@ export function DossierBack({ className }: { className?: string }) {
  * over when they take the seat; yours has a brass rim. The host's photo carries a brass band, an
  * away player's fades.
  */
-export function DossierCard({ seat, you, host, onKick }: Props) {
+export function DossierCard({ seat, you, host, onKick, onPick }: Props) {
   const away = !seat.connected;
   return (
     <li className="aspect-3/4 min-w-0 perspective-normal">
       <div className="grid size-full transition-transform duration-700 ease-spring transform-3d *:col-start-1 *:row-start-1 *:backface-hidden starting:rotate-y-180">
         <div
           className={cn(
-            'relative flex min-h-0 flex-col rounded-card border p-1 shadow-card field-engraved',
+            'relative flex min-h-0 flex-col rounded-card border p-1 shadow-card field-engraved transition-[scale] duration-150 has-[[data-pick]:active]:scale-97',
             you ? 'border-brass/70' : 'border-ink-700',
           )}
         >
+          {onPick && (
+            <button
+              type="button"
+              data-pick
+              onClick={onPick}
+              aria-label="Change your character"
+              className="absolute inset-0 z-1 cursor-pointer rounded-card focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-brass active:bg-ink-950/25"
+            />
+          )}
           <span
             aria-hidden
             className="pointer-events-none absolute inset-0 overflow-hidden rounded-card foil-sheen"

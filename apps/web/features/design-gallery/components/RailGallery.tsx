@@ -3,7 +3,9 @@
 import { useState, type CSSProperties } from 'react';
 import { powerTrack, type BoardView } from '@secret-hitler/core';
 import { PolicyRail } from '@/features/game';
+import { InsigniaSvg, type InsigniaName } from '@/shared/components/art';
 import { Button } from '@/shared/components/ui';
+import { POWER_META } from '@/shared/constants/game';
 import { Section } from './Section';
 
 const board = (liberal: number, fascist: number, players: number, veto = false): BoardView => ({
@@ -12,7 +14,7 @@ const board = (liberal: number, fascist: number, players: number, veto = false):
   electionTracker: 0,
   drawCount: 17 - liberal - fascist,
   discardCount: 0,
-  powers: powerTrack(players),
+  powers: [...powerTrack(players)],
   vetoUnlocked: veto,
 });
 
@@ -30,6 +32,14 @@ const SIZES = [
   { label: 'Pixel 7', style: { '--rail-w': '2.75rem' } as CSSProperties },
   { label: 'Desktop', style: { '--rail-w': '4.5rem' } as CSSProperties },
 ] as const;
+
+const INSIGNIA: readonly { name: InsigniaName; label: string }[] = [
+  ...(['peek', 'investigate', 'specialElection', 'execution'] as const).map((name) => ({
+    name,
+    label: POWER_META[name].label,
+  })),
+  { name: 'laurel', label: 'Win' },
+];
 
 const noop = () => {};
 
@@ -54,6 +64,21 @@ export function RailGallery() {
         Liberal on the left edge, Fascist on the right, slot 1 at the top. Filled wells sit still
         when a rail appears; enact one and only that well stamps in.
       </p>
+      <figure className="flex flex-col gap-2">
+        <figcaption className="text-xs text-paper-muted">Insignia at 24, 36 and 56px</figcaption>
+        <div className="flex flex-wrap gap-5">
+          {INSIGNIA.map(({ name, label }) => (
+            <div key={name} className="flex flex-col items-center gap-1">
+              <div className="flex items-end gap-2">
+                <InsigniaSvg name={name} className="size-6" />
+                <InsigniaSvg name={name} className="size-9" />
+                <InsigniaSvg name={name} className="size-14" />
+              </div>
+              <span className="text-xs text-paper-muted">{label}</span>
+            </div>
+          ))}
+        </div>
+      </figure>
       {SIZES.map((size) => (
         <figure key={size.label} className="flex flex-col gap-2" style={size.style}>
           <figcaption className="text-xs text-paper-muted">{size.label}</figcaption>

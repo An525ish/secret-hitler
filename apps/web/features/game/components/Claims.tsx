@@ -1,84 +1,117 @@
 'use client';
 
-import type { Policy, PlayerView } from '@secret-hitler/core';
-import { ROLE_META } from '@/shared/constants/game';
+import { useState, type CSSProperties } from 'react';
+import type { PlayerView } from '@secret-hitler/core';
+import { PolicyFaceSvg } from '@/shared/components/art';
 import { cn } from '@/shared/utils/cn';
 import { haptic } from '@/shared/utils/haptics';
 import { useGameActions } from '../hooks/useGameActions';
-import { claimActions, claimHandSize, formatClaimLabel } from '../utils/claims';
+import { claimChoices, madeClaim, type ClaimChoice } from '../utils/claims';
 
-/** The claimed hand as tiny faces, Liberals first: "2F 1L" reads as dove, lizard, lizard. */
-function HandFaces({ liberals, handSize }: { liberals: number; handSize: number }) {
-  const hand = Array.from({ length: handSize }, (_, i): Policy =>
-    i < liberals ? 'liberal' : 'fascist',
-  );
+type TileState = 'open' | 'claimed' | 'receded';
+
+/** The hand held up: mini faces, Liberals first, turned about a point under the middle card. */
+function Hand({ hand }: { hand: ClaimChoice['hand'] }) {
+  const middle = (hand.length - 1) / 2;
   return (
-    <span aria-hidden className="flex gap-0.5">
-      {hand.map((policy, i) => {
-        const { icon: Icon, surface } = ROLE_META[policy];
-        return (
-          <span
-            key={i}
-            className={cn('grid h-3.5 w-2.5 place-items-center rounded-xs border', surface)}
-          >
-            <Icon className="size-[0.4375rem] text-paper" />
-          </span>
-        );
-      })}
+    <span aria-hidden className="claim-fan">
+      {hand.map((policy, i) => (
+        <span key={i} className="claim-face" style={{ '--claim-i': i - middle } as CSSProperties}>
+          <PolicyFaceSvg policy={policy} className="block size-full" />
+        </span>
+      ))}
     </span>
+  );
+}
+
+type PickerProps = {
+  choices: ClaimChoice[];
+  beside: boolean;
+  /** The claim the view already holds, kept stamped for a moment by `useClaimHold`. */
+  made: number | null;
+};
+
+/** Mounted while claims are open or held, so each session's picker starts with nothing said. */
+function Picker({ choices, beside, made }: PickerProps) {
+  const { act, pending } = useGameActions();
+  // The tapped choice is stamped while the server answers and after an ok, then by the view's
+  // own claim until the hold ends; a refusal (pending over, no ok) frees the tiles again.
+  const [said, setSaid] = useState<{ liberals: number; ok: boolean } | null>(null);
+  const claimed = made ?? (said && (pending || said.ok) ? said.liberals : null);
+
+  const stateOf = (liberals: number): TileState => {
+    if (claimed === null) return 'open';
+    return claimed === liberals ? 'claimed' : 'receded';
+  };
+
+  return (
+    // Beside a move (medium and wide only) the block sizes itself to the move's room.
+    <div
+      data-beside={beside || undefined}
+      data-choices={choices.length}
+      style={{ '--claim-n': choices.length } as CSSProperties}
+      className="claim-picker"
+    >
+      <p className="claim-prompt">What did you see?</p>
+      <ul
+        aria-label="Claim what you saw"
+        data-cards={choices[0]?.hand.length}
+        className="claim-row"
+      >
+        {choices.map(({ liberals, hand, label, name }) => {
+          const state = stateOf(liberals);
+          return (
+            <li key={liberals} className="flex">
+              <button
+                type="button"
+                aria-label={name}
+                data-state={state}
+                disabled={pending || claimed !== null}
+                onClick={() => {
+                  haptic('tap');
+                  setSaid({ liberals, ok: false });
+                  act({ type: 'claim', liberals }, () => setSaid((s) => s && { ...s, ok: true }));
+                }}
+                className="claim-tile no-callout"
+              >
+                <Hand hand={hand} />
+                <span className="claim-label">{label}</span>
+                {state === 'claimed' && (
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'absolute top-[calc(0.25rem+var(--face-w)*0.78)] left-1/2 -translate-1/2',
+                      'stamp bg-ink-950/85 px-1! text-[length:max(0.5625rem,calc(var(--face-w)*0.3))] leading-none font-bold tracking-[0.12em]! whitespace-nowrap text-brass',
+                      'transition-[scale,opacity] duration-150 ease-out starting:scale-130 starting:opacity-0',
+                    )}
+                  >
+                    Claimed
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
 type Props = {
   game: PlayerView;
-  /** Next to a turn's move: on a wide screen the chips stack two by two in a side column. */
+  /** Next to a turn's move, from the medium tier: four tiles sit two by two in a side column. */
   beside?: boolean;
+  /** From `useClaimHold`: the log index of the claim you just made, while it stays stamped. */
+  held?: number | null;
 };
 
-/** One-tap chips for the last session's President or Chancellor to say what they saw. */
-export function Claims({ game, beside = false }: Props) {
-  const claims = claimActions(game);
-  const { act, pending } = useGameActions();
-  if (claims.length === 0) return null;
-
-  const handSize = claimHandSize(claims);
-
-  return (
-    // `data-claims` tells the tray to keep this block's height (5rem) out of the move's room.
-    <div
-      data-claims
-      className={cn('flex flex-col gap-1', beside && '@[40rem]:w-72 @[40rem]:shrink-0')}
-    >
-      <p className="text-center text-xs/4 text-paper-muted">What did you see?</p>
-      {/* One row even at 320 px: the claims tray is only a strip above the stage. */}
-      <ul
-        aria-label="Claim what you saw"
-        className={cn(
-          'mx-auto grid w-full max-w-[28rem] auto-cols-[minmax(0,1fr)] grid-flow-col gap-2',
-          beside && '@[40rem]:grid-flow-row @[40rem]:grid-cols-2',
-        )}
-      >
-        {claims.map((a) => (
-          <li key={a.liberals}>
-            <button
-              type="button"
-              disabled={pending}
-              onClick={() => {
-                haptic('tap');
-                act({ type: 'claim', liberals: a.liberals });
-              }}
-              className={cn(
-                'flex h-11 w-full flex-col items-center justify-center gap-0.5 rounded-pill border border-paper/15 bg-ink-900/80 px-1',
-                'text-xs/4 font-semibold whitespace-nowrap text-paper tabular-nums',
-                'transition-[scale] duration-150 hover:border-brass/60 active:scale-97 disabled:cursor-not-allowed disabled:opacity-60',
-              )}
-            >
-              <HandFaces liberals={a.liberals} handSize={handSize} />
-              {formatClaimLabel(a.liberals, handSize)}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
+/**
+ * What the last session's President or Chancellor says they saw: one tile per hand they can
+ * claim, each a small fan of policy faces. One tap claims it.
+ */
+export function Claims({ game, beside = false, held = null }: Props) {
+  const made = held === null ? null : madeClaim(game, held);
+  const choices = made?.choices ?? claimChoices(game);
+  if (choices.length === 0) return null;
+  return <Picker choices={choices} beside={beside} made={made?.liberals ?? null} />;
 }

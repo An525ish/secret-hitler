@@ -1,13 +1,18 @@
 'use client';
 
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ScrollText, X } from 'lucide-react';
 import type { PlayerView } from '@secret-hitler/core';
 import { cn } from '@/shared/utils/cn';
 import type { Tier } from '../../utils/camera';
 import { LogList } from '../log/LogList';
 
-type Props = { game: PlayerView; tier: Tier };
+type Props = {
+  game: PlayerView;
+  tier: Tier;
+  /** Takes the closed line's place, left of the toggle, whenever it renders anything. */
+  cover?: ReactNode;
+};
 
 const TYPE: Record<Tier, string> = {
   compact: 'text-[0.8125rem]',
@@ -24,9 +29,10 @@ const DRAWER: Record<Tier, string> = {
 
 /**
  * The full public log, always mounted so screen readers and tests read every line. Closed, it
- * is clipped to the newest line; open, it is a scrollable drawer that follows the newest entry.
+ * shows the newest line (a claim as its slip), unless `cover` has something in its place;
+ * open, it is a scrollable drawer that follows the newest entry.
  */
-export function LogTicker({ game, tier }: Props) {
+export function LogTicker({ game, tier, cover }: Props) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -38,14 +44,22 @@ export function LogTicker({ game, tier }: Props) {
 
   return (
     <div
-      className={cn('flex min-w-0 flex-1 items-center gap-1', TYPE[tier])}
+      className={cn('group/log flex min-w-0 flex-1 items-center gap-1', TYPE[tier])}
       onKeyDown={(e) => {
         if (!open || e.key !== 'Escape') return;
         setOpen(false);
         toggleRef.current?.focus();
       }}
     >
-      {/* Remounts on toggle, so the list scrolls back to the newest line either way. */}
+      {cover !== undefined && (
+        <div data-cover className="flex min-w-0 flex-1 items-center empty:hidden">
+          {cover}
+        </div>
+      )}
+      {/*
+        Remounts on toggle, so the drawer opens on the newest line. Only the drawer follows: the
+        closed line already shows the newest entry, and scrolling it would force a layout per entry.
+      */}
       <div
         key={open ? 'drawer' : 'line'}
         ref={scrollerRef}
@@ -59,10 +73,20 @@ export function LogTicker({ game, tier }: Props) {
                 'transition-[translate,opacity] duration-250 ease-spring starting:translate-y-6 starting:opacity-0',
                 DRAWER[tier],
               )
-            : 'h-[calc(1lh+0.25rem)] min-w-0 flex-1 overflow-hidden',
+            : cn(
+                'relative flex h-11 min-w-0 flex-1 items-center overflow-hidden [&_li]:truncate [&_li:not(:last-child)]:sr-only',
+                // Covered, the line is still read out.
+                'group-has-[[data-cover]>*]/log:sr-only',
+              ),
         )}
       >
-        <LogList game={game} label="Game log" follow bare={!open} />
+        <LogList
+          game={game}
+          label="Game log"
+          follow={open}
+          bare={!open}
+          className={open ? undefined : 'min-w-0 flex-1'}
+        />
       </div>
       <button
         ref={toggleRef}

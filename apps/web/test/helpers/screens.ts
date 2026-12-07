@@ -29,13 +29,13 @@ export type Screen = {
 };
 
 const ROWS: [string, Tier, Orientation, number, number, number, number, number][] = [
-  ['320 × 568', 'compact', 'portrait', 320, 568, 52, 134, 38],
-  ['375 × 667', 'compact', 'portrait', 375, 667, 56, 146, 43],
-  ['Pixel 7', 'compact', 'portrait', 412, 839, 56, 146, 46],
-  ['768 × 1024', 'medium', 'portrait', 768, 1024, 60, 156, 64],
-  ['915 × 412', 'medium', 'landscape', 915, 412, 60, 156, 64],
-  ['1280 × 800', 'wide', 'landscape', 1280, 800, 60, 112, 84],
-  ['1440 × 900', 'wide', 'landscape', 1440, 900, 60, 112, 84],
+  ['320 × 568', 'compact', 'portrait', 320, 568, 52, 72, 38],
+  ['375 × 667', 'compact', 'portrait', 375, 667, 56, 72, 43],
+  ['Pixel 7', 'compact', 'portrait', 412, 839, 56, 72, 46],
+  ['768 × 1024', 'medium', 'portrait', 768, 1024, 60, 112, 64],
+  ['915 × 412', 'medium', 'landscape', 915, 412, 60, 112, 64],
+  ['1280 × 800', 'wide', 'landscape', 1280, 800, 60, 96, 84],
+  ['1440 × 900', 'wide', 'landscape', 1440, 900, 60, 96, 84],
 ];
 
 export const SCREENS: Screen[] = ROWS.map(
@@ -94,7 +94,14 @@ export type Case = {
 };
 
 /** A box on the screen in px. */
-export type PxBox = { id: string; g: number; left: number; right: number; top: number; bottom: number };
+export type PxBox = {
+  id: string;
+  g: number;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+};
 
 const growthsOf = (shot: Shot) => (shot.drift ? [1, 1 + DRIFT] : [1]);
 
@@ -123,11 +130,27 @@ export function rectBoxes({ screen, shot }: Case, f: Framing, r: Rect): PxBox[] 
   return growthsOf(shot).map((g) => {
     const x = (q: number) => screen.rail + (onScreen(q, f.x, f.z, g, f.focus.x) / 100) * box.width;
     const y = (q: number) => screen.top + (onScreen(q, f.y, f.z, g, f.focus.y) / 100) * box.height;
-    return { id: 'rostrum', g, left: x(r.x), right: x(r.x + r.w), top: y(r.y), bottom: y(r.y + r.h) };
+    return {
+      id: 'rostrum',
+      g,
+      left: x(r.x),
+      right: x(r.x + r.w),
+      top: y(r.y),
+      bottom: y(r.y + r.h),
+    };
   });
 }
 
 const PX = 1e-6;
+
+const overlaps = (a: PxBox, b: PxBox) =>
+  a.left < b.right - PX && b.left < a.right - PX && a.top < b.bottom - PX && b.top < a.bottom - PX;
+
+/** Whether the footprints of two different benches of `ids` overlap, in `boxes`. */
+export function touching(boxes: PxBox[], ids: readonly string[]) {
+  const own = boxes.filter((b) => ids.includes(b.id));
+  return own.some((a, i) => own.slice(i + 1).some((b) => a.id !== b.id && overlaps(a, b)));
+}
 
 /** The screen's bottom edge of the box above a close-up covering `cover` of it. */
 const floorOf = (s: Screen, cover: number) => s.height - s.caption - cover * boxOf(s).height;
