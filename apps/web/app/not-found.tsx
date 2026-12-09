@@ -2,7 +2,10 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorScreen, HOME_LINK } from '@/shared/components/ui';
 
-export const metadata: Metadata = { title: 'Page not found' };
+export const metadata: Metadata = {
+  title: 'Page not found',
+  robots: { index: false, follow: true },
+};
 
 export default function NotFound() {
   return (

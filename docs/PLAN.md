@@ -92,7 +92,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 - **CSS only** for motion: transitions, keyframes, card flips, `@starting-style` entrances and the stage camera. No animation library: swipe, hold and tilt are pointer events, flips are `@starting-style`.
 - Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game).
 - Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
-- Hosting: web on Vercel Hobby (free, non-commercial). Server on Render free via `render.yaml` (Fly.io dropped its free tier). Render sleeps after 15 idle minutes, so the first room of a session waits a 30 to 60 s cold start; live games keep it awake (WebSocket traffic) and empty rooms expire after 10 min anyway, so sleeping loses nothing. Upgrade path if cold starts hurt: Oracle Always Free VM behind Caddy. Cost: $0. Steps in `README.md`.
+- Hosting: web on Vercel Hobby (free, non-commercial). Game server on Oracle Always Free behind Caddy when available (always on, $0), else Render free via `render.yaml` (sleeps after 15 idle minutes; cold start 30 to 60 s). Empty rooms expire after 10 min. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
 
 ## 4. Protocol (v1 events)
 

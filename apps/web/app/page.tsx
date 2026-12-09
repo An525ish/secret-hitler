@@ -2,6 +2,13 @@ import { ViewTransition } from 'react';
 import Link from 'next/link';
 import { HomeActions, LandingChamber, LandingSound } from '@/features/room';
 import { SuspectMark } from '@/shared/components/art';
+import { JsonLd } from '@/shared/components/seo/JsonLd';
+import {
+  organizationJsonLd,
+  siteNavigationJsonLd,
+  webAppJsonLd,
+  websiteJsonLd,
+} from '@/shared/constants/seo';
 import { HEADER_TRANSITION, sessionPart } from '@/shared/utils/viewTransitions';
 
 const FACTS = ['5 to 10 players', 'One phone each'];
@@ -40,6 +47,9 @@ function Facts() {
 export default function Home() {
   return (
     <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
+      <JsonLd
+        data={[organizationJsonLd(), websiteJsonLd(), webAppJsonLd(), siteNavigationJsonLd()]}
+      />
       <ViewTransition {...HEADER_TRANSITION}>
         <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
           <SuspectMark className="size-10" />

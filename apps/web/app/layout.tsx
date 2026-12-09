@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next';
 import { Big_Shoulders, Geist, Special_Elite } from 'next/font/google';
 import { Toaster } from '@/shared/components/ui';
+import { DEFAULT_PAGE_SEO, SITE_NAME, buildTitle } from '@/shared/constants/seo';
+import { metadataFor } from '@/shared/utils/seoMetadata';
 import './globals.css';
 
 const geist = Geist({ variable: '--font-geist', subsets: ['latin'] });
@@ -18,10 +20,14 @@ const typewriter = Special_Elite({
   subsets: ['latin'],
 });
 
+const base = metadataFor(DEFAULT_PAGE_SEO);
+
 export const metadata: Metadata = {
-  title: { default: 'Secret Hitler', template: '%s · Secret Hitler' },
-  description:
-    'Play Secret Hitler with 5 to 10 friends in your browser. Share a code, get a secret role, and find Hitler before it is too late.',
+  ...base,
+  title: {
+    default: buildTitle(DEFAULT_PAGE_SEO.title),
+    template: `%s · ${SITE_NAME}`,
+  },
 };
 
 export const viewport: Viewport = {
