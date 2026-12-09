@@ -65,7 +65,7 @@ function toneOf(entry: LogEntry): LogTone {
   return null;
 }
 
-type LogLine = {
+export type LogLine = {
   key: string;
   text: string;
   tone: LogTone;
@@ -80,4 +80,59 @@ export function logLines(game: PlayerView): LogLine[] {
     tone: toneOf(entry),
     claim: entry.type === 'claim' ? claimSlip(entry, game) : null,
   }));
+}
+
+/** One government's stretch of the log: from a nomination to the next one. */
+export type LogRound = { key: string; number: number; president: string | null; lines: LogLine[] };
+
+/**
+ * The log grouped by round, oldest first. Each nomination after the first opens a new round. A
+ * claim can come in rounds later, so it joins the last elected government the claimer sat in
+ * under that office.
+ */
+export function logRounds(game: PlayerView): LogRound[] {
+  const lines = logLines(game);
+  const rounds: LogRound[] = [];
+  const governments: { president: PlayerId; chancellor: PlayerId }[] = [];
+  let nominated = false;
+  game.log.forEach((entry, i) => {
+    if (entry.type === 'claim') {
+      const at = governments.findLastIndex((g) => g[entry.office] === entry.playerId);
+      const round = rounds[at];
+      if (round) {
+        round.lines.push(lines[i]!);
+        return;
+      }
+    }
+    const opens = entry.type === 'nominated' && nominated;
+    if (!rounds.length || opens) {
+      const number = rounds.length + 1;
+      rounds.push({ key: `round-${number}`, number, president: null, lines: [] });
+      nominated = false;
+    }
+    const round = rounds[rounds.length - 1]!;
+    if (entry.type === 'gameStarted' || entry.type === 'nominated') {
+      round.president ??= nameOf(game, entry.presidentId);
+    }
+    if (entry.type === 'nominated') nominated = true;
+    if (entry.type === 'election' && entry.passed) {
+      governments[rounds.length - 1] = {
+        president: entry.presidentId,
+        chancellor: entry.chancellorId,
+      };
+    }
+    round.lines.push(lines[i]!);
+  });
+  return rounds;
+}
+
+/** The empty log's line until the first nomination, naming who moves; `null` once there is one. */
+export function emptyLogLine(game: PlayerView): string | null {
+  if (game.log.some((e) => e.type !== 'gameStarted')) return null;
+  const start = game.log.find((e) => e.type === 'gameStarted');
+  if (!start) return 'Nothing on record yet. The first President picks a Chancellor.';
+  if (start.presidentId === game.viewerId) {
+    return 'Nothing on record yet. You are the first President: pick a Chancellor.';
+  }
+  return `Nothing on record yet. ${nameOf(game, start.presidentId)}, the first President, picks a Chancellor.`;
 }

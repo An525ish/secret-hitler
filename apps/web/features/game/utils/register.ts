@@ -1,20 +1,36 @@
-import type { PlayerView, Policy, Power } from '@secret-hitler/core';
+import {
+  FASCIST_POLICIES_TO_WIN,
+  LIBERAL_POLICIES_TO_WIN,
+  VETO_UNLOCK,
+  type PlayerView,
+  type Policy,
+  type Power,
+} from '@secret-hitler/core';
 import type { Moment } from './moments.ts';
 import { nameOf } from './view.ts';
 
-/** The Assembly Register's front page for one enactment. Public log facts only. */
+/** What the enacted policy sets off, on its medallion: a power, chaos skipping it, or the win. */
+export type RegisterNext = {
+  insignia: Power | 'laurel';
+  line: string;
+  /** Chaos filled a power slot, so nobody uses it. */
+  skipped: boolean;
+};
+
+/** The Assembly Register's proclamation for one enactment. Public log facts only. */
 export type Register = {
-  /** The edition's number: policies enacted so far, this one included. */
-  edition: number;
-  /** Typewriter line under the masthead. */
-  dateline: string;
-  /** Sentence case; the split-flap board sets it in capitals. */
+  /** Engraved on the crown's plate. */
+  kicker: string;
+  /** One sentence naming who passed it. */
   headline: string;
+  /** Elections held so far, failed ones included. */
+  round: number;
   /** Both tracks as they stood right after this enactment. */
   liberal: number;
   fascist: number;
-  /** The power this policy hands the President, and the line naming who must use it. */
-  power: { name: Power; line: string } | null;
+  /** This policy was the fifth Fascist one, so the veto just unlocked. */
+  veto: boolean;
+  next: RegisterNext | null;
 };
 
 const POLICY: Record<Policy, string> = { liberal: 'Liberal', fascist: 'Fascist' };
@@ -28,7 +44,7 @@ const POWER_LINE: Record<Power, (president: string) => string> = {
 
 /**
  * Reads the log up to the enactment: the round is the count of elections so far, the government
- * is the last one voted in (a refused veto keeps it), and chaos names nobody and grants no power.
+ * is the last one voted in (a refused veto keeps it), and chaos names nobody and skips any power.
  * The power is the Fascist slot this policy filled, from the board every seat sees.
  */
 export function registerFor(
@@ -40,24 +56,33 @@ export function registerFor(
   const enacted = log.filter((e) => e.type === 'policyEnacted');
   const liberal = enacted.filter((e) => e.policy === 'liberal').length;
   const fascist = enacted.length - liberal;
+  const isFascist = moment.policy === 'fascist';
   const policy = POLICY[moment.policy];
-  const government = log.findLast((e) => e.type === 'election' && e.passed);
+  const elected = moment.chaos ? null : log.findLast((e) => e.type === 'election' && e.passed);
+  const government = elected?.type === 'election' ? elected : null;
+  const president = government && nameOf(game, government.presidentId);
 
-  let headline = `The people enact a ${policy} policy`;
-  let power: Register['power'] = null;
-  if (!moment.chaos && government?.type === 'election') {
-    const president = nameOf(game, government.presidentId);
-    headline = `${president} and ${nameOf(game, government.chancellorId)} enact a ${policy} policy`;
-    const name = moment.policy === 'fascist' ? game.board.powers[fascist - 1] : null;
-    if (name) power = { name, line: POWER_LINE[name](president) };
+  const headline = government
+    ? `${president} and ${nameOf(game, government.chancellorId)} pass a ${policy} policy`
+    : `The people pass a ${policy} policy`;
+
+  let next: RegisterNext | null = null;
+  const power = isFascist ? game.board.powers[fascist - 1] : null;
+  if (isFascist ? fascist === FASCIST_POLICIES_TO_WIN : liberal === LIBERAL_POLICIES_TO_WIN) {
+    next = { insignia: 'laurel', line: `${policy}s win`, skipped: false };
+  } else if (power && president) {
+    next = { insignia: power, line: POWER_LINE[power](president), skipped: false };
+  } else if (power) {
+    next = { insignia: power, line: 'Chaos skips the power', skipped: true };
   }
 
   return {
-    edition: enacted.length,
-    dateline: moment.chaos ? `Round ${round} · Three failed elections` : `Round ${round}`,
+    kicker: moment.chaos ? 'Forced by chaos' : 'Policy enacted',
     headline,
+    round,
     liberal,
     fascist,
-    power,
+    veto: isFascist && fascist === VETO_UNLOCK,
+    next,
   };
 }

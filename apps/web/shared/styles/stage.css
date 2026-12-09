@@ -18,16 +18,6 @@
       color-mix(in oklch, var(--color-ink-950) 80%, transparent)
     ),
     radial-gradient(
-      60% 45% at 0% 0%,
-      color-mix(in oklch, var(--color-liberal-deep) 8%, transparent),
-      transparent
-    ),
-    radial-gradient(
-      60% 45% at 100% 0%,
-      color-mix(in oklch, var(--color-fascist-deep) 8%, transparent),
-      transparent
-    ),
-    radial-gradient(
       90% 80% at 50% 45%,
       var(--color-ink-800),
       var(--color-ink-900) 45%,
@@ -202,17 +192,7 @@
   }
 }
 
-/* A control floating over the floor: lacquer in a brass rule. Solid, never blurred. */
-@utility hud-pill {
-  contain: layout paint;
-  border-radius: var(--radius-pill);
-  background-color: color-mix(in oklch, var(--color-ink-950) 82%, transparent);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--color-brass) 35%, transparent),
-    0 1px 3px oklch(0 0 0 / 0.5);
-}
-
-/* The caption's ground: ink rising out of the floor, solid under the commit and the log. */
+/* The caption's ground: ink rising out of the floor, solid under the commit and the log button. */
 @utility caption-fade {
   background-image: linear-gradient(
     to top,
@@ -258,23 +238,32 @@
   }
 }
 
-/* Tilt to peek. The row gives depth; the card lies back until held, then stands up toward you. */
+/*
+ * Tilt to peek. The row gives depth; the card lies back until held, then tilts up toward you,
+ * taking about 84% of its height in place so it never covers the line over the tray's move.
+ */
 @utility tilt-row {
   perspective: 40rem;
 }
 
 @utility tilt-card {
   transform-origin: 50% 100%;
+  border-radius: var(--radius-card);
+
+  /* The ring follows the card as it lies, not its upright box over the line. */
+  :focus-visible & {
+    outline: 3px solid var(--color-brass);
+    outline-offset: 3px;
+  }
   transition:
     rotate 150ms ease-out,
     translate 150ms ease-out;
 
   @media (prefers-reduced-motion: no-preference) {
-    rotate: x 55deg;
+    rotate: x 50deg;
 
     &[data-held] {
-      rotate: x 0deg;
-      translate: 0 -10%;
+      rotate: x 30deg;
       transition-duration: 180ms;
       transition-timing-function: var(--ease-spring);
     }

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { settle, stampsIn } from '../../../../shared/utils/settled.ts';
+import { settle, stampsIn, ticked } from '../../../../shared/utils/settled.ts';
 
 const stamping = (settled: number, count: number, total = 6) =>
   Array.from({ length: total }, (_, i) => i).filter((i) => stampsIn(i, settled, count));
@@ -23,4 +23,13 @@ test('settle: the mark only drops, so a reset count stamps again as it refills',
   const afterReset = settle(settle(2, 0), 1);
   assert.equal(afterReset, 0);
   assert.deepEqual(stamping(afterReset, 1, 3), [0]);
+});
+
+test('ticked: a count shown on arrival sits still, each change on screen ticks once', () => {
+  const first = { count: 17, ticks: 0 };
+  assert.equal(ticked(first, 17), first, 'an unchanged count keeps its state');
+  const drawn = ticked(first, 14);
+  assert.deepEqual(drawn, { count: 14, ticks: 1 });
+  assert.equal(ticked(drawn, 14), drawn);
+  assert.deepEqual(ticked(drawn, 17), { count: 17, ticks: 2 }, 'a reshuffle ticks too');
 });

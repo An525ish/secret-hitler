@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { formatLogEntry, logLines } from '../../../../../features/game/utils/log.ts';
+import {
+  emptyLogLine,
+  formatLogEntry,
+  logLines,
+  logRounds,
+} from '../../../../../features/game/utils/log.ts';
 import {
   legislate,
   newGame,
@@ -70,6 +75,60 @@ test('logLines: covers the public trail of a finished session', () => {
   assert.deepEqual(claims[0]!.claim!.hand, ['fascist', 'fascist']);
   assert.equal(claims[0]!.claim!.office, 'chancellor');
   assert.equal(claims[0]!.claim!.sentence, claims[0]!.text);
+});
+
+test('logRounds: each nomination after the first opens a round under its President', () => {
+  const fresh = newGame();
+  const first = presidentOf(fresh);
+  const watcher = first === 'a' ? 'b' : 'a';
+  assert.deepEqual(
+    logRounds(view(fresh, watcher)).map((r) => [r.number, r.president, r.lines.length]),
+    [[1, first.toUpperCase(), fresh.log.length]],
+  );
+
+  const failed = voteAll(nominateNext(fresh).state, 'nein');
+  const second = presidentOf(failed);
+  const rounds = logRounds(view(nominateNext(failed).state, watcher));
+  assert.equal(rounds.length, 2);
+  assert.equal(rounds[0]!.president, first.toUpperCase());
+  assert.ok(rounds[0]!.lines.some((l) => l.text.startsWith('Election failed')));
+  assert.equal(rounds[1]!.president, second.toUpperCase());
+  assert.match(rounds[1]!.lines[0]!.text, /nominated/);
+  assert.deepEqual(
+    rounds.map((r) => r.key),
+    ['round-1', 'round-2'],
+  );
+});
+
+test('logRounds: a late claim joins the government the claimer sat in', () => {
+  const fresh = newGame();
+  const first = presidentOf(fresh);
+  const chancellor = first === 'a' ? 'b' : 'a';
+  const next = nominateNext(legislate(fresh, chancellor)).state;
+  const late = play(next, { type: 'claim', actorId: first, liberals: 1 });
+  const rounds = logRounds(view(late, 'c'));
+  assert.equal(rounds.length, 2);
+  assert.equal(rounds[0]!.lines.at(-1)!.claim?.office, 'president');
+  assert.ok(rounds[1]!.lines.every((l) => !l.claim));
+});
+
+test('emptyLogLine: names the first President until the first nomination', () => {
+  const fresh = newGame();
+  const first = presidentOf(fresh);
+  const watcher = first === 'a' ? 'b' : 'a';
+  assert.equal(
+    emptyLogLine(view(fresh, watcher)),
+    `Nothing on record yet. ${first.toUpperCase()}, the first President, picks a Chancellor.`,
+  );
+  assert.equal(
+    emptyLogLine(view(fresh, first)),
+    'Nothing on record yet. You are the first President: pick a Chancellor.',
+  );
+  assert.equal(
+    emptyLogLine({ ...view(fresh, watcher), log: [] }),
+    'Nothing on record yet. The first President picks a Chancellor.',
+  );
+  assert.equal(emptyLogLine(view(nominateNext(fresh).state, watcher)), null);
 });
 
 test('formatLogEntry: game over names the winning team and reason', () => {

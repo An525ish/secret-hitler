@@ -1,11 +1,9 @@
-import type { ReactNode } from 'react';
-import { Gavel, Landmark } from 'lucide-react';
-import type { Policy } from '@secret-hitler/core';
 import { Character, PolicyFaceSvg } from '@/shared/components/art';
 import { Badge, OfficeTag, RoleCard } from '@/shared/components/ui';
 import { ROLE_META } from '@/shared/constants/game';
 import { cn } from '@/shared/utils/cn';
 import type { RecordHeader as Head } from '../../utils/recordCards';
+import { recordTotals, type RecordCount } from '../../utils/recordTotals';
 import { Line, MiniBallot } from './RecordArt';
 
 type Props = { head: Head; avatar: number; away: boolean; className?: string };
@@ -48,83 +46,96 @@ function Medallion({ avatar, executed }: { avatar: number; executed: boolean }) 
   );
 }
 
-function Count({ label, value, mark }: { label: string; value: number; mark: ReactNode }) {
-  return (
-    <span className="flex items-center gap-1">
-      {mark}
-      <span className="sr-only">{label} </span>
-      <span className="font-display text-base leading-none font-bold tabular-nums">{value}</span>
-    </span>
-  );
+/** A count's tag carrying its one visible label: the desk sign, the policy face, the ballot. */
+function Mark({ count }: { count: RecordCount }) {
+  switch (count.kind) {
+    case 'office':
+      return <OfficeTag aria-hidden office={count.key} />;
+    case 'vote':
+      return <MiniBallot vote={count.key} />;
+    case 'policy':
+      return (
+        <span
+          aria-hidden
+          className="flex items-center gap-1 font-display text-[0.6875rem] leading-none font-bold tracking-wider text-paper uppercase"
+        >
+          <PolicyFaceSvg policy={count.key} className="h-5 w-auto rounded-[0.125rem]" />
+          {count.label}
+        </span>
+      );
+  }
 }
 
-const OFFICE_MARK = {
-  president: <Landmark aria-hidden className="size-3.5 text-brass" />,
-  chancellor: <Gavel aria-hidden className="size-3.5 text-paper" />,
-};
-
-const face = (policy: Policy) => (
-  <PolicyFaceSvg policy={policy} className="h-4 w-auto rounded-[0.125rem]" />
-);
-
-function Totals({ summary }: { summary: Head['summary'] }) {
-  const { elected, enacted, voted } = summary;
-  const groups = [
-    {
-      title: 'Elected',
-      counts: [
-        { label: 'President', value: elected.president, mark: OFFICE_MARK.president },
-        { label: 'Chancellor', value: elected.chancellor, mark: OFFICE_MARK.chancellor },
-      ],
-    },
-    {
-      title: 'Enacted',
-      counts: [
-        { label: 'Liberal', value: enacted.liberal, mark: face('liberal') },
-        { label: 'Fascist', value: enacted.fascist, mark: face('fascist') },
-      ],
-    },
-    {
-      title: 'Voted',
-      counts: [
-        { label: 'Ja!', value: voted.ja, mark: <MiniBallot vote="ja" size="sm" /> },
-        { label: 'Nein', value: voted.nein, mark: <MiniBallot vote="nein" size="sm" /> },
-      ],
-    },
-  ];
+/**
+ * Number first, then the rule, then the tag. The numeral column is one width so they line up;
+ * from 40rem the tag column is too, so every count is one width and centres as a column.
+ */
+function Count({ count }: { count: RecordCount }) {
   return (
-    <dl className="grid grid-cols-[repeat(3,minmax(0,1fr))] gap-1.5 sm:grid-cols-1">
-      {groups.map(({ title, counts }) => (
-        <div
-          key={title}
-          className="rounded-sm border border-brass/20 bg-ink-950/45 px-1 py-1.5 text-center sm:flex sm:items-center sm:justify-between sm:px-3 sm:py-2"
-        >
-          <dt className="font-display text-[0.625rem] leading-none font-bold tracking-[0.18em] text-paper-muted uppercase sm:text-xs">
-            {title}
-          </dt>
-          <dd className="mt-1.5 flex justify-center gap-2.5 sm:mt-0 sm:gap-4">
-            {counts.map((c) => (
-              <Count key={c.label} {...c} />
-            ))}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <p
+      data-zero={count.value === 0 || undefined}
+      className="grid min-w-0 grid-cols-[1.5rem_auto_minmax(0,1fr)] items-center justify-items-start gap-x-1 sm:grid-cols-[2rem_auto_5.25rem] sm:gap-x-2"
+    >
+      <span className="sr-only">{count.text}</span>
+      <span
+        aria-hidden
+        className={cn(
+          'justify-self-end font-display text-2xl leading-none font-black tabular-nums sm:text-[1.75rem]',
+          count.value === 0 ? 'text-paper-muted' : 'foil',
+        )}
+      >
+        {count.value}
+      </span>
+      <span aria-hidden className="record-rule" />
+      <Mark count={count} />
+    </p>
   );
 }
 
 /**
- * The dossier's head: the portrait medallion, the name in foil, the office sign they hold and
- * the stamps on file, then the totals. At game over their role card is pinned to the portrait.
- * Public facts only: the role arrives with the view, never before.
+ * The three totals in one well, each its name between hairlines over its two counts: side by
+ * side on phones, stacked from 40rem. Each count is spoken as one line ("Voted Nein once") and
+ * what shows is hidden from the ear, so nothing reads twice.
+ */
+function Totals({ summary }: { summary: Head['summary'] }) {
+  return (
+    <ul
+      aria-label="Totals"
+      className="flex flex-col divide-y divide-brass/15 record-total px-3 py-0.5 sm:px-4"
+    >
+      {recordTotals(summary).map(({ title, counts }) => (
+        <li key={title} className="flex flex-col gap-1.5 py-2 sm:gap-2 sm:py-2.5">
+          <p
+            aria-hidden
+            className="flex items-center gap-2 font-display text-[0.625rem] leading-none font-bold tracking-[0.2em] text-brass uppercase"
+          >
+            <span className="h-px flex-1 bg-brass/30" />
+            {title}
+            <span className="h-px flex-1 bg-brass/30" />
+          </p>
+          <div className="grid grid-cols-[repeat(2,minmax(0,1fr))] gap-x-3 gap-y-2 sm:grid-cols-[auto] sm:justify-center">
+            {counts.map((count) => (
+              <Count key={count.key} count={count} />
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The dossier's head: the portrait medallion, the name on a brass plate, the office sign they
+ * hold and the stamps on file, then the totals. At game over their role card is pinned to the
+ * portrait. Public facts only: the role arrives with the view, never before.
  */
 export function RecordHeader({ head, avatar, away, className }: Props) {
   const { name, office, termLimited, executed, investigated, role } = head;
   const stamps = office || termLimited || investigated || executed || away || role;
   const wasRole = role ? `${name} was ${ROLE_META[role].label}` : undefined;
   return (
-    <div className={cn('flex flex-col gap-3', className)}>
-      <div className="flex items-center gap-3 sm:flex-col sm:gap-2 sm:text-center">
+    <div className={cn('flex flex-col gap-3 sm:gap-4', className)}>
+      <div className="flex items-center gap-3 sm:flex-col sm:gap-0 sm:text-center">
         <span className={cn('relative shrink-0', role && 'mr-2 sm:mr-0')}>
           <Medallion avatar={avatar} executed={executed !== null} />
           {role && (
@@ -138,14 +149,14 @@ export function RecordHeader({ head, avatar, away, className }: Props) {
             </span>
           )}
         </span>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5 sm:items-center">
-          <p className="truncate font-headline text-[1.75rem] leading-tight font-bold foil sm:text-3xl">
+        <div className="flex min-w-0 flex-1 flex-col gap-2 sm:items-center">
+          <p className="relative record-nameplate text-lg leading-none sm:-mt-3 sm:text-2xl sm:leading-none">
             {name}
           </p>
           {stamps && (
             <ul
               aria-label="On file"
-              className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:justify-center"
+              className="flex flex-wrap items-center gap-x-2.5 gap-y-2 sm:mt-1 sm:justify-center"
             >
               {office && (
                 <li>

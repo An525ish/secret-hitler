@@ -17,4 +17,4 @@ export { RecordSheet } from './components/record/RecordSheet';
 export { RoleDialog } from './components/RoleDialog';
 export { useMomentQueue } from './hooks/useMomentQueue';
 export { Replay } from './components/replay/Replay';
-export { CLOSEUP_COVER, shotFor, Z, type Shot } from './utils/camera';
+export { CLOSEUP_COVER, coverFor, shotFor, Z, type Shot } from './utils/camera';

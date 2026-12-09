@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { LobbySeat, PlayerId, PlayerView } from '@secret-hitler/core';
-import { Button, Dialog } from '@/shared/components/ui';
+import { Dialog } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { playerRecord } from '../../utils/playerRecord';
 import { recordCards, recordHeader } from '../../utils/recordCards';
@@ -19,24 +19,32 @@ type Props = {
 
 /** A bottom sheet on phones; from 40rem a centred dossier, the head beside the rounds. */
 const SHEET = cn(
-  'record-sheet overflow-hidden open:flex open:flex-col backdrop:[backdrop-filter:none]',
+  'record-sheet overflow-hidden flex-col open:flex backdrop:[backdrop-filter:none]',
   'w-full max-w-full max-h-[min(92dvh,44rem)] max-sm:mb-0',
   'sm:w-[min(100%-2rem,48rem)] sm:max-h-[min(88dvh,46rem)]',
 );
 
 const GRID = cn(
   'grid min-h-0 flex-1 gap-x-6 gap-y-3 px-4 pt-1 pb-[max(1rem,env(safe-area-inset-bottom))]',
-  'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)_auto]',
-  "[grid-template-areas:'head'_'list'_'close']",
-  'sm:grid-cols-[15rem_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)_auto] sm:px-6 sm:pb-6',
-  "sm:[grid-template-areas:'head_list'_'close_list']",
+  'grid-cols-[minmax(0,1fr)] grid-rows-[auto_minmax(0,1fr)]',
+  "[grid-template-areas:'head'_'list']",
+  'sm:grid-cols-[15rem_minmax(0,1fr)] sm:grid-rows-[minmax(0,1fr)] sm:px-6 sm:pb-6',
+  "sm:[grid-template-areas:'head_list']",
+);
+
+/** Hidden until a keyboard reaches it: then a small brass chip in the sheet's corner. */
+const CLOSE = cn(
+  'sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:top-5 focus-visible:right-4',
+  'focus-visible:z-10 focus-visible:rounded-pill focus-visible:bg-brass focus-visible:px-3 focus-visible:py-1.5',
+  'font-display text-xs font-bold tracking-wider text-ink-950 uppercase',
 );
 
 /**
  * A player's public record as a dossier: a lacquer sheet with the tray's brass crown, their
  * portrait and stamps on top, then the rounds, newest first, since the table opens it to see
- * what someone just did. Opens on mount; Escape, the backdrop and Close all end it, and the
- * native dialog hands focus back to the bench that opened it.
+ * what someone just did. Opens on mount; a tap outside it or Escape ends it, and the native
+ * dialog hands focus back to the bench that opened it. Its one control, Close, shows only to a
+ * keyboard, and is first so the dialog's opening focus lands on it.
  */
 export function RecordSheet({ game, playerId, roster, onClose }: Props) {
   const [open, setOpen] = useState(true);
@@ -60,6 +68,9 @@ export function RecordSheet({ game, playerId, roster, onClose }: Props) {
       description="Public record: offices, votes, claims and powers."
       className={SHEET}
     >
+      <button type="button" onClick={close} className={CLOSE}>
+        Close
+      </button>
       <p aria-hidden className="shrink-0 tray-title">
         <span>Public record</span>
       </p>
@@ -88,13 +99,6 @@ export function RecordSheet({ game, playerId, roster, onClose }: Props) {
             </ol>
           )}
         </section>
-        <Button
-          variant="secondary"
-          onClick={close}
-          className="w-full [grid-area:close] sm:self-end"
-        >
-          Close
-        </Button>
       </div>
     </Dialog>
   );

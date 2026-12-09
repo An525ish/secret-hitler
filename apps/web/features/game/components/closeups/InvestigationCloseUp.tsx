@@ -23,9 +23,10 @@ export function InvestigationCloseUp({ name, party, onClose }: Props) {
     <div className="flex items-center justify-center gap-4">
       {/*
         A 5:7 card as tall as the tray's room leaves under the folder's edges and its tab, which
-        the folder's top margin keeps clear of the title plate.
+        the folder's top margin keeps clear of the title plate. Held, it tilts up into 84% of its
+        height (`--span`), so the folder tucks the rest; flat under reduced motion, it needs it all.
       */}
-      <div className="relative mt-3 flex min-w-28 shrink-0 justify-center rounded-card rounded-tl-none px-2.5 pt-5 pb-7 dossier-folder [--card-w:clamp(2.5rem,(var(--room)_-_3.75rem)*5/7,6rem)]">
+      <div className="relative mt-3 flex min-w-28 shrink-0 justify-center rounded-card rounded-tl-none px-2.5 pt-5 pb-7 dossier-folder [--span:0.84] motion-reduce:[--span:1] [--card-w:clamp(2.5rem,(var(--room)_-_3.75rem)/var(--span)*5/7,6rem)]">
         <span aria-hidden className="absolute -top-3 left-0 h-3 w-12 rounded-t-card bg-kraft" />
         <span
           aria-hidden
@@ -35,11 +36,13 @@ export function InvestigationCloseUp({ name, party, onClose }: Props) {
           <span className="stamp px-1 text-[0.5625rem] text-fascist-deep">Confidential</span>
         </span>
         {party && (
-          <TiltCard
-            label={`${name}'s party card`}
-            face={<PartyCard party={party} size="fluid" />}
-            faceLabel={`${name} is a ${ROLE_META[party].label}.`}
-          />
+          <div className="mt-[calc(var(--card-w)*1.4*(var(--span)_-_1))]">
+            <TiltCard
+              label={`${name}'s party card`}
+              face={<PartyCard party={party} size="fluid" />}
+              faceLabel={`${name} is a ${ROLE_META[party].label}.`}
+            />
+          </div>
         )}
       </div>
       <div className="flex max-w-[16rem] min-w-0 flex-1 flex-col gap-3">

@@ -102,10 +102,10 @@ function Face({ role, size, caption }: { role: Role; size: CardSize; caption: st
   );
 }
 
-/** A small Bodoni line between two hairlines, under the card's name. */
+/** A small line between two hairlines, under the card's name. */
 function Caption({ children }: { children: ReactNode }) {
   return (
-    <span className="flex items-center gap-[0.35em] font-headline text-[0.6em] leading-none tracking-[0.12em] whitespace-nowrap uppercase italic opacity-90">
+    <span className="flex items-center gap-[0.35em] font-sans text-[0.55em] leading-none font-semibold tracking-[0.12em] whitespace-nowrap uppercase opacity-90">
       <span aria-hidden className="h-px w-[1em] bg-current opacity-50" />
       {children}
       <span aria-hidden className="h-px w-[1em] bg-current opacity-50" />

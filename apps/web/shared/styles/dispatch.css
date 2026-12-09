@@ -7,12 +7,14 @@
  * The tray your move rises on: black lacquer whose top edge steps up twice to a crown carrying
  * the title plate, under one fine brass rule. Drawn on the pseudo-elements, so a lifted card may
  * rise past the edge unclipped. Its foot thins into the caption; from 48rem its ends dissolve too.
- * `--tray-head` is the title row (the plate and 0.5rem under it), `--tray-pb` the padding over
- * the foot, and `--room` the height left between them for a tray's object.
+ * `--tray-head` is the title row (the plate and 0.75rem under it), `--tray-pb` the padding over
+ * the foot, and `--room` the height left between them for a tray's object. The rhythm: plate,
+ * 0.75rem, the tray's line (prompt, hint or who-line), 0.75rem, the object, 0.25rem, the foot;
+ * any slack goes above the line, so the object sits by the caption's button.
  */
 @utility closeup-tray {
-  --tray-head: 2.5rem;
-  --tray-pb: 0.5rem;
+  --tray-head: 2.75rem;
+  --tray-pb: 0.25rem;
   --room: calc(var(--cover) * var(--stage-h) - var(--tray-head) - var(--tray-pb));
   --crown: clamp(11rem, 52%, 14rem);
   --step: 1.25rem;
@@ -109,7 +111,7 @@
 
 /*
  * The tray's name, engraved in a 1.5rem brass plate on the crown, a screw at each end. The
- * plate keeps its own height, so a close-up's `--tray-head` leaves 0.5rem clear under it.
+ * plate keeps its own height, so a close-up's `--tray-head` leaves 0.75rem clear under it.
  */
 @utility tray-title {
   display: flex;
@@ -157,47 +159,6 @@
       inset 0 1px 0 color-mix(in oklch, var(--color-paper) 70%, transparent),
       inset 0 -1px 0 color-mix(in oklch, var(--color-ink-950) 35%, transparent);
   }
-}
-
-/* The tray's Ja!: a cream paper ballot, faintly laid and lit from the top left. */
-@utility ballot-paper {
-  color: var(--color-ink-950);
-  background-color: color-mix(in oklch, var(--color-paper), var(--color-kraft) 14%);
-  background-image:
-    radial-gradient(
-      120% 90% at 25% 0%,
-      color-mix(in oklch, var(--color-paper) 75%, transparent),
-      transparent 60%
-    ),
-    radial-gradient(
-      140% 110% at 50% 45%,
-      transparent 55%,
-      color-mix(in oklch, var(--color-kraft) 40%, transparent)
-    ),
-    repeating-linear-gradient(
-      0deg,
-      color-mix(in oklch, var(--color-ink-950) 2.5%, transparent) 0 1px,
-      transparent 1px 4px
-    );
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--color-kraft), var(--color-ink-950) 25%),
-    var(--shadow-card);
-}
-
-/* The tray's Nein: a charcoal ballot with a soft top light, the same cut as the Ja!. */
-@utility ballot-charcoal {
-  color: var(--color-paper);
-  background-color: var(--color-ink-800);
-  background-image:
-    radial-gradient(
-      120% 80% at 25% 0%,
-      color-mix(in oklch, var(--color-paper) 10%, transparent),
-      transparent 60%
-    ),
-    linear-gradient(170deg, var(--color-ink-700), var(--color-ink-800) 45%, var(--color-ink-900));
-  box-shadow:
-    inset 0 0 0 1px color-mix(in oklch, var(--color-paper) 16%, transparent),
-    var(--shadow-card);
 }
 
 /* Ja!: an ivory marble ballot with faint grey veins in a pale brass rim. */

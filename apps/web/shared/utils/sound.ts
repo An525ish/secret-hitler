@@ -1,5 +1,5 @@
 /** Original 8-bit blips in `public/sounds/`, synthesized for this project (a few KB each). */
-export const SOUNDS = ['turn', 'flip', 'enact', 'chaos', 'flap', 'execution', 'win'] as const;
+export const SOUNDS = ['turn', 'flip', 'enact', 'chaos', 'execution', 'win'] as const;
 
 export type SoundName = (typeof SOUNDS)[number];
 

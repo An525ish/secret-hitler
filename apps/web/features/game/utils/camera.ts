@@ -69,46 +69,66 @@ export const CLOSEUP_COVER: Record<
   wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5 },
 };
 
-/** The claims tray's content in px: its title, the prompt and one row of chips, with slack. */
-export const CLAIMS_TRAY_PX = 128;
-
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 /** A tray's title row and foot padding in px (`--tray-head`, `--tray-pb` in `dispatch.css`). */
-const TRAY_FRAME = 48;
+export const TRAY_FRAME = 48;
 
-/**
- * What a phone's turn tray holds, by the box's height `h` in px: Ja! and Nein (`ballot`), a hand
- * or the peek's cards lying down (`card`, whose top 36% tucks under the row above).
- */
-export const PHONE_OBJECT = {
-  ballot: (h: number) => clamp(0.24 * h, 96, 140),
-  card: (h: number) => clamp(0.27 * h, 112, 168),
-} as const;
-
-/**
- * A phone's turn tray in px, sized to its one move so the room above keeps the rest: the ballots
- * and the picked one's 8% rise; the fan, 1.5rem for its drop and the picked card's rise and
- * 1.5rem for the hint line (the peek's hint fits inside its drop); the veto's backs beside its
- * note and hold.
- */
-const PHONE_TRAY: Partial<Record<CloseUpKind, (h: number) => number>> = {
-  vote: (h) => TRAY_FRAME + 1.08 * PHONE_OBJECT.ballot(h),
-  discard: (h) => TRAY_FRAME + 48 + 0.64 * PHONE_OBJECT.card(h),
-  enact: (h) => TRAY_FRAME + 48 + 0.64 * PHONE_OBJECT.card(h),
-  peek: (h) => TRAY_FRAME + 24 + 0.64 * Math.min(PHONE_OBJECT.card(h), 157),
-  veto: () => TRAY_FRAME + 120,
-};
+/** A line over the move (hint, who-line, claims prompt) and the 12 px under it. */
+export const TRAY_LINE = 28;
 
 /** A box shorter than this in px (a phone on its side) can't hold a turn tray at its share. */
 export const SHORT_BOX = 360;
 
 /**
+ * The tallest each object grows to in px, by the box's height `h`: Ja! and Nein (`ballot`) and
+ * a policy card (`card`). Phones scale with the box; wider tiers sit at the CSS caps (12rem
+ * ballots, 7.5rem-wide cards; the peek's are 7rem, the veto's backs 5.5rem).
+ */
+export const TRAY_OBJECT = {
+  ballot: (h: number, tier: Tier) => (tier === 'compact' ? clamp(0.28 * h, 112, 168) : 192),
+  card: (h: number, tier: Tier) => (tier === 'compact' ? clamp(0.27 * h, 112, 168) : 168),
+} as const;
+
+/**
+ * How much of its height an object's tallest pose takes (`--span` in the close-ups): held, a
+ * `tilt-card` straightens and tilts up to 30°, about 84%, and lying, the fan's turned corners
+ * dip 4% under it; a raised ballot tilts the same way and grows 3%. The dossier's lone card
+ * needs its 84%. Under reduced motion they lie flat and the CSS shrinks them to fit.
+ */
+export const CARD_SPAN = 0.88;
+export const BALLOT_SPAN = 0.88;
+
+type Content = (h: number, tier: Tier, short: boolean) => number;
+
+const hand: Content = (h, tier, short) =>
+  TRAY_FRAME + (short ? 0 : TRAY_LINE) + CARD_SPAN * TRAY_OBJECT.card(h, tier);
+
+/**
+ * Each tray's content in px: the frame, its line (the vote's who-line only on a tall box from
+ * the medium tier; no hand hint on a short box), the raise's headroom and the object. The veto's
+ * two backs sit beside its note; the dossier is a 6rem card's 84% in a folder 60 px taller; the
+ * claims fit one row of tiles under the prompt (a phone's four fill its width by then).
+ */
+const TRAY: Partial<Record<CloseUpKind, Content>> = {
+  vote: (h, tier, short) =>
+    TRAY_FRAME +
+    (tier === 'compact' || short ? 0 : TRAY_LINE) +
+    BALLOT_SPAN * TRAY_OBJECT.ballot(h, tier),
+  discard: hand,
+  enact: hand,
+  peek: (h, tier) =>
+    TRAY_FRAME + TRAY_LINE + CARD_SPAN * Math.min(TRAY_OBJECT.card(h, tier), 156.8),
+  veto: (_, tier) => TRAY_FRAME + 20 + (tier === 'compact' ? 100 : 123.2),
+  investigation: () => TRAY_FRAME + 60 + 0.84 * 134.4,
+  claims: (_, tier) => (tier === 'compact' ? 152 : 165),
+};
+
+/**
  * Game over always leaves room for the replay, even on the table, which never gets a close-up.
- * A phone's turn tray is sized to its move (`PHONE_TRAY`, `stageHeight` the box's px) so the
- * room above keeps more of the box, never past a turn's share. The claims tray rises until its
- * chips fit, up to a turn's share. On a short box both rise toward their content, up to game
- * over's share.
+ * Every other tray is its content (`TRAY`, `stageHeight` the box's px), so the room keeps the
+ * rest of the box, never past its share: the vote's or a turn's, or game over's on a short box.
+ * Unmeasured, a tray takes its share.
  */
 export function coverFor(
   kind: CloseUpKind | null,
@@ -119,16 +139,12 @@ export function coverFor(
   const cover = CLOSEUP_COVER[tier];
   if (phase === 'gameOver') return cover.gameOver;
   if (kind === null) return 0;
-  const tray = stageHeight > 0 ? PHONE_TRAY[kind] : undefined;
-  if (tray && tier === 'compact') return Math.min(cover.turn, tray(stageHeight) / stageHeight);
-  const short = stageHeight > 0 && stageHeight < SHORT_BOX;
-  if (tray && short) {
-    return Math.min(cover.gameOver, Math.max(cover.turn, tray(stageHeight) / stageHeight));
-  }
-  if (kind === 'vote') return cover.vote;
-  if (kind !== 'claims') return cover.turn;
-  const fit = stageHeight > 0 ? CLAIMS_TRAY_PX / stageHeight : 0;
-  return Math.min(short ? cover.gameOver : cover.turn, Math.max(cover.claims, fit));
+  const share = kind === 'vote' ? cover.vote : kind === 'claims' ? cover.claims : cover.turn;
+  const content = TRAY[kind];
+  if (!content || stageHeight <= 0) return share;
+  const short = stageHeight < SHORT_BOX;
+  const cap = short ? cover.gameOver : kind === 'vote' ? cover.vote : cover.turn;
+  return Math.min(cap, content(stageHeight, tier, short) / stageHeight);
 }
 
 type Framed = { target: ShotTarget; zoom: number; drift: boolean };

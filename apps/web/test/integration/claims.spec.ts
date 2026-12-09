@@ -32,7 +32,12 @@ test('after a session, officers tap a claim and it lands in the game log', async
   // "2 Fascist, 1 Liberal" is "1 Liberal and 2 Fascist".
   const mixed = /^(\d) Fascist, (\d) Liberal$/.exec(label);
   const spoken = mixed ? `${mixed[2]} Liberal and ${mixed[1]} Fascist` : label;
-  await expect(chips!.page().getByRole('region', { name: 'Game log' })).toContainText(
+  const page = chips!.page();
+  await page.getByRole('button', { name: /^Game log/ }).click();
+  const log = page.getByRole('dialog', { name: 'Game log' });
+  await expect(log.getByRole('region', { name: 'Game log' })).toContainText(
     new RegExp(`claims ${spoken.replace(/\s+/g, '\\s+')} as (President|Chancellor)`),
   );
+  await log.getByRole('button', { name: 'Close' }).click();
+  await expect(log).toBeHidden();
 });

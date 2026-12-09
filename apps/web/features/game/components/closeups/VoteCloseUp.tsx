@@ -22,10 +22,10 @@ const BALLOTS: readonly Vote[] = ['ja', 'nein'];
 const OTHER: Record<Vote, Vote> = { ja: 'nein', nein: 'ja' };
 
 /**
- * Your ballot: Ja! and Nein as a radiogroup, under a line naming the government you vote on when
- * `named`. Tap (or press) one to pick it, then hold the caption's "Vote Ja!" or swipe the ballot
- * up to cast it. Arrow keys move and pick, Enter or Space picks. Once the server takes the vote,
- * the ballot flies out.
+ * Your ballot: Ja! and Nein lying on the tray as a radiogroup, under a line naming the government
+ * you vote on when `named`. Tap (or press) one to raise it, tap the other to swap, then hold the
+ * caption's "Vote Ja!" or swipe the ballot up to cast it. Arrow keys move and pick, Enter or
+ * Space picks. Once the server takes the vote, the ballot flies out.
  */
 export function VoteCloseUp({ game, pick, cast, onChoose, named = true }: Props) {
   const { act, pending } = useGameActions();
@@ -46,14 +46,14 @@ export function VoteCloseUp({ game, pick, cast, onChoose, named = true }: Props)
   };
 
   const lookOf = (vote: Vote): BallotLook => {
-    if (vote === chosen) return cast ? 'cast' : 'chosen';
+    if (vote === chosen) return cast ? 'cast' : 'raised';
     return chosen ? 'other' : 'idle';
   };
 
   return (
     <div
-      style={{ '--named': named ? '1.5rem' : '0rem' } as CSSProperties}
-      className="@container flex w-full flex-col items-center gap-2"
+      style={{ '--named': named ? '1.75rem' : '0rem' } as CSSProperties}
+      className="@container flex w-full flex-col items-center gap-3"
     >
       {named && (
         <p className="max-w-full truncate text-center text-xs/4 text-paper-muted">
@@ -62,15 +62,16 @@ export function VoteCloseUp({ game, pick, cast, onChoose, named = true }: Props)
         </p>
       )}
       {/*
-        Two slips across the row, at most 20rem together. Each is as tall as the tray's room
-        leaves under the line (`--named`, with its gap) and over the chosen one's rise (the 8%
-        on top), never taller than 1.3× its width, never under a 44px target.
+        Two 5:7 cards side by side, as wide as the row allows and never under 44px. Raised, a
+        ballot tilts up into 88% of its height (`--span`, `BALLOT_SPAN` in `camera.ts`), so the
+        row tucks the rest and the line stays clear; flat under reduced motion, it needs its
+        height and its 3% growth.
       */}
       <div
         role="radiogroup"
         aria-label={`Vote on ${president} and ${nominee}`}
         inert={cast !== null}
-        className="grid w-full max-w-[20rem] grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 pt-[calc(var(--ballot-h)*0.08)] [--ballot-h:clamp(2.75rem,min((var(--room)_-_var(--named))/1.08,(min(100cqw,20rem)_-_0.75rem)/2*1.3),12rem)]"
+        className="flex justify-center gap-6 [--span:0.88] motion-reduce:[--span:1.04] mt-[calc(var(--ballot-h)*(var(--span)_-_1))] [--ballot-h:clamp(2.75rem,min((var(--room)_-_var(--named))/var(--span),(100cqw_-_1.5rem)/2*7/5),12rem)] [--ballot-w:calc(var(--ballot-h)*5/7)]"
       >
         {BALLOTS.map((vote) => (
           <Ballot

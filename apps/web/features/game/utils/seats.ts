@@ -9,11 +9,11 @@ export const CENTER: Point = { x: 50, y: 50 };
 
 /**
  * The horseshoe the benches stand on: an ellipse round `CENTER`, radii in stage percent. Your
- * bench is its near end (straight below the centre); the far end is left open for the rostrum.
+ * bench is its near end (straight below the centre); the rostrum sits on the far end.
  * Portrait runs tall so each sign clears the bench behind it on a narrow phone.
  */
 export const FLOOR: Record<Orientation, { rx: number; ry: number }> = {
-  portrait: { rx: 40.7, ry: 40.2 },
+  portrait: { rx: 40, ry: 41.3 },
   landscape: { rx: 38.5, ry: 29.2 },
 };
 
@@ -21,27 +21,59 @@ export const FLOOR: Record<Orientation, { rx: number; ry: number }> = {
 export type Rect = { x: number; y: number; w: number; h: number };
 
 /**
- * The far end of the chamber, in the horseshoe's open end. `lamp` centres the rostrum (the jade
- * lamp on its desk, the tracker on its front); `deck` and `discard` stand on the desk either side
- * of the lamp. `bounds` covers all of it: the tap target for the boards sheet.
+ * The head of the chamber, on the horseshoe's far point: the carpet runs into its desk's sides,
+ * so it sits on the ring like the head seat. `lamp` centres the rostrum (the jade lamp on its
+ * desk, the tracker on its front); `deck` and `discard` stand on the desk either side of the
+ * lamp. `bounds` covers all of it at every box shape: the tap target for the boards sheet.
  */
 export const ROSTRUM: Record<
   Orientation,
   { lamp: Point; deck: Point; discard: Point; bounds: Rect }
 > = {
   portrait: {
-    lamp: { x: 50, y: 3 },
-    deck: { x: 35, y: 3 },
-    discard: { x: 65, y: 3 },
-    bounds: { x: 28, y: -3.5, w: 44, h: 13 },
+    lamp: { x: 50, y: 10.3 },
+    deck: { x: 35, y: 10.3 },
+    discard: { x: 65, y: 10.3 },
+    bounds: { x: 28, y: 3.1, w: 44, h: 15.5 },
   },
   landscape: {
-    lamp: { x: 50, y: 2 },
-    deck: { x: 41.5, y: 2 },
-    discard: { x: 58.5, y: 2 },
-    bounds: { x: 37, y: -7.5, w: 26, h: 19 },
+    lamp: { x: 50, y: 17 },
+    deck: { x: 44, y: 17 },
+    discard: { x: 56, y: 17 },
+    bounds: { x: 39, y: 7.5, w: 22, h: 20 },
   },
 };
+
+/**
+ * The rostrum as drawn (`Rostrum`), in cqmin from its centre: its widest half, lamp top and plaque
+ * foot, and its desk front (`desk`). `rostrum-scale` multiplies it by `scale` on a landscape box
+ * at least `big` px tall. Change them together.
+ */
+export const BODY = {
+  half: 22,
+  top: -9.35,
+  foot: 10.4,
+  desk: { half: 20.25, top: 3.35, bottom: 9.35 },
+  big: 480,
+  scale: 0.7,
+};
+
+/** The rostrum's scale on a `width` × `height` px box, as `rostrum-scale` sets it. */
+export const bodyScale = (width: number, height: number) =>
+  width > height && height >= BODY.big ? BODY.scale : 1;
+
+/** The rostrum as drawn on a `width` × `height` px box, in stage percent. */
+export function rostrumBox(o: Orientation, width: number, height: number): Rect {
+  const cq = (Math.min(width, height) / 100) * bodyScale(width, height);
+  const half = ((BODY.half * cq) / width) * 100;
+  const { lamp } = ROSTRUM[o];
+  return {
+    x: lamp.x - half,
+    y: lamp.y + ((BODY.top * cq) / height) * 100,
+    w: 2 * half,
+    h: (((BODY.foot - BODY.top) * cq) / height) * 100,
+  };
+}
 
 /** The rostrum's lamp and the deck and discard on its desk: where cards come from and go. */
 export const PILES: Record<Orientation, { deck: Point; discard: Point; lamp: Point }> = {
@@ -61,6 +93,8 @@ type Arms = {
   aspect: number;
   spread: number;
   zigzag: number;
+  far: number;
+  farFive: number;
 };
 
 /**
@@ -69,16 +103,20 @@ type Arms = {
  * runs `longer` degrees further at each end. `aspect` is a typical stage width over height, so
  * benches are spaced evenly on screen rather than in percent; `spread` under 1 widens the
  * spacing toward your end. `zigzag` pulls every second bench from your end that share of the way
- * in toward the middle line, so on a narrow phone each sign clears the bench behind it.
+ * in toward the middle line, so on a narrow phone each sign clears the bench behind it. `far` is
+ * how far along the arm the last bench sits, just short of the rostrum on the ring; `farFive` on
+ * a five-bench arm, so its benches stay as far apart as the rest.
  */
 const ARMS: Record<Orientation, Arms> = {
   portrait: {
-    front: 31.3,
+    front: 31,
     gap: 22.1,
     longer: { front: 1.8, gap: 9.7 },
     aspect: 0.3,
     spread: 0.9,
     zigzag: 0.2,
+    far: 0.75,
+    farFive: 0.79,
   },
   landscape: {
     front: 10.3,
@@ -87,6 +125,8 @@ const ARMS: Record<Orientation, Arms> = {
     aspect: 3.8,
     spread: 1,
     zigzag: 0,
+    far: 0.95,
+    farFive: 0.95,
   },
 };
 
@@ -100,11 +140,13 @@ function onFloor(deg: number, o: Orientation): Point {
 }
 
 /**
- * `k` points from `from` to `to` degrees, half a space in from each end, spaced on screen.
- * `yoursAtEnd` when your bench is past `to` rather than `from`.
+ * `k` points from `from` to `to` degrees, spaced on screen: half a space in from your end, the
+ * last at the arm's `far` share, where it flanks the rostrum a bench's gap off. `yoursAtEnd`
+ * when your bench is past `to` rather than `from`.
  */
 function arm(k: number, from: number, to: number, o: Orientation, yoursAtEnd: boolean): Point[] {
   const { aspect, spread, zigzag } = ARMS[o];
+  const far = k >= 5 ? ARMS[o].farFive : ARMS[o].far;
   const marks = [{ deg: from, walked: 0 }];
   let prev = onFloor(from, o);
   for (let i = 1; i <= STEPS; i++) {
@@ -115,8 +157,11 @@ function arm(k: number, from: number, to: number, o: Orientation, yoursAtEnd: bo
     prev = next;
   }
   const length = marks[STEPS]!.walked;
+  const near = 0.5 / k;
   return Array.from({ length: k }, (_, j) => {
-    const share = (j + 0.5) / k;
+    const fromYou = yoursAtEnd ? k - 1 - j : j;
+    const out = k === 1 ? near : near + ((far - near) * fromYou) / (k - 1);
+    const share = yoursAtEnd ? 1 - out : out;
     const walked = yoursAtEnd ? 1 - (1 - share) ** spread : share ** spread;
     const deg = marks.find((m) => m.walked >= length * walked - 1e-9)?.deg ?? to;
     const { x, y } = onFloor(deg, o);

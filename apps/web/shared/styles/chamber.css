@@ -60,7 +60,7 @@
   );
 }
 
-/* Black and ivory marble laid in a checker, tilted back, with the lamp's pool of light. */
+/* The game's neutral checker, cool marble grey and obsidian, tilted back, with the lamp's pool. */
 @utility chamber-floor {
   position: absolute;
   top: calc(var(--cy) - var(--ry) - 6 * var(--u));
@@ -76,7 +76,7 @@
       transparent
     ),
     repeating-conic-gradient(
-        color-mix(in oklch, var(--color-marble) 11%, var(--color-ink-900)) 0 25%,
+        color-mix(in oklab, var(--color-ink-700) 35%, var(--color-ink-800)) 0 25%,
         var(--color-ink-950) 0 50%
       )
       50% 0 / calc(12 * var(--u)) calc(12 * var(--u));
@@ -153,7 +153,7 @@
   border-radius: 0.2em 0.2em 0.1em 0.1em;
   background: linear-gradient(
     180deg,
-    color-mix(in oklch, var(--color-marble) 30%, var(--color-ink-700)) 0 11.5%,
+    color-mix(in oklab, var(--color-marble) 30%, var(--color-ink-700)) 0 11.5%,
     var(--color-brass-strong) 11.5% 15.5%,
     var(--color-ink-800) 15.5% 70%,
     var(--color-ink-950)
@@ -212,7 +212,7 @@
     radial-gradient(circle at calc(100% - 0.36em) 50%, var(--rivet)) padding-box,
     linear-gradient(
         180deg,
-        color-mix(in oklch, var(--color-paper) 10%, var(--color-ink-800)),
+        color-mix(in oklab, var(--color-paper) 10%, var(--color-ink-800)),
         var(--color-ink-950) 55%
       )
       padding-box,

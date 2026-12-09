@@ -17,6 +17,11 @@ type Props = {
   bare?: boolean;
   children?: ReactNode;
   className?: string;
+  /**
+   * Once it has finished leaving (its exit transitions, none with reduced motion). Content shown
+   * only while open should unmount here, not on `onClose`, so the sheet leaves full.
+   */
+  onExited?: () => void;
 };
 
 /**
@@ -25,6 +30,7 @@ type Props = {
  */
 export function Dialog(props: Props) {
   const { open, onClose, title, description, art, bare = false, children, className } = props;
+  const { onExited } = props;
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const descriptionId = useId();
@@ -33,8 +39,14 @@ export function Dialog(props: Props) {
     const dialog = ref.current;
     if (!dialog) return;
     if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
+    if (!open && dialog.open) {
+      dialog.close();
+      // A reopen cancels the exit, which rejects `finished`: stay mounted then.
+      Promise.all(dialog.getAnimations().map((a) => a.finished))
+        .then(() => !dialog.open && onExited?.())
+        .catch(() => {});
+    }
+  }, [open, onExited]);
 
   return (
     <dialog

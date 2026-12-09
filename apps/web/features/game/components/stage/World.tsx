@@ -44,7 +44,7 @@ function useLeaving<T extends { key: string }>(items: T[]) {
 /**
  * The chamber floor and what stands on it, positioned in stage percent for both orientations:
  * the rostrum with its deck and discard, the spotlights, and loose card backs crossing
- * the floor (the peek lifted toward the President, discards going to the tray). Desk props live
+ * the floor (the peek lifted toward the President, discards going to the pile). Desk props live
  * on the benches. Card backs and public counts only. Cards travel only for what happens after
  * mount; a mid-game load just shows them.
  */

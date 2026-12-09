@@ -1,9 +1,9 @@
 'use client';
 
 import { useState, type ComponentProps } from 'react';
-import { Menu } from 'lucide-react';
 import type { PlayerView } from '@secret-hitler/core';
 import { ClaimSlip, TurnBanner } from '@/features/game';
+import { InsigniaSvg } from '@/shared/components/art';
 import { HoldButton, HoldHint } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { VIEWS } from '../utils/games';
@@ -43,14 +43,14 @@ const BANNERS = [
   { label: 'Waiting', game: VIEWS.claims },
 ] as const;
 
-/** The corner row at a phone's width: the banner and a stand-in menu button. */
+/** The corner row at a phone's width: the banner and a stand-in menu medallion. */
 function CornerRow({ width, game }: { width: string; game: PlayerView }) {
   return (
     <div className={cn('@container relative h-14 max-w-full shrink-0 bg-ink-950', width)}>
       <div className="absolute inset-0 flex items-center justify-end pr-2 [--hud-pad:0.5rem]">
         <TurnBanner tier="compact" game={game} />
-        <span className="grid size-11 place-items-center text-paper hud-pill">
-          <Menu aria-hidden className="size-5" />
+        <span className="size-11 hud-medal">
+          <InsigniaSvg name="menu" />
         </span>
       </div>
     </div>
@@ -96,16 +96,7 @@ export function ControlsGallery() {
       </div>
 
       <div className="flex flex-col gap-2 font-typewriter text-[0.8125rem]" data-gallery="slips">
-        <span className="font-sans text-xs text-paper-muted">
-          On the caption, then in the drawer
-        </span>
-        <ul className="flex w-80 max-w-full flex-col gap-1 bg-ink-950 px-3 py-1">
-          {SLIPS.map((slip) => (
-            <li key={slip.sentence} className="flex h-11 min-w-0 items-center">
-              <ClaimSlip slip={slip} />
-            </li>
-          ))}
-        </ul>
+        <span className="font-sans text-xs text-paper-muted">In the game log</span>
         <ul className="flex w-80 max-w-full flex-col gap-1.5 rounded-sm p-3 text-sm surface-paper">
           {SLIPS.map((slip) => (
             <li key={slip.sentence} className="border-l-4 border-ink-950/15 py-0.5 pl-2">

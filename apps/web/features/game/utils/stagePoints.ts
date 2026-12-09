@@ -61,7 +61,7 @@ export function fanStep(card: TableCard, all: readonly TableCard[]): number {
 }
 
 /**
- * Where a card back rests in one orientation: in the discard tray, or lifted off the deck toward
+ * Where a card back rests in one orientation: on the discard pile, or lifted off the deck toward
  * the President in a fan. `step` is its place in the fan. `from` is where it enters from: the
  * desk of the bench a discard came off, else the deck.
  */

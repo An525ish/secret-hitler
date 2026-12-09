@@ -17,7 +17,15 @@ import {
   type Edges,
   type Scene,
 } from './fitting.ts';
-import { CENTER, PILES, ROSTRUM, seatGap, toward, type Orientation, type Point } from './seats.ts';
+import {
+  CENTER,
+  PILES,
+  rostrumBox,
+  seatGap,
+  toward,
+  type Orientation,
+  type Point,
+} from './seats.ts';
 
 export { labelScale, type Bench } from './fitting.ts';
 
@@ -162,7 +170,8 @@ export function benchesOf(seats: Map<PlayerId, Point>, viewport: Viewport): Benc
  * from the front (yours first, so a vote keeps the President and nominee over you). When no pan
  * at that zoom takes every other bench wholly in or out, the ones across an edge fade (`cut`):
  * on a phone the corner row is taller than the gap between rows. The rostrum follows the same
- * rule: whole in a wide shot, else wholly in, wholly out or faded. The corner
+ * rule: whole in a wide shot, else wholly in, wholly out or faded, and faded under a bench (game
+ * over pulls out so far the benches outgrow the gaps round it). The corner
  * row never shows fog: when the box is too short for that and the shot, the camera pushes in
  * and benches that can't show whole leave the shot.
  */
@@ -170,7 +179,7 @@ export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Vi
   const aimed = aim(shot, seats, viewport) ?? WIDE_AIM;
   const { focus, zoom, all } = shot.drift ? { ...WIDE_AIM, zoom: shot.zoom } : aimed;
   const visible = 100 * (1 - viewport.cover);
-  const bounds = ROSTRUM[viewport.orientation].bounds;
+  const bounds = rostrumBox(viewport.orientation, viewport.width, viewport.height);
   const scene: Scene = {
     benches: benchesOf(seats, viewport),
     keep: all ? 'all' : new Set(shot.keep),
@@ -187,8 +196,16 @@ export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Vi
   };
   const fog = (z: number) => edges.top - 50 + z * (50 - FOG_TOP);
   const result = (p: Point, z: number): Framing => ({ x: p.x, y: p.y, z, focus: aimed.focus });
+  const covered = (z: number) => {
+    const r = rectAt(bounds, scene, z, false);
+    return itemsAt({ ...scene, rostrum: null }, z).some(
+      (b) => b.x[0] < r.x[1] && r.x[0] < b.x[1] && b.y[0] < r.y[1] && r.y[0] < b.y[1],
+    );
+  };
   const finish = (f: Framing): Framing =>
-    crosses(rectAt(bounds, scene, f.z, false), f, edges) ? { ...f, rostrumCut: true } : f;
+    crosses(rectAt(bounds, scene, f.z, false), f, edges) || (all && covered(f.z))
+      ? { ...f, rostrumCut: true }
+      : f;
 
   type Aimer = (items: ReturnType<typeof itemsAt>, z: number) => Point;
   const centred: Aimer = (items) => {

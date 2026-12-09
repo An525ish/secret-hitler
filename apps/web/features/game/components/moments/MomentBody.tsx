@@ -8,7 +8,8 @@ import { WIN_REASON, nameOf } from '../../utils/view';
 import { Register } from './Register';
 
 const TITLE = 'font-display text-4xl leading-none font-black tracking-wide uppercase @3xl:text-7xl';
-const HEADLINE = 'font-headline text-4xl leading-tight font-black text-balance @3xl:text-6xl';
+const HEADLINE =
+  'font-display text-[2.75rem] leading-[1.02] font-black tracking-[0.04em] text-balance wrap-anywhere uppercase @3xl:text-7xl';
 /** Text that lands after the cards have turned over. */
 const AFTER_FLIP = 'transition-opacity duration-300 delay-700 starting:opacity-0';
 const RISE =
@@ -76,7 +77,7 @@ export function MomentBody({ moment, game }: { moment: Moment; game: PlayerView 
           >
             <Icon className="size-16 @3xl:size-24" />
           </span>
-          <span className={cn(HEADLINE, 'tracking-wide uppercase foil')}>
+          <span className={cn(HEADLINE, 'foil')}>
             {moment.winner === 'liberal' ? 'Liberals' : 'Fascists'} win
           </span>
           <span className="text-lg text-paper">{WIN_REASON[moment.reason]}</span>

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { SOUNDS, canPlaySound, playSound } from '../../../../shared/utils/sound.ts';
 
-test('SOUNDS: every sound, including the Register rattle and chaos, ships a file', () => {
-  assert.ok(SOUNDS.includes('flap') && SOUNDS.includes('chaos'));
+test('SOUNDS: every sound, chaos included, ships a file', () => {
+  assert.ok(SOUNDS.includes('chaos'));
   for (const name of SOUNDS) {
     const file = new URL(`../../../../public/sounds/${name}.wav`, import.meta.url);
     assert.ok(existsSync(file), `${name}.wav`);

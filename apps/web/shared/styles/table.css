@@ -239,14 +239,44 @@
   );
 }
 
-/* The discard tray: a shallow brass-rimmed lacquer tray the discards lie in. */
-@utility discard-tray {
-  border-radius: 0.5cqmin;
-  background: linear-gradient(180deg, var(--color-ink-900), var(--color-ink-700));
-  box-shadow:
-    0 0 0 1px var(--color-brass),
-    inset 0 -0.5cqmin 0 var(--color-brass-strong),
-    inset 0 0.3cqmin 0.6cqmin color-mix(in oklch, var(--color-ink-950) 70%, transparent);
+/* A pile's engraved count on the rostrum front (on `foil-surface`): number large, name small. */
+@utility pile-plaque {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 7.5cqmin;
+  padding: 0.35cqmin 0.9cqmin 0.4cqmin;
+  border-radius: 0.4cqmin;
+  outline: 0.15cqmin solid var(--color-ink-950);
+  color: var(--color-ink-950);
+  font-family: var(--font-display);
+  line-height: 1;
+  text-transform: uppercase;
+  text-shadow: 0 0.12cqmin 0 color-mix(in oklab, var(--color-paper) 50%, transparent);
+}
+
+/* Its number, remounted on each change on screen so it drops in once; `data-still` on arrival. */
+@utility pile-count {
+  display: block;
+  font-size: 3.8cqmin;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition:
+    opacity 220ms ease-out,
+    translate 320ms var(--ease-spring);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 -0.4em;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 220ms ease-out;
+  }
+
+  &[data-still] {
+    transition: none;
+  }
 }
 
 /* The warm glow that travels to whoever must act. */

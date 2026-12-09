@@ -1,10 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SCREENS, boxOf } from '../../../../helpers/screens.ts';
 import {
   CENTER,
+  BODY,
+  bodyScale,
   FLOOR,
   PILES,
   ROSTRUM,
+  rostrumBox,
   seatGap,
   seatMap,
   seatPositions,
@@ -114,12 +118,33 @@ for (const o of ORIENTATIONS) {
     }
   });
 
-  test(`seatPositions(${o}): the far end stays open for the rostrum`, () => {
-    const { lamp } = PILES[o];
+  test(`seatPositions(${o}): the far benches flank the rostrum, never behind or in front of it`, () => {
+    const { lamp, bounds } = ROSTRUM[o];
     for (const n of COUNTS) {
       for (const p of seatPositions(n, o)) {
-        assert.ok(p.y > lamp.y + 10, `n=${n}: (${p.x}, ${p.y}) crowds the rostrum`);
-        assert.ok(distance(p, lamp) >= 20, `n=${n}: (${p.x}, ${p.y}) is at the rostrum`);
+        assert.ok(p.y > lamp.y, `n=${n}: (${p.x}, ${p.y}) sits behind the rostrum`);
+        const across = p.x > bounds.x && p.x < bounds.x + bounds.w;
+        assert.ok(
+          !across || p.y > bounds.y + bounds.h,
+          `n=${n}: (${p.x}, ${p.y}) is at the rostrum`,
+        );
+      }
+    }
+  });
+
+  test(`seatPositions(${o}): every arm reaches the rostrum end, so no bare floor opens before it`, () => {
+    const back = (n: number) => {
+      const [, ...rest] = seatPositions(n, o);
+      const arms = [rest.filter((p) => p.x < CENTER.x), rest.filter((p) => p.x > CENTER.x)];
+      return arms.map((arm) => Math.min(...arm.map((p) => p.y)));
+    };
+    const full = Math.max(...back(10));
+    for (const n of COUNTS) {
+      for (const y of back(n)) {
+        assert.ok(
+          y <= full + 4,
+          `n=${n}: the far bench of an arm stops at y=${y}, far short of ${full}`,
+        );
       }
     }
   });
@@ -130,17 +155,44 @@ for (const o of ORIENTATIONS) {
     assert.throws(() => seatPositions(7.5, o), RangeError);
   });
 
-  test(`ROSTRUM(${o}): the lamp tops the floor, deck and discard flank it on the desk`, () => {
-    const { deck, discard, lamp } = ROSTRUM[o];
+  test(`ROSTRUM(${o}): it heads the ring at its far point, deck and discard flank the lamp`, () => {
+    const { deck, discard, lamp, bounds } = ROSTRUM[o];
     assert.deepEqual(PILES[o], { deck, discard, lamp });
     assert.equal(lamp.x, CENTER.x);
-    assert.ok(onEllipse(lamp, o) > 1, 'the rostrum stands past the far end');
+    const far = { x: CENTER.x, y: CENTER.y - FLOOR[o].ry };
+    assert.ok(far.y > bounds.y && far.y < bounds.y + bounds.h, 'the ring passes by the rostrum');
     assert.ok(deck.x < CENTER.x && discard.x > CENTER.x);
     assert.equal(deck.x + discard.x, 2 * CENTER.x, 'deck and discard sit level with the lamp');
     assert.equal(deck.y, discard.y);
     for (const p of [deck, discard]) {
       assert.ok(Math.abs(p.y - lamp.y) < 5, `(${p.x}, ${p.y}) is off the rostrum desk`);
-      assert.ok(onEllipse(p, o) > 1, `(${p.x}, ${p.y}) is down on the floor`);
+    }
+  });
+
+  test(`ROSTRUM(${o}): the ring runs into the desk's two sides on every screen`, () => {
+    for (const screen of SCREENS.filter((s) => s.orientation === o)) {
+      const { width, height } = boxOf(screen);
+      const cq = (Math.min(width, height) / 100) * bodyScale(width, height);
+      const side = ((BODY.desk.half * cq) / width) * 100;
+      const { rx, ry } = FLOOR[o];
+      const ring = CENTER.y - ry * Math.sqrt(1 - (side / rx) ** 2);
+      const { lamp } = ROSTRUM[o];
+      const top = lamp.y + ((BODY.desk.top * cq) / height) * 100;
+      const bottom = lamp.y + ((BODY.desk.bottom * cq) / height) * 100;
+      assert.ok(
+        ring >= top && ring <= bottom,
+        `${screen.label}: ring at ${ring}, desk ${top}–${bottom}`,
+      );
+    }
+  });
+
+  test(`rostrumBox(${o}): the tap target covers the rostrum as drawn on every screen`, () => {
+    const { bounds } = ROSTRUM[o];
+    for (const screen of SCREENS.filter((s) => s.orientation === o)) {
+      const { width, height } = boxOf(screen);
+      const r = rostrumBox(o, width, height);
+      assert.ok(r.x >= bounds.x - 1e-9 && r.x + r.w <= bounds.x + bounds.w + 1e-9, screen.label);
+      assert.ok(r.y >= bounds.y - 1e-9 && r.y + r.h <= bounds.y + bounds.h + 1e-9, screen.label);
     }
   });
 

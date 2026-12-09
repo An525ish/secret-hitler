@@ -3,15 +3,13 @@ import { playSound, type SoundName } from '@/shared/utils/sound';
 import { useIdentity } from '@/features/identity';
 import type { MomentCue } from './moments';
 
-/** `flap` is the Register's headline starting to tick, a sound with no buzz. */
-type CueKind = MomentCue | 'turn' | 'flap';
+type CueKind = MomentCue | 'turn';
 
 const CUES: Record<CueKind, { haptic?: HapticKind; sound: SoundName }> = {
   turn: { haptic: 'turn', sound: 'turn' },
   vote: { haptic: 'tap', sound: 'flip' },
   enact: { haptic: 'alert', sound: 'enact' },
   chaos: { haptic: 'alert', sound: 'chaos' },
-  flap: { sound: 'flap' },
   execution: { haptic: 'alert', sound: 'execution' },
   win: { haptic: 'confirm', sound: 'win' },
 };

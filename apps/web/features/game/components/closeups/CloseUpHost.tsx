@@ -2,7 +2,7 @@
 
 import { useEffect, type ReactNode } from 'react';
 import type { PlayerView, RoomView, Vote } from '@secret-hitler/core';
-import type { Tier } from '../../utils/camera';
+import { SHORT_BOX, type Tier } from '../../utils/camera';
 import { claimsBeside, lastInvestigationIndex, type CloseUpKind } from '../../utils/closeUp';
 import { cue } from '../../utils/cue';
 import type { TurnPick } from '../../utils/primary';
@@ -54,7 +54,10 @@ function trayFor(
       body
     ),
   });
-  const compact = tier === 'compact';
+  // A phone, upright or on its side: the turn banner names the government over the ballots. On
+  // its side the hand drops its hint too, for the cards' height.
+  const short = boxHeight > 0 && boxHeight < SHORT_BOX;
+  const phone = tier === 'compact' || short;
 
   switch (kind) {
     case 'investigation': {
@@ -70,7 +73,7 @@ function trayFor(
     case 'vote':
       return turn(
         'Your vote',
-        <VoteCloseUp game={game} pick={pick} cast={cast} onChoose={onChoose} named={!compact} />,
+        <VoteCloseUp game={game} pick={pick} cast={cast} onChoose={onChoose} named={!phone} />,
       );
     case 'discard':
     case 'enact':
@@ -82,7 +85,7 @@ function trayFor(
           kind={kind}
           pick={pick}
           onChoose={onChoose}
-          hint={!beside}
+          hint={!beside && !short}
         />,
       );
     case 'veto':

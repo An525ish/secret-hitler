@@ -44,3 +44,6 @@ next-env.d.ts
 # playwright
 test-results/
 playwright-report/
+
+# throwaway screenshot and perf scripts
+apps/web/.*.mts

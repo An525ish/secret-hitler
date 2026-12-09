@@ -11,6 +11,8 @@ export default defineConfig({
   testDir: 'test/integration',
   workers: 1,
   timeout: 180_000,
+  // A stuck page or server can outlive the per-test timeout; the whole run never does.
+  globalTimeout: 30 * 60_000,
   expect: { timeout: 10_000 },
   reporter: process.env.CI ? 'github' : 'list',
   use: {

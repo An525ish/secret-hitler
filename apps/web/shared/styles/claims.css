@@ -7,13 +7,13 @@
 /*
  * The picker's box and its budget. `--claim-room` is the height it may fill: the whole tray
  * between its title row and its foot padding, with 0.25rem to spare, when the claims are all of
- * it (always on phones, sitting up under the title); the move's `--room` beside it from 40rem
- * (four choices go two by two there).
+ * it (always on phones, sitting at the foot like any tray's object); the move's `--room` beside
+ * it from 40rem (four choices go two by two there).
  */
 @utility claim-picker {
   --claim-gap: 0.375rem;
-  /* The prompt line and the gap under it. */
-  --claim-prompt: 0.875rem;
+  /* The prompt line and the tray rhythm's 0.75rem under it. */
+  --claim-prompt: 1.5rem;
   --claim-type: 0.6875rem;
   /* A tile's padding, the gap over the label and the label's two lines. */
   --claim-chrome: calc(0.625rem + 2.2 * var(--claim-type));
@@ -21,7 +21,6 @@
   --claim-cols: var(--claim-n);
   --claim-room: calc(var(--cover) * var(--stage-h) - var(--tray-head) - var(--tray-pb) - 0.25rem);
   container-type: inline-size;
-  margin-bottom: auto;
 
   @container (width >= 40rem) {
     --claim-type: 0.8125rem;
@@ -30,7 +29,6 @@
       --claim-room: var(--room);
       width: 18rem;
       flex-shrink: 0;
-      margin-bottom: 0;
     }
 
     &[data-beside][data-choices='4'] {
@@ -47,7 +45,7 @@
   justify-content: center;
   gap: 0.5rem;
   height: 0.75rem;
-  margin-bottom: 0.125rem;
+  margin-bottom: 0.75rem;
   font-family: var(--font-display);
   font-size: 0.6875rem;
   font-weight: 700;

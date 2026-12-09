@@ -19,7 +19,7 @@ const HINT = 'Hold the seal to look. Tilt the screen away.';
 
 /** A bottom sheet on phones, a centred sheet from 40rem: the record's lacquer, one column. */
 const SHEET = cn(
-  'record-sheet @container overflow-hidden open:flex open:flex-col backdrop:[backdrop-filter:none]',
+  'record-sheet @container overflow-hidden flex-col open:flex backdrop:[backdrop-filter:none]',
   'w-full max-w-full max-h-[calc(100dvh-0.5rem)] max-sm:mb-0',
   'sm:w-[min(100%-2rem,28rem)]',
 );

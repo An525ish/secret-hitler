@@ -51,7 +51,7 @@ test('cardPoint: the peek lifts three backs off the deck toward the President, f
   }
 });
 
-test('cardPoint: a discard flies from the bench it came off into the discard tray', () => {
+test('cardPoint: a discard flies from the bench it came off onto the discard pile', () => {
   for (const o of ORIENTATIONS) {
     const seats = seatMap(players(5), 'a', o);
     const spot = { kind: 'discard', from: 'd' } as const;

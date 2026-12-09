@@ -18,7 +18,7 @@ type Props = {
   kind: 'discard' | 'enact';
   pick: TurnPick;
   onChoose: (next: TurnPick) => void;
-  /** "Hold to look" under the fan. Off when open claims sit beside it. */
+  /** "Hold to look" over the fan. Off when open claims sit beside it. */
   hint?: boolean;
 };
 
@@ -30,7 +30,7 @@ const STAMP = {
 /** A slight fan, by hand size: each card turns on its own wrapper, since `tilt-card` owns rotate. */
 const FAN: Record<number, readonly string[]> = {
   2: ['-rotate-3', 'rotate-3'],
-  3: ['-rotate-5 translate-y-[5%]', '', 'rotate-5 translate-y-[5%]'],
+  3: ['-rotate-4', '', 'rotate-4'],
 };
 
 /** "Propose veto" at the fan's side: a narrow brass-rimmed key with the rails' veto cross. */
@@ -77,26 +77,30 @@ export function HandCloseUp({ game, hostId, kind, pick, onChoose, hint = true }:
       style={
         {
           '--n': hand.length,
-          '--below': hint ? '1.5rem' : '0rem',
+          '--above': hint ? '1.75rem' : '0rem',
           '--side': canVeto ? '5.25rem' : '0rem',
         } as CSSProperties
       }
       className={cn(
-        '@container flex w-full items-center justify-center gap-3',
-        // A lying card shows about 64% of its height, so it only needs that much of the room
-        // (less the fan's drop, the picked card's rise and the hint) and the row pulls up over
-        // the rest, keeping the fan centred; held, it stands up over the title. It is narrow
-        // enough that the hand and the veto key fit across the row.
-        '[--card-w:clamp(2.5rem,min((var(--room)_-_1.5rem_-_var(--below))*5/7/0.64,(100cqw_-_var(--side)_-_(var(--n)_-_1)*0.75rem)/var(--n)),7.5rem)] [--card-h:calc(var(--card-w)*7/5)]',
+        '@container flex w-full flex-col items-center gap-3',
+        // Held, a card straightens and tilts up into 84% of its height, and the fan's turned
+        // corners dip 4% under it: 88% in all (`--span`, `CARD_SPAN` in `camera.ts`), so the row
+        // tucks the rest and the hint stays clear. Flat under reduced motion, it needs its height
+        // and the picked card's 8% lift. It is narrow enough that the hand and the veto key fit.
+        '[--span:0.88] motion-reduce:[--span:1.12]',
+        '[--card-w:clamp(2.5rem,min((var(--room)_-_var(--above))/var(--span)*5/7,(100cqw_-_var(--side)_-_(var(--n)_-_1)*0.75rem)/var(--n)),7.5rem)] [--card-h:calc(var(--card-w)*7/5)]',
       )}
     >
-      <div className="flex min-w-0 flex-col items-center gap-2">
-        <ul className="-mt-[calc(var(--card-h)*0.36)] flex justify-center gap-3">
+      {hint && (
+        <p className="text-center text-xs/4 text-paper-muted">Hold to look. Tap one to {kind}.</p>
+      )}
+      <div className="flex max-w-full items-center justify-center gap-3">
+        <ul className="mt-[calc(var(--card-h)*(var(--span)_-_1.04))] mb-[calc(var(--card-h)*0.04)] flex min-w-0 justify-center gap-3">
           {hand.map((policy, i) => (
             <li
               key={i}
               className={cn(
-                'origin-bottom transition-[scale,opacity] duration-180 ease-spring',
+                'origin-bottom transition-[scale,opacity,rotate] duration-180 ease-spring has-[[data-held]]:rotate-0',
                 FAN[hand.length]?.[i],
                 kind === 'enact' &&
                   pick !== null &&
@@ -128,11 +132,8 @@ export function HandCloseUp({ game, hostId, kind, pick, onChoose, hint = true }:
             </li>
           ))}
         </ul>
-        {hint && (
-          <p className="text-center text-xs/4 text-paper-muted">Hold to look. Tap one to {kind}.</p>
-        )}
+        {canVeto && <ProposeVeto disabled={pending} onPress={() => act({ type: 'proposeVeto' })} />}
       </div>
-      {canVeto && <ProposeVeto disabled={pending} onPress={() => act({ type: 'proposeVeto' })} />}
     </div>
   );
 }

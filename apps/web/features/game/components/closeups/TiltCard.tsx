@@ -23,7 +23,7 @@ type Props = {
 };
 
 /**
- * A face-down card lying on the table. Hold it (or hold Space) and it stands up toward you with
+ * A face-down card lying on the table. Hold it (or hold Space) and it tilts up toward you with
  * its face showing; let go and it lies back down with the face unmounted. Tap or Enter picks it,
  * swipe up commits it. Under reduced motion it stays flat and only the face swaps in.
  */
@@ -62,7 +62,7 @@ export function TiltCard({ label, face, faceLabel, picked = false, onPick, onCom
         }}
         style={{ translate: `0 ${offset}px` }}
         className={cn(
-          'no-callout relative block touch-none rounded-card select-none active:scale-97',
+          'no-callout relative block touch-none rounded-card select-none focus-visible:outline-none active:scale-97',
           offset === 0 && 'transition-[translate,scale] duration-150 ease-spring',
         )}
       >
@@ -70,7 +70,7 @@ export function TiltCard({ label, face, faceLabel, picked = false, onPick, onCom
           aria-hidden
           className={cn(
             'tilt-row relative block transition-[translate] duration-180 ease-spring',
-            picked && '-translate-y-[8%]',
+            picked && '-translate-y-[8%] has-[[data-held]]:translate-y-0',
           )}
         >
           <span data-held={peek.revealed || undefined} className="tilt-card relative block">

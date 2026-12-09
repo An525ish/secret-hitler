@@ -7,7 +7,7 @@ import {
   type PlayerView,
 } from '@secret-hitler/core';
 import { LacquerBack, Lamp } from '@/shared/components/art';
-import { useSettled } from '@/shared/hooks/useSettled';
+import { useSettled, useTicks } from '@/shared/hooks/useSettled';
 import { cn } from '@/shared/utils/cn';
 import { stampsIn } from '@/shared/utils/settled';
 import { ROSTRUM } from '../../utils/seats';
@@ -21,18 +21,29 @@ const HIT = rectVars({ portrait: ROSTRUM.portrait.bounds, landscape: ROSTRUM.lan
 const PILE =
   'absolute top-[12.4cqmin] flex -translate-x-1/2 -translate-y-full flex-col items-center';
 
-/** The most discards drawn in the tray; the rest are under them. */
-const TRAY_SHOWN = 4;
-const TRAY_LAY = ['-rotate-6', 'rotate-3 translate-x-[0.7cqmin]', '-rotate-2', 'rotate-8'];
+/** The most discards drawn loose on the desk; the rest are under them. */
+const LOOSE_SHOWN = 4;
+const LOOSE_LAY = [
+  '-rotate-6 -translate-x-[0.6cqmin]',
+  'rotate-4 translate-x-[0.7cqmin] -translate-y-[0.3cqmin]',
+  '-rotate-2 -translate-y-[0.6cqmin]',
+  'rotate-9 translate-x-[0.3cqmin] -translate-y-[0.9cqmin]',
+];
 
-/** A brass tag on the desk front under a pile, with its count. */
-function CountTag({ count }: { count: number }) {
+/** The engraved brass plaque on the desk front under a pile. Its number ticks in on a change. */
+function PilePlaque({ count, label }: { count: number; label: string }) {
+  const ticks = useTicks(count);
   return (
-    <span className="absolute top-[calc(100%+2.4cqmin)] left-1/2 -translate-x-1/2 rounded-[0.4cqmin] bg-brass px-[0.9cqmin] font-display text-[2.8cqmin] leading-snug font-bold text-ink-950 tabular-nums">
-      {count}
+    <span className="absolute top-[calc(100%+1.6cqmin)] left-1/2 -translate-x-1/2 foil-surface pile-plaque">
+      <span key={ticks} data-still={ticks === 0 ? '' : undefined} className="pile-count">
+        {count}
+      </span>
+      <span className="text-[1.2cqmin] font-semibold tracking-[0.2em]">{label}</span>
     </span>
   );
 }
+
+const cards = (n: number) => `${n} ${n === 1 ? 'card' : 'cards'}`;
 
 /**
  * The election tracker on the rostrum's front: three lamps lit amber in turn, the last rimmed red
@@ -64,7 +75,8 @@ function TrackerLamps({ count }: { count: number }) {
 /**
  * The far end of the chamber as one piece of furniture, in the horseshoe's open end: the
  * speaker's jade lamp on the rostrum desk with the election tracker on its front, and the deck
- * (as thick as the cards left in it) and the discard tray on the desk either side. The policy
+ * (as thick as the cards left in it) and the loose discards on the desk either side, each over
+ * its engraved count. The policy
  * tracks are the frame's rails. One button over the lot opens the boards sheet; the art itself
  * is hidden. Public counts only. `cut`: faded out of shot, and the rails open the sheet instead.
  */
@@ -86,7 +98,7 @@ export function Rostrum({
         aria-hidden
         style={LAMP}
         className={cn(
-          'seat-at pointer-events-none flex w-[44cqmin] flex-col items-center transition-opacity duration-150',
+          'seat-at pointer-events-none flex w-[44cqmin] rostrum-scale flex-col items-center transition-opacity duration-150',
           cut && 'opacity-0',
         )}
       >
@@ -108,19 +120,19 @@ export function Rostrum({
               />
             </>
           )}
-          <CountTag count={drawCount} />
+          <PilePlaque count={drawCount} label="Deck" />
         </div>
         <div className={cn(PILE, 'left-[calc(50%+15cqmin)] w-[9.5cqmin]')}>
-          <span className="relative grid h-[4.6cqmin] w-full place-items-end justify-center pb-[0.7cqmin] discard-tray">
-            {TRAY_LAY.slice(0, Math.min(discardCount, TRAY_SHOWN)).map((lay, i) => (
+          <span className="relative block h-[5cqmin] w-full">
+            {LOOSE_LAY.slice(0, Math.min(discardCount, LOOSE_SHOWN)).map((lay, i) => (
               <LacquerBack
                 key={i}
                 flat
-                className={cn('absolute bottom-[0.7cqmin] h-[3cqmin] w-[6cqmin]', lay)}
+                className={cn('absolute inset-x-0 bottom-0 mx-auto h-[4cqmin] w-[7cqmin]', lay)}
               />
             ))}
           </span>
-          <CountTag count={discardCount} />
+          <PilePlaque count={discardCount} label="Discard" />
         </div>
       </div>
       {onBoards && !cut && (
@@ -133,7 +145,7 @@ export function Rostrum({
           className="stage-rect min-h-11 rounded-card"
         >
           <span id={describedBy} className="sr-only">
-            {`Liberal ${liberal} of ${LIBERAL_POLICIES_TO_WIN}. Fascist ${fascist} of ${FASCIST_POLICIES_TO_WIN}. Election tracker ${electionTracker} of ${CHAOS_AT}. Deck ${drawCount}, discard ${discardCount}.`}
+            {`Liberal ${liberal} of ${LIBERAL_POLICIES_TO_WIN}. Fascist ${fascist} of ${FASCIST_POLICIES_TO_WIN}. Election tracker ${electionTracker} of ${CHAOS_AT}. ${cards(drawCount)} in the deck, ${discardCount} in the discard pile.`}
           </span>
         </button>
       )}

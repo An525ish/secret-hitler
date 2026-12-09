@@ -2,16 +2,10 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
-import { BookOpen, Flag, Menu, Share2 } from 'lucide-react';
+import { BookOpen, ChevronRight, ExternalLink, Flag, Share2 } from 'lucide-react';
 import { CLIENT_EVENTS } from '@secret-hitler/core';
-import {
-  BUTTON_BASE,
-  BUTTON_SIZES,
-  BUTTON_VARIANTS,
-  Button,
-  Dialog,
-  HoldButton,
-} from '@/shared/components/ui';
+import { InsigniaSvg } from '@/shared/components/art';
+import { BUTTON_BASE, BUTTON_VARIANTS, Button, Dialog, HoldButton } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
 import { toast } from '@/shared/lib/toast';
 import { cn } from '@/shared/utils/cn';
@@ -29,6 +23,16 @@ type Props = {
 export const ICON_BUTTON =
   'grid size-11 shrink-0 place-items-center rounded-pill transition-[scale] duration-150 hover:bg-ink-800 active:scale-97';
 
+const SHEET =
+  'menu-sheet record-sheet overflow-hidden flex-col open:flex backdrop:[backdrop-filter:none]';
+
+/** A lacquer well holding a group of rows, or the room code. */
+const WELL = 'rounded-card border border-brass/20 bg-ink-950/55';
+
+/** One row in the menu's list: an icon, its label, and what it leads to on the right. */
+const ROW =
+  'flex min-h-12 w-full items-center gap-3 px-3.5 text-left font-medium transition-[scale] duration-150 hover:bg-ink-800/70 active:scale-[0.985] focus-visible:outline-2 focus-visible:-outline-offset-2';
+
 async function invite(code: string) {
   const outcome = await shareRoom(code);
   if (outcome === 'copied') toast('Link copied. Send it to your friends.');
@@ -36,8 +40,9 @@ async function invite(code: string) {
 }
 
 /**
- * The menu button, top-right over the floor, and its dialog: the room code and invite, sound,
- * the rules, and the host's End game.
+ * The menu medallion, top-right over the floor, and its sheet: the room code on a brass plaque
+ * with Invite beside it, sound, the rules, and the host's End game behind a grave hold. A bottom
+ * sheet on phones; from 40rem it drops from the button.
  */
 export function GameMenu({ code, canEnd }: Props) {
   const [open, setOpen] = useState(false);
@@ -45,10 +50,12 @@ export function GameMenu({ code, canEnd }: Props) {
   const { send, pending } = useIntent();
   const ending = confirming && canEnd;
 
-  const close = () => {
-    setOpen(false);
+  // The view resets on opening, so a closing sheet keeps the one it is leaving with.
+  const show = () => {
     setConfirming(false);
+    setOpen(true);
   };
+  const close = () => setOpen(false);
 
   return (
     <>
@@ -56,76 +63,90 @@ export function GameMenu({ code, canEnd }: Props) {
         type="button"
         aria-haspopup="dialog"
         aria-label="Menu"
-        onClick={() => setOpen(true)}
-        className="grid size-11 shrink-0 place-items-center text-paper hud-pill transition-[scale] duration-150 active:scale-97 @[40rem]:size-12"
+        onClick={show}
+        className="size-11 hud-medal @[40rem]:size-12"
       >
-        <Menu aria-hidden className="size-5" />
+        <InsigniaSvg name="menu" />
       </button>
       <Dialog
+        bare
         open={open}
         onClose={close}
         title={ending ? 'End the game?' : 'Menu'}
         description={ending ? 'Everyone goes back to the lobby. This game is lost.' : undefined}
+        className={SHEET}
       >
-        {ending ? (
-          <div className="flex flex-col gap-3">
-            <HoldButton
-              variant="danger"
-              durationMs={HOLD_MS.grave}
-              disabled={pending}
-              onConfirm={() => send(CLIENT_EVENTS.gameEnd, {}, close)}
-            >
-              End game
-            </HoldButton>
-            {/* The button that opened this view is gone, so focus lands on the safe choice. */}
-            <Button variant="ghost" autoFocus onClick={close}>
-              Keep playing
-            </Button>
-          </div>
-        ) : (
-          <div className="flex flex-col gap-3">
-            <p className="flex items-baseline justify-between gap-3">
-              <span className="text-paper-muted">Room</span>
-              <span className="font-display text-3xl font-bold tracking-[0.3em] text-brass">
-                {code}
-              </span>
-            </p>
-            <Button
-              variant="secondary"
-              icon={<Share2 aria-hidden className="size-5" />}
-              onClick={() => void invite(code)}
-            >
-              Invite players
-            </Button>
-            <div className="flex items-center justify-between gap-3 border-y border-ink-700 py-1">
-              <span aria-hidden className="text-paper-muted">
-                Sound
-              </span>
-              <SoundToggle />
-            </div>
-            <Link
-              href="/how-to-play"
-              target="_blank"
-              className={cn(BUTTON_BASE, BUTTON_VARIANTS.ghost, BUTTON_SIZES.md)}
-            >
-              <BookOpen aria-hidden className="size-5" />
-              How to play
-              <span className="sr-only"> (opens a new tab)</span>
-            </Link>
-            {canEnd && (
-              <Button
-                variant="ghost"
-                icon={<Flag aria-hidden className="size-5" />}
-                onClick={() => setConfirming(true)}
+        <p aria-hidden className="shrink-0 tray-title">
+          <span>{ending ? 'End the game?' : 'Menu'}</span>
+        </p>
+        <div className="flex min-h-0 flex-col gap-3 overflow-y-auto px-4 pt-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+          {ending ? (
+            <>
+              <p aria-hidden className="px-2 pb-1 text-center text-paper-muted">
+                Everyone goes back to the lobby. This game is lost.
+              </p>
+              <HoldButton
+                variant="danger"
+                durationMs={HOLD_MS.grave}
+                disabled={pending}
+                onConfirm={() => send(CLIENT_EVENTS.gameEnd, {}, close)}
               >
                 End game
+              </HoldButton>
+              {/* The button that opened this view is gone, so focus lands on the safe choice. */}
+              <Button variant="ghost" autoFocus onClick={close}>
+                Keep playing
               </Button>
-            )}
-            <Button variant="secondary" onClick={close}>
-              Back to the game
-            </Button>
-          </div>
-        )}
+            </>
+          ) : (
+            <>
+              <div className={cn(WELL, 'flex items-center gap-3 p-3')}>
+                <p className="flex min-w-0 flex-1 flex-col items-start gap-1.5">
+                  <span className="font-display text-[0.6875rem] font-bold tracking-[0.18em] text-paper-muted uppercase">
+                    Room code
+                  </span>
+                  <span className="brass-plaque text-2xl">{code}</span>
+                </p>
+                <button
+                  type="button"
+                  aria-label="Invite players"
+                  onClick={() => void invite(code)}
+                  className={cn(
+                    BUTTON_BASE,
+                    BUTTON_VARIANTS.secondary,
+                    'min-h-11 shrink-0 self-end px-4 text-base',
+                  )}
+                >
+                  <Share2 aria-hidden className="size-4.5" />
+                  Invite
+                </button>
+              </div>
+              <div className={cn(WELL, 'flex flex-col divide-y divide-brass/10 overflow-hidden')}>
+                <SoundToggle row className={ROW} />
+                <Link href="/how-to-play" target="_blank" className={ROW}>
+                  <BookOpen aria-hidden className="size-5 shrink-0 text-brass" />
+                  <span className="flex-1">How to play</span>
+                  <span className="sr-only"> (opens a new tab)</span>
+                  <ExternalLink aria-hidden className="size-4 text-paper-muted" />
+                </Link>
+                {canEnd && (
+                  <button
+                    type="button"
+                    onClick={() => setConfirming(true)}
+                    className={cn(ROW, 'text-fascist')}
+                  >
+                    <Flag aria-hidden className="size-5 shrink-0" />
+                    <span className="flex-1">End game</span>
+                    <ChevronRight aria-hidden className="size-4 text-paper-muted" />
+                  </button>
+                )}
+              </div>
+              <Button variant="secondary" onClick={close}>
+                Back to the game
+              </Button>
+            </>
+          )}
+        </div>
       </Dialog>
     </>
   );

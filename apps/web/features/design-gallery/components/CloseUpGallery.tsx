@@ -1,28 +1,33 @@
 'use client';
 
 import { useState, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
+import type { Vote } from '@secret-hitler/core';
 import {
-  CLOSEUP_COVER,
   Claims,
   CloseUp,
+  coverFor,
   HandCloseUp,
   InvestigationCloseUp,
   PeekCloseUp,
   VetoCloseUp,
   VoteCloseUp,
 } from '@/features/game';
+import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { ROSTER, VIEWS } from '../utils/games';
 import { Section } from './Section';
 
 type Pick = ComponentProps<typeof VoteCloseUp>['pick'];
 
-/** A 375 × 667 phone's stage (465 px) under the turn's and the claims' covers. */
-const PHONE_STAGE_REM = 29;
-const TURN_REM = PHONE_STAGE_REM * CLOSEUP_COVER.compact.turn;
-const CLAIMS_REM = PHONE_STAGE_REM * CLOSEUP_COVER.compact.claims;
-/** A 1440 × 900 desktop's stage (744 px) under the turn's cover. */
-const WIDE_TURN_REM = 46.5 * CLOSEUP_COVER.wide.turn;
+type Kind = Parameters<typeof coverFor>[0];
+type Tier = Parameters<typeof coverFor>[1];
+
+/** A tray's height in rem as the game sizes it: a 375 × 667 phone's camera box (539 px) by default. */
+const trayRem = (kind: Kind, tier: Tier = 'compact', box = 539) =>
+  (coverFor(kind, tier, 'voting', box) * box) / 16;
+const VOTE_REM = trayRem('vote');
+/** A 1440 × 900 desktop's camera box (745 px). */
+const WIDE_VOTE_REM = trayRem('vote', 'wide', 745);
 
 /** The President's three, as the top of the deck: real policies from the engine's draw. */
 const PEEK_VIEW = { ...VIEWS.discard, peek: VIEWS.discard.hand };
@@ -50,6 +55,23 @@ function Tray({ label, rem, wide = false, children }: TrayProps) {
   );
 }
 
+/** The vote committed: the raised Ja! flies out of an inert tray. The button plays it again. */
+function CastTray() {
+  const [cast, setCast] = useState<Vote | null>('ja');
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <Tray label="Committed: the Ja! flies out, the Nein stays down" rem={VOTE_REM}>
+        <CloseUp title="Your vote">
+          <VoteCloseUp game={VIEWS.vote} pick="ja" cast={cast} onChoose={() => {}} named={false} />
+        </CloseUp>
+      </Tray>
+      <Button variant="secondary" onClick={() => setCast(cast ? null : 'ja')}>
+        {cast ? 'Raise it again' : 'Cast Ja!'}
+      </Button>
+    </div>
+  );
+}
+
 /**
  * Dev only: every close-up in its tray at phone size, built from real engine views. Claims beside
  * a move only happen from the medium tier, so that one tray is desktop-wide.
@@ -65,14 +87,29 @@ export function CloseUpGallery() {
       <p className="text-sm text-paper-muted">
         Hold the cards to look. Picks are live; commits go nowhere here.
       </p>
-      <Tray label="Ballots" rem={TURN_REM}>
+      <Tray
+        label="Ballots lying on the tray: tap one to raise it, the other to swap"
+        rem={VOTE_REM}
+      >
         <CloseUp title="Your vote">
-          <VoteCloseUp game={VIEWS.vote} pick={ballot} cast={null} onChoose={setBallot} />
+          <VoteCloseUp
+            game={VIEWS.vote}
+            pick={ballot}
+            cast={null}
+            onChoose={setBallot}
+            named={false}
+          />
         </CloseUp>
       </Tray>
+      <Tray label="Ja! raised, Nein dimmed where it lies" rem={VOTE_REM}>
+        <CloseUp title="Your vote">
+          <VoteCloseUp game={VIEWS.vote} pick="ja" cast={null} onChoose={() => {}} named={false} />
+        </CloseUp>
+      </Tray>
+      <CastTray />
       <Tray
         label="Ballots with a claim still open, medium and wide screens"
-        rem={WIDE_TURN_REM}
+        rem={WIDE_VOTE_REM}
         wide
       >
         <CloseUp title="Your vote">
@@ -84,7 +121,7 @@ export function CloseUpGallery() {
           </div>
         </CloseUp>
       </Tray>
-      <Tray label="Your policies: the President's three" rem={TURN_REM}>
+      <Tray label="Your policies: the President's three" rem={trayRem('discard')}>
         <CloseUp title="Your policies">
           <HandCloseUp
             game={VIEWS.discard}
@@ -95,7 +132,7 @@ export function CloseUpGallery() {
           />
         </CloseUp>
       </Tray>
-      <Tray label="Your policies: the Chancellor's two" rem={TURN_REM}>
+      <Tray label="Your policies: the Chancellor's two" rem={trayRem('enact')}>
         <CloseUp title="Your policies">
           <HandCloseUp
             game={VIEWS.enact}
@@ -106,22 +143,22 @@ export function CloseUpGallery() {
           />
         </CloseUp>
       </Tray>
-      <Tray label="Policy peek" rem={TURN_REM}>
+      <Tray label="Policy peek" rem={trayRem('peek')}>
         <CloseUp title="Top of the deck">
           <PeekCloseUp game={PEEK_VIEW} />
         </CloseUp>
       </Tray>
-      <Tray label="Veto asked" rem={TURN_REM}>
+      <Tray label="Veto asked" rem={trayRem('veto')}>
         <CloseUp title="Veto?">
           <VetoCloseUp />
         </CloseUp>
       </Tray>
-      <Tray label="Dossier" rem={TURN_REM}>
+      <Tray label="Dossier" rem={trayRem('investigation')}>
         <CloseUp title="Sam's party">
           <InvestigationCloseUp name="Sam" party="fascist" onClose={() => {}} />
         </CloseUp>
       </Tray>
-      <Tray label="Claim tiles" rem={CLAIMS_REM}>
+      <Tray label="Claim tiles" rem={trayRem('claims')}>
         <CloseUp title="Your claim">
           <Claims game={VIEWS.claims} />
         </CloseUp>

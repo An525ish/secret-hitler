@@ -6,19 +6,19 @@ import { HEADER_TRANSITION, sessionPart } from '@/shared/utils/viewTransitions';
 
 const FACTS = ['5 to 10 players', 'One phone each'];
 
-/** "Secret" in italic between gold rules over "HITLER" in red enamel; reads as one name. */
+/** "SECRET" tracked wide between gold rules over "HITLER" in red enamel; reads as one name. */
 function Wordmark() {
   return (
     <h1
       id="wordmark"
-      className="relative flex flex-col items-center overflow-hidden px-[0.05em] pb-[0.04em] font-headline text-[clamp(3.5rem,17vw,5.5rem)] leading-none foil-sheen lg:text-[clamp(5.5rem,8vw,9.5rem)]"
+      className="relative flex flex-col items-center overflow-hidden px-[0.05em] pb-[0.04em] font-display text-[clamp(4.25rem,21vw,6.5rem)] leading-[0.92] uppercase foil-sheen lg:text-[clamp(6.5rem,9.5vw,11rem)]"
     >
-      <span className="flex w-full items-center gap-[0.4em] text-[0.36em] font-medium tracking-[0.06em] text-paper italic">
+      <span className="flex w-full items-center gap-[0.5em] text-[0.26em] leading-[1.3] font-bold tracking-[0.5em] text-paper">
         <span aria-hidden className="h-px flex-1 bg-linear-to-r from-transparent to-brass/80" />
-        Secret
+        <span className="-mr-[0.5em]">Secret</span>
         <span aria-hidden className="h-px flex-1 bg-linear-to-l from-transparent to-brass/80" />
       </span>{' '}
-      <span className="-mt-[0.04em] font-bold tracking-[0.03em] uppercase enamel">Hitler</span>
+      <span className="font-black tracking-[0.05em] enamel">Hitler</span>
     </h1>
   );
 }

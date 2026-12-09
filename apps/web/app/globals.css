@@ -6,6 +6,7 @@
 @import '../shared/styles/stage.css';
 @import '../shared/styles/assembly-stage.css';
 @import '../shared/styles/dispatch.css';
+@import '../shared/styles/ballot.css';
 @import '../shared/styles/transitions.css';
 @import '../shared/styles/boards.css';
 @import '../shared/styles/rails.css';
@@ -14,6 +15,7 @@
 @import '../shared/styles/claims.css';
 @import '../shared/styles/record.css';
 @import '../shared/styles/role.css';
+@import '../shared/styles/hud.css';
 /*
  * The Assembly tokens. The default Tailwind palette is removed so only these colors exist.
  * Measured WCAG contrast vs ink-950: paper 17.4:1, paper-muted 10.1:1, brass 11.4:1,
@@ -89,7 +91,6 @@
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-typewriter: var(--font-special-elite), ui-monospace, monospace;
   --font-display: var(--font-big-shoulders), var(--font-geist), ui-sans-serif, sans-serif;
-  --font-headline: var(--font-bodoni-moda), ui-serif, Georgia, serif;
 }
 
 @layer base {
@@ -152,7 +153,17 @@
     overflow: hidden;
   }
 
+  /*
+   * `close()` drops `:modal` at once, but `overlay` and `display` keep the dialog drawn for its
+   * exit, so it keeps the modal geometry here; otherwise it falls back to the non-modal
+   * `position: absolute` and jumps toward the middle while it fades. Every dialog is modal.
+   */
   dialog {
+    position: fixed;
+    inset-block: 0;
+    max-width: calc(100% - 6px - 2em);
+    max-height: calc(100% - 6px - 2em);
+    overflow: auto;
     opacity: 0;
     translate: 0 1.5rem;
     transition:

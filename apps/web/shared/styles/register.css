@@ -1,181 +1,83 @@
 /*
- * The Assembly Register: the enactment's front page on cream newsprint. `--press` is the
- * edition's ink (a faction token: lapis or oxblood), set on the sheet; rules, the policy word
- * and the bulletin print in it. Every beat plays once at `--at` and settles; reduced motion
- * shows the page complete.
+ * The Assembly Register: the enactment proclaimed from the rostrum. The panel itself is a
+ * `record-sheet` (lacquer, stepped brass crown, one brass rule) and its kicker a `tray-title`
+ * plate, so this file only adds the light behind the card and the one-beat motions. Each motion
+ * plays once at its `--at` delay; reduced motion shows everything landed.
  */
-@utility register-paper {
-  --press: var(--color-ink-950);
-  position: relative;
-  isolation: isolate;
-  border-radius: 0.2rem;
-  color: var(--color-ink-950);
-  background:
-    radial-gradient(130% 70% at 50% 0%, var(--color-paper), transparent 70%),
-    linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-paper), var(--color-kraft) 10%),
-      color-mix(in oklch, var(--color-paper), var(--color-kraft) 24%)
-    );
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--color-brass) 55%, transparent),
-    0 1.75rem 3rem -1.25rem oklch(0 0 0 / 0.85);
-
-  /* Newsprint grain, printed into the paper rather than over the room. */
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    pointer-events: none;
-    background-image: var(--noise);
-    mix-blend-mode: multiply;
-    opacity: 0.16;
-  }
-
-  /* The page's inner rule, its corners stepped in: the Deco frame in the edition's ink. */
-  &::after {
-    --notch: 0.6rem;
-    content: '';
-    position: absolute;
-    inset: 0.4rem;
-    z-index: -1;
-    pointer-events: none;
-    border: 1px solid color-mix(in oklch, var(--press) 55%, transparent);
-    clip-path: polygon(
-      var(--notch) 0,
-      calc(100% - var(--notch)) 0,
-      100% var(--notch),
-      100% calc(100% - var(--notch)),
-      calc(100% - var(--notch)) 100%,
-      var(--notch) 100%,
-      0 calc(100% - var(--notch)),
-      0 var(--notch)
-    );
-  }
-}
-
-/* A newspaper's thick-and-thin rule, in ink. */
-@utility register-rule {
-  height: 5px;
-  border-top: 2px solid var(--color-ink-950);
-  border-bottom: 1px solid var(--color-ink-950);
-}
 
 /*
- * The headline's split-flap tile set as type: a cream block hinged across the middle, inked
- * letters. Same structure as `flap-tile`, so `flap-pass` and `flap-land` drive it.
+ * The faction's light pooled behind the card: `--glow` is a faction token. Static, never
+ * animated. `data-win` widens it for the last slot, where a `sunburst` sits beneath.
  */
-@utility press-tile {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 0.12em;
-  background: linear-gradient(
-    180deg,
-    var(--color-paper) 50%,
-    color-mix(in oklch, var(--color-paper), var(--color-kraft) 26%) 50%
+@utility register-glow {
+  position: absolute;
+  inset: -20% -45%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in oklch, var(--glow) 55%, transparent),
+    color-mix(in oklch, var(--glow) 18%, transparent) 55%,
+    transparent
   );
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--color-ink-950) 28%, transparent),
-    0 0.07em 0 color-mix(in oklch, var(--color-ink-950) 40%, transparent);
-  font-family: var(--font-display);
-  font-weight: 900;
-  line-height: 1;
 
-  & > * {
-    grid-area: 1 / 1;
-  }
-
-  &::after {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset-inline: 0;
-    top: 50%;
-    height: 1px;
-    background-color: color-mix(in oklch, var(--color-ink-950) 22%, transparent);
+  &[data-win] {
+    inset: -40% -80%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklch, var(--color-brass) 30%, transparent),
+      color-mix(in oklch, var(--glow) 35%, transparent) 45%,
+      transparent
+    );
   }
 }
 
-/* Chaos: a cream slip pasted over the picture, CHAOS struck on it in red ink worn by grain. */
-@utility register-chaos {
-  display: block;
-  padding: 0.15em;
-  background-color: var(--color-paper);
-  box-shadow: var(--shadow-print);
-
-  & > span {
-    display: block;
-    padding: 0.05em 0.45em;
-    border: 0.12em solid currentColor;
-    color: var(--color-hitler);
-    font-family: var(--font-typewriter);
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    mask-image: var(--grain-mask);
-  }
-}
-
-/* The sheet lands on the table: dropped from above with a twist, settling flat. */
-@utility register-drop {
-  animation: register-drop 560ms var(--ease-spring) both;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-/* Struck once at `--at`: in from large, a hair under size, then still. Card, slot and stamp. */
-@utility register-stamp {
-  animation: register-stamp 380ms ease-out var(--at, 0ms) both;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-/* A line that prints after the stamp: up a little and in. */
+/* The panel, the headline and the line under the track: they rise into place. */
 @utility register-rise {
-  animation: register-rise 320ms ease-out var(--at, 0ms) both;
+  animation: register-rise 420ms var(--ease-spring) var(--at, 0ms) backwards;
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
 }
 
-@keyframes register-drop {
-  from {
-    opacity: 0;
-    translate: 0 -3rem;
-    rotate: -2.5deg;
-    scale: 1.04;
-  }
-  35% {
-    opacity: 1;
+/* The policy card set onto the panel in one move: from the hand, tilted, down flat. */
+@utility register-set {
+  animation: register-set 560ms var(--ease-spring) var(--at, 0ms) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
-@keyframes register-stamp {
-  from {
-    opacity: 0;
-    scale: 2.1;
-  }
-  55% {
-    opacity: 1;
-    scale: 0.94;
-  }
-  to {
-    scale: 1;
+/* The new well and the veto seal, pressed in once. */
+@utility register-stamp {
+  animation: register-stamp 320ms ease-out var(--at, 0ms) backwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
   }
 }
 
 @keyframes register-rise {
   from {
     opacity: 0;
-    translate: 0 0.5rem;
+    translate: 0 0.75rem;
+  }
+}
+
+@keyframes register-set {
+  from {
+    opacity: 0;
+    translate: 0 -2rem;
+    rotate: -7deg;
+    scale: 1.15;
+  }
+}
+
+@keyframes register-stamp {
+  from {
+    opacity: 0;
+    scale: 1.8;
   }
 }

@@ -1,0 +1,103 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openPhone, startGame } from '../helpers/players';
+
+const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve'];
+
+type Frame = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Closes the open dialog with `close` while sampling its box every frame until it stops
+ * rendering, then checks it only ever moved away from the screen's centre: a closing sheet
+ * leaves from where it was and never jumps to the middle.
+ */
+async function expectLeavesInPlace(page: Page, dialog: Locator, close: () => Promise<void>) {
+  await expect(dialog).toBeVisible();
+  // Settled first, so the entrance's slide is not read as movement.
+  await page.waitForFunction(
+    () => document.querySelector('dialog[open]')?.getAnimations().length === 0,
+  );
+  await page.evaluate(() => {
+    const el = document.querySelector('dialog[open]')!;
+    const frames: Frame[] = [];
+    Object.assign(window, { closeFrames: frames });
+    const tick = () => {
+      if (getComputedStyle(el).display === 'none') return;
+      const { left, top, right, bottom } = el.getBoundingClientRect();
+      frames.push({ left, top, right, bottom });
+      requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  await close();
+  await expect(dialog).toBeHidden();
+  await page.waitForTimeout(400);
+  const { frames, width, height } = await page.evaluate(() => ({
+    frames: (window as unknown as { closeFrames: Frame[] }).closeFrames,
+    width: innerWidth,
+    height: innerHeight,
+  }));
+  const off = (f: Frame) =>
+    Math.hypot((f.left + f.right) / 2 - width / 2, (f.top + f.bottom) / 2 - height / 2);
+  const start = off(frames[0]!);
+  for (const [i, f] of frames.entries()) {
+    expect(off(f), `frame ${i}: ${JSON.stringify(f)}`).toBeGreaterThanOrEqual(start - 2);
+  }
+  return frames;
+}
+
+test('the menu and the game log close from where they are, never via the centre', async ({
+  browser,
+}) => {
+  const phones = await Promise.all(NAMES.map(() => openPhone(browser)));
+  await startGame(phones, NAMES);
+  const host = phones[0]!;
+  const menu = host.getByRole('dialog', { name: 'Menu' });
+  const log = host.getByRole('dialog', { name: 'Game log' });
+  const openMenu = () => host.getByRole('button', { name: 'Menu' }).click();
+  const openLog = () => host.getByRole('button', { name: /^Game log/ }).click();
+
+  for (const size of [
+    { width: 320, height: 568 },
+    { width: 1280, height: 800 },
+  ]) {
+    await host.setViewportSize(size);
+
+    await openMenu();
+    await expectLeavesInPlace(host, menu, () =>
+      host.getByRole('button', { name: 'Back to the game' }).click(),
+    );
+    await openMenu();
+    await expectLeavesInPlace(host, menu, () => host.keyboard.press('Escape'));
+    await openMenu();
+    await expectLeavesInPlace(host, menu, () => host.mouse.click(4, 4));
+    await openMenu();
+    await host.getByRole('button', { name: 'Invite players' }).click();
+    await expectLeavesInPlace(host, menu, () =>
+      host.getByRole('button', { name: 'Back to the game' }).click(),
+    );
+    await openMenu();
+    await host.getByRole('button', { name: 'End game' }).click();
+    const ending = host.getByRole('dialog', { name: 'End the game?' });
+    await expectLeavesInPlace(host, ending, () =>
+      host.getByRole('button', { name: 'Keep playing' }).click(),
+    );
+
+    await openLog();
+    await expectLeavesInPlace(host, log, () => log.getByRole('button', { name: 'Close' }).click());
+    await openLog();
+    await expectLeavesInPlace(host, log, () => host.keyboard.press('Escape'));
+    await openLog();
+    await expectLeavesInPlace(host, log, () => host.mouse.click(4, 4));
+
+    await host.getByRole('button', { name: /^Liberal policies/ }).click();
+    const boards = host.getByRole('dialog', { name: 'Board' });
+    await expectLeavesInPlace(host, boards, () =>
+      boards.getByRole('button', { name: 'Back to the game' }).click(),
+    );
+  }
+
+  await host.emulateMedia({ reducedMotion: 'reduce' });
+  await openMenu();
+  const frames = await expectLeavesInPlace(host, menu, () => host.keyboard.press('Escape'));
+  expect(frames.length, 'reduced motion closes at once').toBeLessThanOrEqual(3);
+});

@@ -11,6 +11,7 @@ import { useIdentity, useIdentityHydrated } from '@/features/identity';
 import { Game } from '@/features/game';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { useRoomStore } from '../stores/roomStore';
+import { normalizeRoomCode } from '../utils/roomCode';
 import { JoinRoomForm } from './JoinRoomForm';
 import { Lobby } from './lobby/Lobby';
 import { RoomMessage } from './RoomMessage';
@@ -20,10 +21,13 @@ import { RoomMessage } from './RoomMessage';
  * landing renders the lobby in its first commit and the chamber can glide across.
  */
 export function Room() {
-  const code = useParams<{ code: string }>().code.toUpperCase();
+  const code = normalizeRoomCode(useParams<{ code?: string }>().code);
   const hydrated = useIdentityHydrated();
-  const confirmed = useIdentity((s) => s.confirmedFor === code);
+  const confirmed = useIdentity((s) => code !== null && s.confirmedFor === code);
   const [attempt, setAttempt] = useState(0);
+
+  // Leaving for "/" renders once more with no code; the exit transition has its snapshot by then.
+  if (code === null) return null;
 
   if (!hydrated) return <RoomMessage title={`Room ${code}`} body="Connecting…" busy />;
 

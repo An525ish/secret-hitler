@@ -2,8 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import type { GameState, Power } from '@secret-hitler/core';
 import {
+  BALLOT_SPAN,
+  CARD_SPAN,
   CLOSEUP_COVER,
   DRIFT,
+  SHORT_BOX,
+  TRAY_FRAME,
+  TRAY_LINE,
   Z,
   coverFor,
   shotFor,
@@ -11,7 +16,6 @@ import {
   type Shot,
   type ShotInput,
   type ShotTarget,
-  type Tier,
 } from '../../../../../features/game/utils/camera.ts';
 import { MOMENT_STAGE, momentsSince } from '../../../../../features/game/utils/moments.ts';
 import {
@@ -75,8 +79,7 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
     medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55 },
     wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5 },
   });
-  const tiers: Tier[] = ['compact', 'medium', 'wide'];
-  for (const tier of tiers) {
+  for (const tier of ['compact', 'medium', 'wide'] as const) {
     const cover = CLOSEUP_COVER[tier];
     assert.equal(coverFor(null, tier, 'nominating'), 0, tier);
     assert.equal(coverFor('claims', tier, 'nominating'), cover.claims, tier);
@@ -90,38 +93,32 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
   }
 });
 
-test('coverFor: the claims tray fits its chips, past a turn share only on a short box', () => {
-  // Title 40 px, prompt 16 + 6, one row of chips 50, padding 12.
-  const content = 124;
-  // Box heights: 320 × 568 and 375 × 667 phones, a 1280 × 800 desktop, a 768 × 1024 tablet.
-  const stages = { 382: 'compact', 465: 'compact', 628: 'wide', 808: 'medium' } as const;
-  for (const [box, tier] of Object.entries(stages)) {
-    const height = Number(box);
-    const cover = coverFor('claims', tier, 'legislativePresident', height);
-    assert.ok(cover * height >= content, `${tier} ${height}: ${cover * height} px`);
-    assert.ok(cover <= CLOSEUP_COVER[tier].turn, `${tier} ${height}`);
-  }
-  // A 915 × 412 landscape phone's 240 px box: claims rise past a turn's share, up to game over's.
-  assert.ok(coverFor('claims', 'medium', 'legislativePresident', 240) * 240 >= content);
-  assert.equal(coverFor('claims', 'wide', 'voting', 2000), CLOSEUP_COVER.wide.claims);
-});
-
-test('coverFor: a phone turn tray fits its one move; a short box lifts turn trays', () => {
-  // 320 × 568, 375 × 667 and Pixel 7 boxes, with the ballots each should get. `--room` is the
-  // tray less its 48px head and foot, as the close-ups size to it.
-  const boxes = { 444: [96, 110], 539: [110, 140], 711: [120, 140] } as const;
-  for (const [box, [low, high]] of Object.entries(boxes)) {
-    const h = Number(box);
-    const room = (kind: 'vote' | 'discard' | 'peek' | 'veto') =>
-      coverFor(kind, 'compact', 'voting', h) * h - 48;
-    const ballot = room('vote') / 1.08;
-    assert.ok(ballot >= low - 1e-9 && ballot <= high + 1e-9, `${h}: ballots ${ballot}`);
-    const card = (room('discard') - 48) / 0.64;
-    assert.ok(card >= 112 - 1e-9 && card <= 168 + 1e-9, `${h}: hand ${card}`);
-    assert.ok((room('peek') - 24) / 0.64 >= 112 - 1e-9, `${h}: peek`);
-    assert.ok((room('veto') - 20) * (5 / 7) >= 56, `${h}: veto backs`);
-    const turns = (['vote', 'discard', 'peek', 'veto'] as const).map((k) => room(k) + 48);
-    assert.ok(Math.max(...turns) < CLOSEUP_COVER.compact.turn * h, `${h}: ${turns}`);
+test('coverFor: every tray is its content on every tier, never past its share', () => {
+  // Boxes of 320, 375, Pixel 7, 1280, 1440 and 915 × 412, the ballot and card px they had before.
+  const boxes = [
+    [444, 'compact', 106, 119],
+    [539, 'compact', 129, 145],
+    [711, 'compact', 140, 166],
+    [645, 'wide', 156, 168],
+    [745, 'wide', 191, 168],
+    [240, 'medium', 77, 78],
+  ] as const;
+  const kinds = ['vote', 'discard', 'enact', 'peek', 'veto', 'investigation', 'claims'] as const;
+  for (const [h, tier, ballotWas, cardWas] of boxes) {
+    const short = h < SHORT_BOX;
+    const tray = (kind: (typeof kinds)[number]) => coverFor(kind, tier, 'voting', h) * h;
+    const { gameOver, vote, turn } = CLOSEUP_COVER[tier];
+    const cap = (k: string) => (short ? gameOver : k === 'vote' ? vote : turn) * h;
+    for (const k of kinds) assert.ok(tray(k) <= cap(k), `${h} ${k}: ${tray(k)} px`);
+    const named = tier === 'compact' || short ? 0 : TRAY_LINE;
+    const ballot = (tray('vote') - TRAY_FRAME - named) / BALLOT_SPAN;
+    const card = (tray('discard') - TRAY_FRAME - (short ? 0 : TRAY_LINE)) / CARD_SPAN;
+    assert.ok(ballot >= ballotWas && card >= cardWas, `${h}: ballot ${ballot}, card ${card}`);
+    assert.ok((tray('veto') - TRAY_FRAME - 20) * (5 / 7) >= (short ? 45 : 71), `${h}: veto`);
+    assert.ok(short || (tray('peek') - TRAY_FRAME - TRAY_LINE) / CARD_SPAN >= 112, `${h}: peek`);
+    assert.ok(short || tray('claims') >= 152, `${h}: claims`);
+    const hand = TRAY_FRAME + TRAY_LINE + CARD_SPAN * 168;
+    assert.ok(tier !== 'wide' || Math.abs(tray('discard') - hand) < 1e-9, `${h}: wide hand`);
   }
   assert.equal(coverFor('vote', 'medium', 'voting', 240), CLOSEUP_COVER.medium.gameOver, '915');
 });

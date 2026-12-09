@@ -102,47 +102,6 @@
   }
 }
 
-/*
- * The headline board ticking in. A letter's slot is `--i`; `--flap-step` spaces the slots and
- * `--flap-start` holds the whole board. Each passing letter (`--k` = 0, 1) shows only while its
- * own short flap falls; then the real letter lands and stays. Reduced motion: letters only.
- */
-@utility flap-pass {
-  opacity: 0;
-  animation: flap-pass 80ms linear
-    calc(var(--flap-start, 0ms) + var(--i, 0) * var(--flap-step, 40ms) + var(--k, 0) * 80ms);
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@utility flap-land {
-  animation: flap-land 180ms ease-out
-    calc(var(--flap-start, 0ms) + var(--i, 0) * var(--flap-step, 40ms) + 160ms) backwards;
-
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-}
-
-@keyframes flap-pass {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 1;
-    scale: 1 0.1;
-  }
-}
-
-@keyframes flap-land {
-  from {
-    opacity: 0;
-    scale: 1 0.1;
-  }
-}
-
 /* An election tracker lamp: a dark socket in a brass rim. `tracker-chaos` rims the last in red. */
 @utility tracker-lamp {
   position: relative;

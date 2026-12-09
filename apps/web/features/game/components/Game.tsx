@@ -15,6 +15,7 @@ import { CloseUpHost } from './closeups/CloseUpHost';
 import { BoardsPanel } from './frame/BoardsPanel';
 import { CaptionFade } from './frame/CaptionFade';
 import { GameFrame } from './frame/GameFrame';
+import { GameLog } from './frame/GameLog';
 import { GameMenu } from './frame/GameMenu';
 import { PrimaryAction } from './frame/PrimaryAction';
 import { RoleHost } from './frame/RoleHost';
@@ -27,8 +28,8 @@ type Props = { room: RoomView; game: PlayerView };
 
 /**
  * A seat's game screen: the chamber filling the screen between the two policy rails, the turn
- * banner top-centre and the menu top-right, your close-up rising over it, and the commit and log
- * floating at the bottom.
+ * banner top-centre and the menu top-right, your close-up rising over it, the commit floating at
+ * the bottom and the log button under the Fascist rail.
  * Big moments, the role and the tutorial sit on top. Sheets keep their open state to themselves
  * and the room opens them through stable callbacks, so opening one never re-renders the stage.
  */
@@ -151,6 +152,7 @@ export function Game({ room, game }: Props) {
             }
           />
         ),
+        log: <GameLog game={game} />,
         sheets: <BoardsPanel ref={boards} board={game.board} tier={tier} />,
       })}
     </GameFrame>
