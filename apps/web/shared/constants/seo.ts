@@ -41,10 +41,7 @@ export const TWITTER_HANDLE = '' as const;
 export const SEO_LOCALE = 'en_IN' as const;
 
 export type RobotsDirective =
-  | 'index, follow'
-  | 'noindex, nofollow'
-  | 'noindex, follow'
-  | 'index, nofollow';
+  'index, follow' | 'noindex, nofollow' | 'noindex, follow' | 'index, nofollow';
 
 export type PageSeo = {
   /** Document title without site suffix. */
@@ -136,11 +133,13 @@ export const SEO_FAQS = [
   },
   {
     question: 'Do I need an account?',
-    answer: 'No. Open the site, create or join a room, pick a name and character, and play. Nothing to sign up for.',
+    answer:
+      'No. Open the site, create or join a room, pick a name and character, and play. Nothing to sign up for.',
   },
   {
     question: 'How many players?',
-    answer: '5 to 10. Everyone needs their own phone or browser tab. The host starts when the table is full enough.',
+    answer:
+      '5 to 10. Everyone needs their own phone or browser tab. The host starts when the table is full enough.',
   },
   {
     question: 'Is it free?',
@@ -150,7 +149,7 @@ export const SEO_FAQS = [
   {
     question: 'Are games saved?',
     answer:
-      'Rooms live in the server\'s memory while you play. When the room goes idle or the server restarts, that table is gone. There is no account history.',
+      "Rooms live in the server's memory while you play. When the room goes idle or the server restarts, that table is gone. There is no account history.",
   },
   {
     question: 'Where are the official rules?',

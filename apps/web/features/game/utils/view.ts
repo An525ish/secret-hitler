@@ -15,6 +15,11 @@ export function turnActions(game: PlayerView): TurnAction[] {
   return game.actions.filter((a): a is TurnAction => a.type !== 'claim');
 }
 
+/** Changes when a turn starts. Claims never start one, so a claim landing keeps it. */
+export function turnKey(game: PlayerView): string {
+  return `${game.phase}:${game.log.filter((e) => e.type !== 'claim').length}`;
+}
+
 /** Players the viewer may tap right now (nominate or a targeted power), straight from the view. */
 export function targetIds(actions: readonly TurnAction[]): PlayerId[] {
   return actions.flatMap((a) => {

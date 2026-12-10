@@ -26,7 +26,7 @@ const STEPS: readonly { title: string; icon: Glyph; body: string }[] = [
   {
     title: 'Pass a policy',
     icon: FileText,
-    body: 'Hold a card to see it. Swipe it up or tap the button under it to choose. Only the government sees the cards.',
+    body: 'Hold a card to see it. Tap one to pick it, then hold the button or swipe it up. Only the government sees the cards.',
   },
   {
     title: 'Say what you saw',
@@ -45,6 +45,7 @@ export function TutorialOverlay({ open, onDone }: { open: boolean; onDone: () =>
     <Dialog
       open={open}
       onClose={onDone}
+      persistent
       title={title}
       description={body}
       className="text-center [&>p]:min-h-28"
@@ -60,13 +61,13 @@ export function TutorialOverlay({ open, onDone }: { open: boolean; onDone: () =>
       <p className="sr-only" aria-live="polite">
         {step + 1} of {STEPS.length}
       </p>
-      <ol aria-hidden className="mb-5 flex justify-center gap-2">
+      <ol aria-hidden className="mb-5 flex justify-center gap-0.5">
         {STEPS.map((s, i) => (
           <li
             key={s.title}
             className={cn(
-              'h-1.5 rounded-pill transition-[width,background-color] duration-300',
-              i === step ? 'w-6 bg-brass' : 'w-1.5 bg-ink-600',
+              'h-1.5 w-6 rounded-pill bg-brass transition-[scale,opacity] duration-300',
+              i === step ? 'scale-x-100' : 'scale-x-25 opacity-30',
             )}
           />
         ))}

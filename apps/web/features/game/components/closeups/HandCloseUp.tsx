@@ -5,10 +5,11 @@ import type { PlayerId, PlayerView } from '@secret-hitler/core';
 import { FlatInsignia } from '@/shared/components/art';
 import { PolicyCard } from '@/shared/components/ui';
 import { ROLE_META } from '@/shared/constants/game';
+import { useHold } from '@/shared/hooks/useHold';
 import { cn } from '@/shared/utils/cn';
 import { haptic } from '@/shared/utils/haptics';
 import { useGameActions } from '../../hooks/useGameActions';
-import { primaryFor, type TurnPick } from '../../utils/primary';
+import { HOLD_MS, primaryFor, type TurnPick } from '../../utils/primary';
 import { TiltCard } from './TiltCard';
 
 type Props = {
@@ -33,21 +34,35 @@ const FAN: Record<number, readonly string[]> = {
   3: ['-rotate-4', '', 'rotate-4'],
 };
 
-/** "Propose veto" at the fan's side: a narrow brass-rimmed key with the rails' veto cross. */
+/**
+ * "Propose veto" at the fan's side: a narrow brass-rimmed key with the rails' veto cross. It
+ * can't be taken back, so it's a hold like every commit: brass fills the key from below.
+ */
 function ProposeVeto({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
+  const { state, handlers } = useHold(onPress, HOLD_MS.commit, disabled);
   return (
     <button
       type="button"
       disabled={disabled}
-      onClick={onPress}
-      className="relative flex min-h-14 w-18 shrink-0 flex-col items-center justify-center gap-1 rounded-card border border-brass/70 bg-ink-900 px-1.5 py-2 text-center font-display text-[0.6875rem]/3.5 font-bold tracking-[0.12em] text-brass uppercase shadow-card transition-[scale] duration-150 hover:border-brass active:scale-97 disabled:opacity-60"
+      data-state={state}
+      {...handlers}
+      className="relative isolate flex min-h-14 w-18 shrink-0 touch-none flex-col items-center justify-center gap-1 overflow-hidden rounded-card border border-brass/70 bg-ink-900 px-1.5 py-2 text-center font-display text-[0.6875rem]/3.5 font-bold tracking-[0.12em] text-brass uppercase shadow-card no-callout transition-[scale] duration-150 hover:border-brass active:scale-97 disabled:opacity-60"
     >
+      <span
+        aria-hidden
+        style={{ transitionDuration: state === 'holding' ? `${HOLD_MS.commit}ms` : '150ms' }}
+        className={cn(
+          'motion-essential absolute inset-0 -z-10 origin-bottom bg-brass/30 transition-[scale] ease-linear',
+          state === 'idle' ? 'scale-y-0' : 'scale-y-100',
+        )}
+      />
       <span
         aria-hidden
         className="pointer-events-none absolute inset-1 rounded-[0.5rem] border border-brass/25"
       />
       <FlatInsignia name="veto" className="size-4" />
       Propose veto
+      <span className="sr-only">, hold to confirm</span>
     </button>
   );
 }

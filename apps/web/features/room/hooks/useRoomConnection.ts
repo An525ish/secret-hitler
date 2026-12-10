@@ -6,17 +6,13 @@ import { getSocket, request, setSeated, type RequestErrorCode } from '@/shared/l
 import { useIdentity } from '@/features/identity';
 import { useRoomStore } from '../stores/roomStore';
 import type { Reassigned } from '../utils/characters';
+import { isTransientJoinError } from '../utils/joinErrors';
 
-export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting';
+export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'unreachable';
 
-/** Worth retrying on their own: the join is idempotent, so a retry can't make a second seat. */
-const TRANSIENT: ReadonlySet<RequestErrorCode> = new Set([
-  'timeout',
-  'rateLimited',
-  'serverBusy',
-  'internal',
-]);
 const RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000];
+/** How long without a connection before the room says the server can't be reached. */
+const UNREACHABLE_MS = 10_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -38,10 +34,21 @@ export function useRoomConnection(code: string) {
     /** Set on a refusal or a closed room: nothing should reconnect until the player acts. */
     let stopped = false;
 
+    let unreachable: ReturnType<typeof setTimeout> | undefined;
+
     const stop = () => {
       stopped = true;
+      clearTimeout(unreachable);
       setSeated(false);
       socket.disconnect();
+    };
+
+    /** Socket.IO keeps retrying on its own; this only decides when to say so. */
+    const watch = () => {
+      clearTimeout(unreachable);
+      unreachable = setTimeout(() => {
+        if (active && !stopped && !socket.connected) setStatus('unreachable');
+      }, UNREACHABLE_MS);
     };
 
     const join = async () => {
@@ -67,7 +74,7 @@ export function useRoomConnection(code: string) {
         }
 
         if (!active) return;
-        if (!TRANSIENT.has(ack.code)) {
+        if (!isTransientJoinError(ack.code)) {
           // A refusal means no seat holds this token, so drop it: a fresh one comes with the next try.
           useIdentity.getState().forgetSeat(code);
           setJoinError(ack.code);
@@ -85,10 +92,15 @@ export function useRoomConnection(code: string) {
       }
     };
 
-    const onConnect = () => void join();
+    const onConnect = () => {
+      clearTimeout(unreachable);
+      void join();
+    };
     const onDisconnect = () => {
       setSeated(false);
-      if (active && !stopped) setStatus('reconnecting');
+      if (!active || stopped) return;
+      setStatus('reconnecting');
+      watch();
     };
     const onClosed = ({ reason }: { reason: RoomClosedReason }) => {
       useRoomStore.getState().setClosed(reason);
@@ -108,10 +120,14 @@ export function useRoomConnection(code: string) {
     window.addEventListener('online', nudge);
     document.addEventListener('visibilitychange', nudge);
     if (socket.connected) void join();
-    else socket.connect();
+    else {
+      socket.connect();
+      watch();
+    }
 
     return () => {
       active = false;
+      clearTimeout(unreachable);
       setSeated(false);
       socket.off('connect', onConnect);
       socket.off('disconnect', onDisconnect);

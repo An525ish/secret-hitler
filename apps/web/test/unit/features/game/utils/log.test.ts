@@ -5,6 +5,7 @@ import {
   formatLogEntry,
   logLines,
   logRounds,
+  newLogLines,
 } from '../../../../../features/game/utils/log.ts';
 import {
   legislate,
@@ -129,6 +130,28 @@ test('emptyLogLine: names the first President until the first nomination', () =>
     'Nothing on record yet. The first President picks a Chancellor.',
   );
   assert.equal(emptyLogLine(view(nominateNext(fresh).state, watcher)), null);
+});
+
+test('newLogLines: every entry since the last view is read out, not just the newest', () => {
+  const fresh = newGame();
+  const chancellor = presidentOf(fresh) === 'a' ? 'b' : 'a';
+  const session = view(legislate(fresh, chancellor), 'c');
+  const lines = newLogLines(session, fresh.log.length);
+  assert.equal(lines.length, session.log.length - fresh.log.length);
+  assert.match(lines[0]!, /nominated/);
+  assert.match(lines.at(-1)!, /policy enacted/);
+
+  // The engine logs a reshuffle in the same update as the enactment that emptied the deck.
+  const enacted = { type: 'policyEnacted', policy: 'fascist', chaos: false } as const;
+  const reshuffled = {
+    ...session,
+    log: [...session.log, enacted, { type: 'deckReshuffled' } as const],
+  };
+  assert.deepEqual(newLogLines(reshuffled, session.log.length), [
+    'Fascist policy enacted',
+    'Deck reshuffled',
+  ]);
+  assert.deepEqual(newLogLines(session, session.log.length), []);
 });
 
 test('formatLogEntry: game over names the winning team and reason', () => {

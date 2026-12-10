@@ -15,6 +15,7 @@ import {
 import { Button } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { ROSTER, VIEWS } from '../utils/games';
+import { VETO_HAND } from '../utils/records';
 import { Section } from './Section';
 
 type Pick = ComponentProps<typeof VoteCloseUp>['pick'];
@@ -143,6 +144,19 @@ export function CloseUpGallery() {
           />
         </CloseUp>
       </Tray>
+      {VETO_HAND && (
+        <Tray label="Your policies: veto unlocked" rem={trayRem('enact')}>
+          <CloseUp title="Your policies">
+            <HandCloseUp
+              game={VETO_HAND}
+              hostId={hostId}
+              kind="enact"
+              pick={kept}
+              onChoose={setKept}
+            />
+          </CloseUp>
+        </Tray>
+      )}
       <Tray label="Policy peek" rem={trayRem('peek')}>
         <CloseUp title="Top of the deck">
           <PeekCloseUp game={PEEK_VIEW} />

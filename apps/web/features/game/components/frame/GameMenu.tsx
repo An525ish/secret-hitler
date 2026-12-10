@@ -73,7 +73,7 @@ export function GameMenu({ code, canEnd }: Props) {
         open={open}
         onClose={close}
         title={ending ? 'End the game?' : 'Menu'}
-        description={ending ? 'Everyone goes back to the lobby. This game is lost.' : undefined}
+        {...(ending ? { description: 'Everyone goes back to the lobby. This game is lost.' } : {})}
         className={SHEET}
       >
         <p aria-hidden className="shrink-0 tray-title">

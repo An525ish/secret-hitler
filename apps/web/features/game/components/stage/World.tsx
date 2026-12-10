@@ -18,9 +18,9 @@ type Props = {
   /** Unused: the viewer's pick now shows as a ghost sign on its bench (`SeatLayer`). */
   selected?: PlayerId | null;
   /** Opens the boards sheet: the rostrum (lamp, tracker, deck and discard) is its one trigger. */
-  onBoards?: () => void;
+  onBoards?: (() => void) | undefined;
   /** The camera fades the rostrum out of shot, from `Framing.rostrumCut`. */
-  rostrumCut?: boolean;
+  rostrumCut?: boolean | undefined;
 };
 
 /** Tilt (degrees) between neighbours in a fan of cards. */

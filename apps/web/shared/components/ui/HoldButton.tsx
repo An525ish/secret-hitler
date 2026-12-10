@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Check, Fingerprint, Pointer } from 'lucide-react';
+import { useHold, type HoldState } from '../../hooks/useHold';
 import { cn } from '../../utils/cn';
-import { haptic } from '../../utils/haptics';
 import type { ButtonVariant } from './Button';
 
 type Variant = Extract<ButtonVariant, 'primary' | 'danger'>;
@@ -16,11 +16,6 @@ type Props = {
   disabled?: boolean;
   className?: string;
 };
-
-type HoldState = 'idle' | 'holding' | 'done';
-
-/** How long "done" stays up, so a move the server turns down can be held again. */
-const DONE_MS = 1500;
 
 const HINT: Record<HoldState, string> = {
   idle: 'Hold to confirm',
@@ -48,8 +43,6 @@ const LOOK: Record<Variant, { face: string; rest: Colors; fill: string; lit: Col
 
 /** Both sweep layers: the window slides in from the left while its content slides back. */
 const SWEEP = 'motion-essential absolute inset-0 flex transition-[translate] ease-linear';
-
-const isActivationKey = (e: KeyboardEvent) => e.key === ' ' || e.key === 'Enter';
 
 function Face({
   state,
@@ -112,46 +105,8 @@ export function HoldButton({
   disabled = false,
   className,
 }: Props) {
-  const [state, setState] = useState<HoldState>('idle');
-  const hold = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const settle = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const confirmRef = useRef(onConfirm);
+  const { state, handlers } = useHold(onConfirm, durationMs, disabled);
   const look = LOOK[variant];
-
-  useEffect(() => {
-    confirmRef.current = onConfirm;
-  }, [onConfirm]);
-
-  useEffect(
-    () => () => {
-      clearTimeout(hold.current);
-      clearTimeout(settle.current);
-    },
-    [],
-  );
-
-  const start = () => {
-    if (disabled || hold.current !== undefined || settle.current !== undefined) return;
-    setState('holding');
-    hold.current = setTimeout(() => {
-      hold.current = undefined;
-      setState('done');
-      haptic('confirm');
-      confirmRef.current();
-      settle.current = setTimeout(() => {
-        settle.current = undefined;
-        setState('idle');
-      }, DONE_MS);
-    }, durationMs);
-  };
-
-  const cancel = () => {
-    if (hold.current === undefined) return;
-    clearTimeout(hold.current);
-    hold.current = undefined;
-    setState('idle');
-  };
-
   const on = state !== 'idle';
   const sweep = { transitionDuration: state === 'holding' ? `${durationMs}ms` : '150ms' };
 
@@ -160,20 +115,7 @@ export function HoldButton({
       type="button"
       disabled={disabled}
       data-state={state}
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        start();
-      }}
-      onPointerUp={cancel}
-      onPointerCancel={cancel}
-      onBlur={cancel}
-      onContextMenu={(e) => e.preventDefault()}
-      onKeyDown={(e) => {
-        if (!isActivationKey(e)) return;
-        e.preventDefault();
-        if (!e.repeat) start();
-      }}
-      onKeyUp={(e) => isActivationKey(e) && cancel()}
+      {...handlers}
       className={cn(
         'relative isolate inline-flex min-h-14 cursor-pointer items-center justify-center overflow-hidden rounded-pill shadow-card ring-1 ring-inset no-callout touch-none',
         'transition-[scale] duration-150 active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100',

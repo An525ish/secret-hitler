@@ -47,6 +47,7 @@ secret-hitler/                 npm workspaces monorepo
       src/protocol/            socket event names + zod payload schemas + view types
   docs/                        PLAN.md, GAME_RULES.md
   .cursor/rules/               AI + team conventions
+  .github/workflows/ci.yml     typecheck, lint, unit tests, prettier, then Playwright, on every push and PR
 ```
 
 Why this split:

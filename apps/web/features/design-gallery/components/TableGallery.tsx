@@ -48,12 +48,12 @@ function built(key: string, target: Shot['target'], zoom: number, more?: Partial
 
 /** Real shots from the President's and a bystander's views, then hand-built ones. */
 function takesFor(state: GameState, ids: readonly PlayerId[]): Take[] {
-  const presidentId = project(state, ids[0]).presidentId ?? ids[0];
-  const bystanderId = ids.find((id) => id !== presidentId) ?? ids[0];
+  const presidentId = project(state, ids[0]!).presidentId ?? ids[0]!;
+  const bystanderId = ids.find((id) => id !== presidentId) ?? ids[0]!;
   const president = project(state, presidentId);
   const nominate = president.actions.find((a) => a.type === 'nominate');
   const voting = nominate ? apply(state, nominate, createSeededRng(1)) : state;
-  const far = ids[Math.floor(ids.length / 2)];
+  const far = ids[Math.floor(ids.length / 2)]!;
   return [
     { label: 'Whole chamber', shot: shotOf(president) },
     { label: 'Waiting on the President', shot: shotOf(project(state, bystanderId)) },
@@ -80,7 +80,7 @@ function tableFor(n: number) {
 }
 
 const TABLES = [tableFor(5), tableFor(10)];
-const LABELS = TABLES[0].takes.map((t) => t.label);
+const LABELS = TABLES[0]!.takes.map((t) => t.label);
 
 /** Dev only: the four reference stages and a shot picker to review framing, moves and cuts. */
 export function TableGallery() {
@@ -132,7 +132,7 @@ export function TableGallery() {
               <Stage
                 game={game}
                 roster={roster}
-                shot={takes[take].shot}
+                shot={takes[take]!.shot}
                 yourTurn={!cuts}
                 cover={tray ? TRAY_COVER : 0}
                 className="absolute inset-0 rounded-card"

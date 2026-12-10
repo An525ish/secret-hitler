@@ -6,12 +6,12 @@ Anything in the "Later" list of `PLAN.md` § 1 needs a doc update before code (`
 
 ## Now: before sharing the link widely
 
-Small, high-value fixes. The server ones from [reviews/2026-12-server.md](reviews/2026-12-server.md) are done (per-IP limit, origin check on WebSockets, `HOST`, the "server restarted" message, guarded timers, lint for server and core, the stats line). What's left:
+Small, high-value fixes. The ones from the [server review](reviews/2026-12-server.md) and the [web review](reviews/2026-12-web.md) are done: per-IP limit, origin check on WebSockets, the "server restarted" and "can't reach the server" messages, seat tokens safe across tabs, holds everywhere, a lighter landing, security headers, strict compiler flags and CI. What's left:
 
 | Item                                               | Why                                                                                                                                     | Size    |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | Set `HOST=127.0.0.1` and `TRUST_PROXY=1` on the VM | The code is in; the VM's `.env` needs the two lines. Without `TRUST_PROXY`, every player looks like Caddy and shares one per-IP bucket. | ~5 min  |
-| "Can't reach the server" state on first load       | If the server is down, the lobby says "Connecting…" forever. Handle `connect_error` with a clear message and a retry.                   | ~1 h    |
+| Require CI before merging to main                  | The workflow runs on every PR; a branch protection rule on GitHub makes a red run block the merge.                                      | ~5 min  |
 | Type-aware lint rules for server and core          | `no-floating-promises` and `switch-exhaustiveness-check` need type information. Cheap now that ESLint runs there.                       | ~30 min |
 
 ## Next: v1 polish and staying power
@@ -19,9 +19,8 @@ Small, high-value fixes. The server ones from [reviews/2026-12-server.md](review
 | Item                                                                      | Trigger                                                                            | How                                                                                                                                                                  |
 | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Restarts keep games**                                                   | A restart ends a game people cared about, or you want to deploy while people play. | Snapshot rooms to a file on shutdown, load on boot, phones reclaim seats with their tokens. Needs timers out of `Room` first (S6). [scaling.md](scaling.md) stage 1. |
-| **Keep socket code off the landing page**                                 | Lighthouse performance under 95 on the landing page.                               | Load the socket client only when Create or Join is pressed (dynamic import).                                                                                         |
 | **Load test script**                                                      | Before any scaling talk.                                                           | N fake tables with `socket.io-client` playing random legal moves, watching the stats line.                                                                           |
-| **Client design doc** (`architecture/client.md`)                          | Next docs pass.                                                                    | Same shape as `server.md`: layers, state, connection, camera, testing.                                                                                               |
+| **Web tidy-ups** (W6, W7, W11, W14, W19)                                  | While touching each area.                                                          | Core's `policyEnacted` carries the government, power and win so the client stops re-deriving them; check room codes before joining; dead code and stylesheet tidy.   |
 | **Commit deploy files** (`deploy/` with the systemd unit and Caddy block) | Next time the VM is touched.                                                       | Rebuild the server from the repo, not memory. Needs a `PLAN.md` § 3 line for the new folder.                                                                         |
 
 ## Later: product features

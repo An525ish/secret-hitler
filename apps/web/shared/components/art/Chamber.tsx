@@ -19,8 +19,8 @@ type Props = {
   /** The speaker's lamp on the rostrum. It comes on once when this turns true. */
   lit?: boolean;
   /** The only readable, tappable part: names and controls over the seats. */
-  tags?: Tags;
-  className?: string;
+  tags?: Tags | undefined;
+  className?: string | undefined;
 };
 
 /** Degrees kept clear at the far end (the rostrum) and where the horseshoe starts beside you. */

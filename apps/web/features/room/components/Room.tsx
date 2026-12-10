@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useParams, useRouter } from 'next/navigation';
 import type { RoomClosedReason } from '@secret-hitler/core';
 import { Button } from '@/shared/components/ui';
@@ -8,13 +9,17 @@ import type { RequestErrorCode } from '@/shared/lib/socket';
 import { errorMessage } from '@/shared/utils/errorMessage';
 import { SESSION_CLOSE } from '@/shared/utils/viewTransitions';
 import { useIdentity, useIdentityHydrated } from '@/features/identity';
-import { Game } from '@/features/game';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { useRoomStore } from '../stores/roomStore';
+import { isTransientJoinError } from '../utils/joinErrors';
 import { normalizeRoomCode } from '../utils/roomCode';
 import { JoinRoomForm } from './JoinRoomForm';
 import { Lobby } from './lobby/Lobby';
 import { RoomMessage } from './RoomMessage';
+
+const loadGame = () => import('@/features/game');
+/** Not in the room page's first load: the lobby fetches it in the background (`ConnectedRoom`). */
+const Game = dynamic(() => loadGame().then((m) => m.Game));
 
 /**
  * The room route's client entry. It reads the code from the URL itself, so a navigation from the
@@ -53,6 +58,9 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
   const view = useRoomStore((s) => (s.view?.code === code ? s.view : null));
   const closed = useRoomStore((s) => s.closed);
 
+  // Ready before the host taps Start, so the game never opens on a blank screen.
+  useEffect(() => void loadGame(), []);
+
   if (closed) return <Closed code={code} reason={closed} onRetry={onRetry} />;
   if (joinError) return <JoinFailed code={code} error={joinError} {...{ onRetry, onRename }} />;
 
@@ -67,6 +75,17 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
           Connection lost. Reconnecting…
         </p>
       )}
+      {status === 'unreachable' && (
+        <div
+          role="status"
+          className="fixed inset-x-0 top-0 z-40 flex items-center justify-center gap-3 bg-fascist-deep px-3 text-sm font-medium text-paper"
+        >
+          <p>Can&apos;t reach the server. Check your connection.</p>
+          <button type="button" onClick={onRetry} className="min-h-11 font-bold underline">
+            Try again
+          </button>
+        </div>
+      )}
       {view?.game ? (
         <Game room={view} game={view.game} />
       ) : (
@@ -78,9 +97,10 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
 
 function useGoHome(code: string) {
   const router = useRouter();
+  // Replace, so Back from home never lands in a room you left and quietly rejoins it.
   return () => {
     useIdentity.getState().forgetSeat(code);
-    router.push('/', { transitionTypes: SESSION_CLOSE });
+    router.replace('/', { transitionTypes: SESSION_CLOSE });
   };
 }
 
@@ -123,7 +143,7 @@ function JoinFailed({
   onRename,
 }: { code: string; error: RequestErrorCode } & Omit<ConnectedProps, 'code'>) {
   const goHome = useGoHome(code);
-  const retryable = error === 'timeout' || error === 'serverBusy' || error === 'rateLimited';
+  const retryable = isTransientJoinError(error);
   return (
     <RoomMessage title={`Can't join ${code}`} body={errorMessage(error)}>
       {error === 'nameTaken' && <Button onClick={onRename}>Change name</Button>}

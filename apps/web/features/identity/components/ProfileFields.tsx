@@ -14,13 +14,7 @@ type Props = {
   takenBy?: ReadonlyMap<number, string>;
 };
 
-export function ProfileFields({
-  name,
-  avatar,
-  onChange,
-  nameError = null,
-  takenBy,
-}: Props) {
+export function ProfileFields({ name, avatar, onChange, nameError = null, takenBy }: Props) {
   const nameId = useId();
   const errorId = useId();
 

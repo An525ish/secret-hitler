@@ -12,6 +12,7 @@ import {
 import { Chamber, SuspectMark } from '@/shared/components/art';
 import { Button, Dialog } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
+import { sendIfConnected } from '@/shared/lib/socket';
 import {
   CHAMBER_TRANSITION,
   HEADER_TRANSITION,
@@ -57,11 +58,13 @@ export function Lobby({ code, room, reassigned }: Props) {
     send(CLIENT_EVENTS.lobbyKick, { playerId: seat.id });
   };
 
-  const leave = () =>
-    send(CLIENT_EVENTS.roomLeave, {}, () => {
-      useIdentity.getState().forgetSeat(code);
-      router.push('/', { transitionTypes: SESSION_CLOSE });
-    });
+  // Home at once, even offline: if the leave never arrives, the server's grace frees the seat.
+  // Replace, so Back from home never lands in this room again.
+  const leave = () => {
+    sendIfConnected(CLIENT_EVENTS.roomLeave, {});
+    useIdentity.getState().forgetSeat(code);
+    router.replace('/', { transitionTypes: SESSION_CLOSE });
+  };
 
   const isHost = !!room && room.youId === room.hostId;
   const pick = () => setPicking(true);

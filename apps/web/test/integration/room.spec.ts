@@ -77,6 +77,77 @@ test('a wrong code says so and offers a way back', async ({ browser }) => {
   await expect(phone.getByRole('button', { name: 'Join room' })).toBeVisible();
 });
 
+test('a change in another tab never erases the seat this tab holds', async ({ browser }) => {
+  const host = await openPhone(browser);
+  const guest = await openPhone(browser);
+  const url = await createRoom(host, 'Ada');
+  // Opened before the join, so it starts with no seat saved.
+  const other = await guest.context().newPage();
+  await other.goto('/');
+  await expect(other.getByRole('button', { name: 'Sound' })).toBeVisible();
+  await joinRoom(guest, url, 'Ben');
+
+  await other.getByRole('button', { name: 'Sound' }).click();
+  await guest.reload();
+  await expect(guest.getByRole('heading', { name: /Players/ })).toBeVisible();
+  await expect(guest.getByRole('button', { name: 'Join room' })).toHaveCount(0);
+  await expect(host.getByRole('heading', { name: /Players/ })).toContainText('2/10');
+});
+
+test('Back after leaving never quietly takes a seat again', async ({ browser }) => {
+  const host = await openPhone(browser);
+  const guest = await openPhone(browser);
+  const url = await createRoom(host, 'Ada');
+  await guest.goto('/');
+  await joinRoom(guest, url, 'Ben');
+  await guest.getByRole('button', { name: 'Leave room' }).click();
+  await expect(guest.getByRole('button', { name: 'Create room' })).toBeVisible();
+  await expect(host.getByRole('heading', { name: /Players/ })).toContainText('1/10');
+
+  await guest.goBack();
+  await expect(guest.getByRole('button', { name: 'Create room' })).toBeVisible();
+  await guest.waitForTimeout(1_000);
+  await expect(guest.getByRole('heading', { name: /Players/ })).toHaveCount(0);
+  await expect(host.getByRole('heading', { name: /Players/ })).toContainText('1/10');
+});
+
+test('Leave goes home at once, even when the server stops answering', async ({ browser }) => {
+  const host = await openPhone(browser);
+  const guest = await openPhone(browser);
+  let silent = false;
+  await guest.route('**/socket.io/**', (route) => (silent ? route.abort() : route.continue()));
+  await guest.routeWebSocket(/\/socket\.io\//, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((message) => server.send(message));
+    server.onMessage((message) => {
+      if (!silent) ws.send(message);
+    });
+  });
+  const url = await createRoom(host, 'Ada');
+  await joinRoom(guest, url, 'Ben');
+
+  silent = true;
+  await guest.getByRole('button', { name: 'Leave room' }).click();
+  await expect(guest.getByRole('button', { name: 'Create room' })).toBeVisible({ timeout: 2_000 });
+});
+
+test("a server that can't be reached says so, and Try again gets back in", async ({ browser }) => {
+  const host = await openPhone(browser);
+  const guest = await openPhone(browser);
+  const url = await createRoom(host, 'Ada');
+  await joinRoom(guest, url, 'Ben');
+
+  await guest.route('**/socket.io/**', (route) => route.abort());
+  await guest.reload();
+  const banner = guest.getByText("Can't reach the server. Check your connection.");
+  await expect(banner).toBeVisible({ timeout: 20_000 });
+
+  await guest.unroute('**/socket.io/**');
+  await guest.getByRole('button', { name: 'Try again' }).click();
+  await expect(guest.getByRole('heading', { name: /Players/ })).toContainText('2/10');
+  await expect(banner).toBeHidden();
+});
+
 test('an empty name is caught before anything is sent', async ({ browser }) => {
   const phone = await openPhone(browser);
   await phone.goto('/');

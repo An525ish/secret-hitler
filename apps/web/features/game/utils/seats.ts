@@ -226,5 +226,5 @@ export function seatMap(
   );
   const rotated = [...players.slice(start), ...players.slice(0, start)];
   const points = seatPositions(players.length, o);
-  return new Map(rotated.map((p, i): [PlayerId, Point] => [p.id, points[i]]));
+  return new Map(rotated.map((p, i): [PlayerId, Point] => [p.id, points[i]!]));
 }

@@ -10,7 +10,7 @@ import { useTurnPick } from '../hooks/useTurnPick';
 import type { Opener } from '../types';
 import { shotFor } from '../utils/camera';
 import { closeUpFor, lastInvestigationIndex } from '../utils/closeUp';
-import { turnActions } from '../utils/view';
+import { turnActions, turnKey } from '../utils/view';
 import { CloseUpHost } from './closeups/CloseUpHost';
 import { BoardsPanel } from './frame/BoardsPanel';
 import { CaptionFade } from './frame/CaptionFade';
@@ -35,11 +35,11 @@ type Props = { room: RoomView; game: PlayerView };
  */
 export function Game({ room, game }: Props) {
   // Claims never start a turn, so one landing keeps the open tray and its pick.
-  const turnKey = `${game.phase}:${game.log.filter((e) => e.type !== 'claim').length}`;
+  const turnId = turnKey(game);
   const claimHold = useClaimHold(game);
   // Starts at the newest result, so a refresh never shows an old investigation again.
   const [seenInvestigation, setSeenInvestigation] = useState(() => lastInvestigationIndex(game));
-  const turn = useTurnPick(game, turnKey);
+  const turn = useTurnPick(game, turnId);
   const moments = useMomentQueue(game);
   const hydrated = useIdentityHydrated();
   const tutorialSeen = useIdentity((s) => s.tutorialSeen);
@@ -102,7 +102,7 @@ export function Game({ room, game }: Props) {
         tray: (
           <>
             <CloseUpHost
-              key={turn.cast?.key ?? turnKey}
+              key={turn.cast?.key ?? turnId}
               room={room}
               game={game}
               tier={tier}

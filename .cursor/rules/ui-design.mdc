@@ -22,7 +22,7 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The re
 - Spacing on a 4 px grid via Tailwind scale. Radii: `card`, `sheet`, `pill`. Small text: `text-badge` (13 px, badges only).
 - Type: `font-display` (Big Shoulders) for the wordmark, headlines and names (bold or black, uppercase, tracked like the turn banner), buttons, cards, numerals, room code and split-flap characters; `font-sans` (Geist) for UI, semibold for sentence lines (the Register's next line, a card's caption); there is no serif face; `font-typewriter` (Special Elite) only for the telegram log, stamps and the replay.
 - Icons: `lucide-react`, except the art glyphs from `shared/components/art` (type `Glyph`): Liberal `Dove`, Fascist `Lizard`, Hitler `HitlerMark`. Faction and power icons come from `shared/constants/game.ts` (`ROLE_META`, `POWER_META`); a power's icon is its track insignia, flat (`POWER_GLYPH`, `FlatInsignia`), so a power looks the same everywhere. The policy tracks (rails and `Track`) draw their own engraved brass set instead, `shared/components/art/Insignia.tsx`: powers struck on a bronze medallion, the win's laurel and crown, the veto's wax seal and the party emblems in foil, one stroke weight (`INSIGNIA.stroke`) across the set. Rails use its `<symbol>`s (`InsigniaDefs`), a slot draws one with `InsigniaSvg`; a new power gets its art there too (the geometry lives in `insigniaArt.ts`). The HUD buttons are insignia medallions too (`menu`, `log`), so the frame's controls match the rails.
-- **No raw hex/rgb or arbitrary color values in components.** Add a token instead.
+- **No raw hex/rgb or arbitrary color values in components.** Add a token instead. Exception: places that can't read CSS variables (`viewport.themeColor`, `opengraph-image.tsx`) use sRGB copies of tokens, named after the token they copy and kept in `shared/constants/`.
 - Grids of equal columns use `minmax(0, 1fr)` so content can't force overflow at 320 px. Long labels truncate (`min-w-0` + `truncate`), never overflow.
 
 ## Layout
@@ -36,7 +36,7 @@ Full direction in `docs/PLAN.md` § 5. This file is the enforceable part. The re
 ## Private information UX
 
 - Anything secret (role, teammates, hand, investigation, peek) is hidden by default and shown only while held, through `shared/hooks/usePeekHold`: **press and hold** to show, hides on release, blur, or `visibilitychange`; the secret is mounted only while held.
-- Every commit in the game is a hold (700 ms, execution 1500 ms). Picks are taps and can be changed until the hold completes. No single accidental tap.
+- Every commit in the game is a hold (700 ms, execution 1500 ms), Propose veto included. Picks are taps and can be changed until the hold completes. No single accidental tap. Two taps are not commits: a claim (it can be changed) and the peek's Done (it reveals nothing new).
 - Your role's sealed envelope (`RoleEnvelope` in `features/game/components/role/`) is the reference: the card and what you know mount only while the seal is held. Tilt-to-peek cards (`TiltCard`, the hand, the dossier) and the policy peek follow the same contract: the face is mounted only while held.
 
 ## Motion

@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { openPhone, startGame } from '../helpers/players';
+import { openPhone, playUntil, startGame, takeTurn } from '../helpers/players';
 
 const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve'];
 
@@ -100,4 +100,58 @@ test('the menu and the game log close from where they are, never via the centre'
   await openMenu();
   const frames = await expectLeavesInPlace(host, menu, () => host.keyboard.press('Escape'));
   expect(frames.length, 'reduced motion closes at once').toBeLessThanOrEqual(3);
+});
+
+test("a tap on a sheet's own edge never closes it", async ({ browser }) => {
+  const phones = await Promise.all(NAMES.map(() => openPhone(browser)));
+  await startGame(phones, NAMES);
+  const host = phones[0]!;
+
+  await host.getByRole('button', { name: /^Liberal policies/ }).click();
+  const sheet = host.getByRole('dialog', { name: 'Board' });
+  await expect(sheet).toBeVisible();
+  // A point inside the sheet that hits the <dialog> itself: its padding, not its content.
+  const edge = await host.evaluate(() => {
+    const el = document.querySelector('dialog[open]')!;
+    const r = el.getBoundingClientRect();
+    for (let y = r.top + 3; y < r.bottom - 3; y += 4) {
+      for (const x of [r.left + 3, r.right - 3]) {
+        if (document.elementFromPoint(x, y) === el) return { x, y };
+      }
+    }
+    return null;
+  });
+  expect(edge, 'the sheet has an edge of its own to tap').not.toBeNull();
+  await host.mouse.click(edge!.x, edge!.y);
+  // A closing sheet stays visible while it leaves, so ask the dialog itself.
+  await host.waitForTimeout(300);
+  await expect(sheet).toHaveJSProperty('open', true);
+  await host.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+});
+
+test('a big moment closes an open sheet, so it is seen and not hidden behind it', async ({
+  browser,
+}) => {
+  const phones = await Promise.all(NAMES.map(() => openPhone(browser)));
+  await startGame(phones, NAMES);
+  let chancellor: Page | undefined;
+  await playUntil(
+    phones,
+    async () => {
+      for (const phone of phones) {
+        if (await phone.getByText(/Tap one to enact/).isVisible()) chancellor = phone;
+      }
+      return chancellor !== undefined;
+    },
+    { claims: false },
+  );
+  const watcher = phones.find((phone) => phone !== chancellor)!;
+  await watcher.getByRole('button', { name: /^Game log/ }).click();
+  const log = watcher.getByRole('dialog', { name: 'Game log' });
+  await expect(log).toBeVisible();
+
+  await takeTurn(chancellor!, { claims: false });
+  await expect(log).toBeHidden();
+  await expect(watcher.getByRole('button', { name: 'Skip', exact: true })).toBeVisible();
 });

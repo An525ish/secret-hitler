@@ -23,7 +23,13 @@ const LIZARD_TOES =
 
 const CROWN = 'M9.6 4.5L9.4 1.9L11.1 3.1L12 1.5L12.9 3.1L14.6 1.9L14.4 4.5Z';
 
-function EmblemSvg({ className, children }: { className?: string; children: ReactNode }) {
+function EmblemSvg({
+  className,
+  children,
+}: {
+  className?: string | undefined;
+  children: ReactNode;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"

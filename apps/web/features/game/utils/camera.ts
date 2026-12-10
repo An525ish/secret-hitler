@@ -1,7 +1,7 @@
 import type { Phase, PlayerId, PlayerView } from '@secret-hitler/core';
 import type { CloseUpKind } from './closeUp.ts';
 import { MOMENT_STAGE, type Moment } from './moments.ts';
-import { spotlightIds, turnActions } from './view.ts';
+import { spotlightIds, turnActions, turnKey } from './view.ts';
 
 export type ShotTarget =
   | { kind: 'wide' }
@@ -257,7 +257,7 @@ export function shotFor({ game, viewer, moment }: ShotInput): Shot {
   const grade: Grade =
     game.phase === 'executive' && game.power === 'execution' ? 'execution' : 'none';
   return {
-    key: `${game.phase}:${game.log.length}:${targetKey(target)}`,
+    key: `${turnKey(game)}:${targetKey(target)}`,
     target,
     zoom,
     drift,

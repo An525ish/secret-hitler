@@ -179,3 +179,42 @@ Each entry follows the same shape: **Chose**, **Over**, **Why**, **Revisit when*
 ### D24. Visual direction
 
 Paper Noir, then Poster Noir (matching the concept art), then "The Assembly", a 1930s Art Deco parliament in CSS. Each step was chosen from several options in design chats. The full direction and its rules are `PLAN.md` § 5 and `ui-design.mdc`. Original art only, no real Nazi symbols (license and taste).
+
+## Web client
+
+The detail behind these is [architecture/client.md](architecture/client.md).
+
+### D25. Feature folders: app → features → shared
+
+- **Chose:** `app/` for routes only, `features/<area>/` for everything a player sees and does (room, game, identity, tutorial), `shared/` for what two features use. A feature is reached only through its `index.ts`; `game` gets room data by props, never by import.
+- **Over:** top-level folders by type (`components/`, `hooks/`, `stores/`); atomic design; full Feature-Sliced Design with its six layers.
+- **Why:** a change to voting touches one folder, not five, and every link between areas shows up in one `index.ts`. Passing the view to `game` as props means the game screen renders from any view, which the design gallery, the replay and the tests all rely on. Full FSD adds layers this app has no use for. _Reconstructed from `client-architecture.mdc`._
+- **Revisit when:** a feature passes about 10,000 lines or two features keep needing each other's insides. Then split the feature, don't loosen the rule.
+
+### D26. One full-screen stage with a CSS camera
+
+- **Chose:** the whole game is one drawing of the chamber in fixed stage coordinates, scaled to the screen, with a camera (`shotFor`) that frames whoever acts. Fixed chrome (rails, banner, menu, log, caption) sits outside it.
+- **Over:** a scrolling page per phase (a vote screen, a hand screen); a fixed board with modal popups.
+- **Why:** everyone at the table watches the same room, so the screen always shows where the action is, and no phone scrolls mid-turn from 320 × 568 up. The cost is about 1,390 lines of camera, framing and fitting code, kept pure and heavily tested. _Recorded in `PLAN.md` § 5 and past design chats._
+- **Revisit when:** the camera code keeps growing per screen shape, or players find the motion confusing in playtests.
+
+### D27. Hold to reveal, hold to commit
+
+- **Chose:** secrets (role, hand, peek) show only while your finger is down, and are unmounted on release. Every move that can't be undone is a hold: 700 ms, 1500 ms for an execution. Claims and the peek's Done stay taps (they can be changed or reveal nothing new).
+- **Over:** tap to reveal with a hide button; tap then a confirm dialog.
+- **Why:** phones lie face up on a real table. A held reveal can't be triggered by a neighbour or left open, and an unmounted secret can't be found in the DOM. A confirm dialog doubles every move and still gets tapped through; a hold is one gesture that's hard to do by accident. _Recorded in `ui-design.mdc` and past design chats._
+- **Revisit when:** accessibility testing shows holds are hard for some players. Then add a setting for a longer or shorter hold, not a tap.
+
+### D28. The platform before a library
+
+- **Chose:** native `<dialog>` for every sheet, React 19 `<ViewTransition>` for the landing-to-lobby glide, `useSyncExternalStore` and Zustand for state, `HTMLAudioElement` and Web Audio for sound, the Vibration API for haptics. Icons from lucide, the QR code from `uqr`.
+- **Over:** Radix or Headless UI for dialogs; a component kit (shadcn/ui, MUI); Framer Motion for page transitions; Howler for sound.
+- **Why:** a modal `<dialog>` gives focus trapping, Escape and an inert page for free, in every current browser. Each library avoided is one less thing to update, audit and ship to phones. Browsers without view transitions just swap pages, which is fine. _Reconstructed from `product-and-cost.mdc` (dependency ladder)._
+- **Revisit when:** a platform feature turns out broken on a browser players use, and the fix in our code is bigger than the library.
+
+### D29. Tests without a rendering library
+
+- **Chose:** logic lives in pure functions under `utils/`, unit-tested with `node:test` on views built by the real engine. Anything that needs a browser is tested in a real browser with Playwright, against a real server and a production build.
+- **Over:** Jest or Vitest with React Testing Library and jsdom.
+- **Why:** jsdom has no layout, no `<dialog>` top layer and no view transitions, which is exactly what this UI depends on, so component tests there would pass on things that break in a phone. Keeping logic pure makes it testable without rendering at all. One test runner across the repo (`node:test`). _Recorded in `product-and-cost.mdc`._
+- **Revisit when:** hooks with real logic stay untested because neither layer fits (review W14). Then test them through a tiny pure reducer, still without jsdom.

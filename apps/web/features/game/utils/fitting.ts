@@ -102,7 +102,7 @@ export function fitZoom(scene: Scene, visible: number, most: number): number {
     );
   };
   if (fits(most)) return most;
-  let [low, high]: number[] = [Z.fit, most];
+  let [low, high]: [number, number] = [Z.fit, most];
   if (!fits(low)) return low;
   for (let i = 0; i < 30; i++) {
     const mid = (low + high) / 2;
@@ -129,7 +129,7 @@ export function apartZoom(scene: Scene, low: number): number {
   };
   if (apart(low)) return low;
   if (!apart(Z.max)) return Z.max;
-  let [near, far]: number[] = [Z.max, low];
+  let [near, far]: [number, number] = [Z.max, low];
   for (let i = 0; i < 30; i++) {
     const mid = (near + far) / 2;
     if (apart(mid)) near = mid;

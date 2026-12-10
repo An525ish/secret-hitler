@@ -10,13 +10,12 @@ Everything you need to understand the app: what it does, how it's built, why it'
 | 2   | [GAME_RULES.md](GAME_RULES.md)                       | The board game's rules, exactly as the engine implements them.                            |
 | 3   | [architecture/overview.md](architecture/overview.md) | The big picture: the three parts, how a move travels, the tech stack and why.             |
 | 4   | [architecture/server.md](architecture/server.md)     | The game server in detail: layers, lifecycles, security, limits.                          |
-| 5   | [architecture/core.md](architecture/core.md)         | The rules engine and the shared protocol.                                                 |
-| 6   | [decisions.md](decisions.md)                         | Every big choice: what we picked, what else we could have used, why, and when to revisit. |
-| 7   | [scaling.md](scaling.md)                             | How far one server goes, what breaks first, the steps after that.                         |
-| 8   | [roadmap.md](roadmap.md)                             | What's next and what would trigger each item.                                             |
-| 9   | [reviews/](reviews/)                                 | Dated code reviews with findings and fix plans.                                           |
-
-The web client's design doc (`architecture/client.md`) comes next; until then, `PLAN.md` § 5 and `.cursor/rules/client-architecture.mdc` cover it.
+| 5   | [architecture/client.md](architecture/client.md)     | The web app in detail: routes, state, connection, the game screen, private info, tests.   |
+| 6   | [architecture/core.md](architecture/core.md)         | The rules engine and the shared protocol.                                                 |
+| 7   | [decisions.md](decisions.md)                         | Every big choice: what we picked, what else we could have used, why, and when to revisit. |
+| 8   | [scaling.md](scaling.md)                             | How far one server goes, what breaks first, the steps after that.                         |
+| 9   | [roadmap.md](roadmap.md)                             | What's next and what would trigger each item.                                             |
+| 10  | [reviews/](reviews/)                                 | Dated code reviews with findings and fix plans: server and web, December 2026.            |
 
 ## Rules for code and for AI agents
 
