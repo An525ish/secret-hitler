@@ -27,7 +27,7 @@ flowchart TB
   subgraph Vercel
     WEB["apps/web<br/>Next.js: pages + client code"]
   end
-  subgraph VM["Oracle VM (or Render)"]
+  subgraph VM["Oracle VM (Caddy in front)"]
     SRV["apps/server<br/>Socket.IO game server<br/>rooms in memory"]
   end
   CORE["packages/core<br/>rules engine + protocol<br/>(code shared by both apps)"]
@@ -38,11 +38,11 @@ flowchart TB
   SRV -. imports engine and schemas .- CORE
 ```
 
-| Part            | What it is                                                                                                                                                                                         | Runs on                                                                      |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `apps/web`      | The Next.js app: static landing and how-to-play pages (indexable, SEO), and the room page where the lobby and game happen. Renders whatever view the server sends. Never computes game rules.      | Vercel (free)                                                                |
-| `apps/server`   | The referee. Holds rooms in memory, checks every move with the engine, sends each player their view.                                                                                               | One Node 24 process on an Oracle Always Free VM behind Caddy, or Render free |
-| `packages/core` | Two things in one package. **Engine**: the rules as pure functions (no network, no clock, no randomness of its own). **Protocol**: event names, zod schemas for every message, and the view types. | Imported by both apps; never deployed on its own                             |
+| Part            | What it is                                                                                                                                                                                         | Runs on                                                      |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `apps/web`      | The Next.js app: static landing and how-to-play pages (indexable, SEO), and the room page where the lobby and game happen. Renders whatever view the server sends. Never computes game rules.      | Vercel (free)                                                |
+| `apps/server`   | The referee. Holds rooms in memory, checks every move with the engine, sends each player their view.                                                                                               | One Node 24 process on an Oracle Always Free VM behind Caddy |
+| `packages/core` | Two things in one package. **Engine**: the rules as pure functions (no network, no clock, no randomness of its own). **Protocol**: event names, zod schemas for every message, and the view types. | Imported by both apps; never deployed on its own             |
 
 **Dependency rule:** apps import `core`; `core` imports nothing from the apps; `web` and `server` never import each other. A change to the protocol breaks typecheck in both apps at once, which is the point.
 
@@ -88,26 +88,26 @@ On a server restart, every phone is told `room:closed { reason: 'serverRestart' 
 
 Versions as of December 2026. Every runtime dependency is listed; there are no others.
 
-| Layer                   | Choice                                                           | Version         | Why, in one line                                             | More                                                                                      |
-| ----------------------- | ---------------------------------------------------------------- | --------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| Language                | TypeScript, strict                                               | 5.9             | Types shared end to end; strictest flags on.                 |                                                                                           |
-| Runtime                 | Node.js                                                          | 24 LTS          | Runs TypeScript directly (no build step); long-term support. | [D10](../decisions.md#d10-node-runs-typescript-directly-no-build-step)                    |
-| Repo                    | npm workspaces                                                   | npm 11          | Three packages, no build orchestrator needed.                | [D12](../decisions.md#d12-one-repo-npm-workspaces)                                        |
-| Validation and protocol | zod                                                              | 4               | One schema gives both the runtime check and the type.        | [D9](../decisions.md#d9-zod-4-for-validation-and-protocol-types)                          |
-| Realtime                | Socket.IO (server and client)                                    | 4.8             | Acks, reconnect, heartbeats, polling fallback.               | [D4](../decisions.md#d4-socketio-for-realtime)                                            |
-| HTTP                    | `node:http`                                                      | built in        | Only one route (`/healthz`).                                 | [D5](../decisions.md#d5-plain-nodehttp-no-express-or-fastify)                             |
-| Storage                 | in-memory `Map`                                                  |                 | Games are short; no accounts.                                | [D6](../decisions.md#d6-rooms-in-memory-no-database)                                      |
-| Web framework           | Next.js (App Router)                                             | 16.5            | Static SEO pages and a client app in one, free on Vercel.    | [D13](../decisions.md#d13-nextjs-app-router-for-the-web-app)                              |
-| UI                      | React                                                            | 19.3            | View transitions, modern hooks.                              |                                                                                           |
-| Styling                 | Tailwind CSS                                                     | 4.3             | Design tokens in one `@theme`, no runtime.                   |                                                                                           |
-| Client state            | Zustand                                                          | 5.1             | Tiny; narrow subscriptions; state is pushed, not fetched.    | [D14](../decisions.md#d14-zustand-for-client-state-no-tanstack-query)                     |
-| Motion and 3D           | CSS only                                                         |                 | No library; GPU-friendly; accessible.                        | [D15](../decisions.md#d15-css-only-motion-css-3d-not-webgl)                               |
-| Icons                   | lucide-react                                                     | 1.x             | Plus our own SVG art for factions and powers.                |                                                                                           |
-| QR codes                | uqr                                                              | 0.1             | Zero dependencies; renders as React SVG.                     |                                                                                           |
-| Tests                   | `node:test` + Playwright                                         | built in / 1.65 | No Jest or Vitest; Playwright plays real games in browsers.  | [D11](../decisions.md#d11-nodetest-for-tests)                                             |
-| Lint and format         | ESLint (every workspace), Prettier                               | 10 / 3          | Server and core use `typescript-eslint`'s recommended rules. |                                                                                           |
-| Web hosting             | Vercel Hobby                                                     |                 | Free, made for Next.js.                                      | [D18](../decisions.md#d18-web-on-vercel-hobby)                                            |
-| Server hosting          | Oracle Always Free VM + Caddy + systemd; Render free as fallback |                 | Free; the VM never sleeps and has a disk.                    | [D19](../decisions.md#d19-game-server-on-an-oracle-always-free-vm-render-as-the-fallback) |
+| Layer                   | Choice                                  | Version         | Why, in one line                                             | More                                                                   |
+| ----------------------- | --------------------------------------- | --------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| Language                | TypeScript, strict                      | 5.9             | Types shared end to end; strictest flags on.                 |                                                                        |
+| Runtime                 | Node.js                                 | 24 LTS          | Runs TypeScript directly (no build step); long-term support. | [D10](../decisions.md#d10-node-runs-typescript-directly-no-build-step) |
+| Repo                    | npm workspaces                          | npm 11          | Three packages, no build orchestrator needed.                | [D12](../decisions.md#d12-one-repo-npm-workspaces)                     |
+| Validation and protocol | zod                                     | 4               | One schema gives both the runtime check and the type.        | [D9](../decisions.md#d9-zod-4-for-validation-and-protocol-types)       |
+| Realtime                | Socket.IO (server and client)           | 4.8             | Acks, reconnect, heartbeats, polling fallback.               | [D4](../decisions.md#d4-socketio-for-realtime)                         |
+| HTTP                    | `node:http`                             | built in        | Only one route (`/healthz`).                                 | [D5](../decisions.md#d5-plain-nodehttp-no-express-or-fastify)          |
+| Storage                 | in-memory `Map`                         |                 | Games are short; no accounts.                                | [D6](../decisions.md#d6-rooms-in-memory-no-database)                   |
+| Web framework           | Next.js (App Router)                    | 16.5            | Static SEO pages and a client app in one, free on Vercel.    | [D13](../decisions.md#d13-nextjs-app-router-for-the-web-app)           |
+| UI                      | React                                   | 19.3            | View transitions, modern hooks.                              |                                                                        |
+| Styling                 | Tailwind CSS                            | 4.3             | Design tokens in one `@theme`, no runtime.                   |                                                                        |
+| Client state            | Zustand                                 | 5.1             | Tiny; narrow subscriptions; state is pushed, not fetched.    | [D14](../decisions.md#d14-zustand-for-client-state-no-tanstack-query)  |
+| Motion and 3D           | CSS only                                |                 | No library; GPU-friendly; accessible.                        | [D15](../decisions.md#d15-css-only-motion-css-3d-not-webgl)            |
+| Icons                   | lucide-react                            | 1.x             | Plus our own SVG art for factions and powers.                |                                                                        |
+| QR codes                | uqr                                     | 0.1             | Zero dependencies; renders as React SVG.                     |                                                                        |
+| Tests                   | `node:test` + Playwright                | built in / 1.65 | No Jest or Vitest; Playwright plays real games in browsers.  | [D11](../decisions.md#d11-nodetest-for-tests)                          |
+| Lint and format         | ESLint (every workspace), Prettier      | 10 / 3          | Server and core use `typescript-eslint`'s recommended rules. |                                                                        |
+| Web hosting             | Vercel Hobby                            |                 | Free, made for Next.js.                                      | [D18](../decisions.md#d18-web-on-vercel-hobby)                         |
+| Server hosting          | Oracle Always Free VM + Caddy + systemd |                 | Free; the VM never sleeps and has a disk.                    | [D19](../decisions.md#d19-game-server-on-an-oracle-always-free-vm)     |
 
 Things we deliberately don't use: Express, a database, Redis, an ORM, an animation library, WebGL, a state-fetching library, a DI container, paid monitoring or analytics. Each has a "when we'd add it" in [decisions.md](../decisions.md) or [roadmap.md](../roadmap.md).
 
@@ -128,7 +128,6 @@ secret-hitler/
       src/protocol/  events, schemas, view types
   docs/           you are here
   .cursor/rules/  enforceable conventions for people and AI agents
-  render.yaml     Render blueprint (fallback host)
 ```
 
 Every workspace has `src/` for code only and `test/unit` (mirrors `src`), `test/integration`, `test/helpers`. `npm run check` at the root runs typecheck, lint, every test and Prettier.
@@ -143,5 +142,5 @@ Every workspace has `src/` for code only and `test/unit` (mirrors `src`), `test/
 | **Scalability**     | One process handles hundreds to thousands of tables. Next steps planned with triggers.                                                                                                                  | Can't run two server instances yet, by design. See [scaling.md](../scaling.md).                  |
 | **Maintainability** | Small files (≤300 lines rule), one job per layer, shared protocol, rules for agents, fast tests.                                                                                                        | Lint rules are the basic set, not type-aware yet; some docs had drifted (fixed with these docs). |
 | **Accessibility**   | Semantic HTML, keyboard play, 44 px targets, `aria-live`, reduced motion, faction never by color alone.                                                                                                 | Covered in `PLAN.md` § 5; Lighthouse target ≥ 95.                                                |
-| **Cost**            | $0: Vercel Hobby, Oracle Always Free or Render free, no paid services.                                                                                                                                  | Depends on free tiers staying free (fallbacks listed in `scaling.md`).                           |
+| **Cost**            | $0: Vercel Hobby, Oracle Always Free, no paid services.                                                                                                                                                 | Depends on free tiers staying free (fallbacks listed in `scaling.md`).                           |
 | **License**         | CC BY-NC-SA 4.0: non-commercial, attribution to Goat, Wolf & Cabbage, original art only.                                                                                                                | The trailer music's permission is still pending.                                                 |

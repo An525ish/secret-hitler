@@ -4,7 +4,7 @@ How big the app can get today, what breaks first, and the steps we'd take, in or
 
 ## 1. What we have today
 
-One Node process holds every room in memory. It runs on an Oracle Always Free Arm VM behind Caddy (preferred: always on), or on Render's free plan as the fallback. The web app is static files and client code on Vercel, which scales by itself, so the game server is the only thing that needs a plan.
+One Node process holds every room in memory. It runs on an Oracle Always Free Arm VM behind Caddy, always on. The web app is static files and client code on Vercel, which scales by itself, so the game server is the only thing that needs a plan.
 
 ### Measured numbers
 
@@ -22,20 +22,20 @@ A table makes maybe one move a second at its busiest (a vote, where everyone tap
 
 ### What runs out first
 
-| Resource | Oracle Always Free VM                                                                    | Render free                                               | Pressure                                                                                                      |
-| -------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| RAM      | up to 24 GB (shared with anything else on the box; the README suggests `MemoryMax=512M`) | 512 MB                                                    | Game state is tiny. Open sockets cost more (Socket.IO keeps buffers per connection), roughly tens of KB each. |
-| CPU      | up to 4 Arm cores (Node uses one)                                                        | 0.1 vCPU                                                  | ~0.3 ms per action on one real core; ~3 ms on Render's tenth of a core.                                       |
-| Sleep    | never                                                                                    | after ~15 idle min, then a 30 to 60 s cold start          |                                                                                                               |
-| Restarts | when we deploy                                                                           | every deploy (auto on push), and whenever Render moves us | Every live room ends.                                                                                         |
+| Resource | Oracle Always Free VM                                                                    | Pressure                                                                                                      |
+| -------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| RAM      | up to 24 GB (shared with anything else on the box; the README suggests `MemoryMax=512M`) | Game state is tiny. Open sockets cost more (Socket.IO keeps buffers per connection), roughly tens of KB each. |
+| CPU      | up to 4 Arm cores (Node uses one)                                                        | ~0.3 ms per action on one core.                                                                               |
+| Sleep    | never                                                                                    |                                                                                                               |
+| Restarts | when we deploy, or the VM reboots                                                        | Every live room ends.                                                                                         |
 
-Estimates, not a load test: **a few hundred tables at once** on Render, and **thousands** on the VM even capped at 512 MB. Node's single thread handles a few thousand moves per second. For a game played among friends that's far beyond what we need. The real pain isn't capacity, it's **restarts ending games** (and cold starts, on Render).
+Estimates, not a load test: **thousands of tables at once** on the VM, even capped at 512 MB. Node's single thread handles a few thousand moves per second. For a game played among friends that's far beyond what we need. The real pain isn't capacity, it's **restarts ending games**.
 
 ## 2. The steps
 
 ```mermaid
 flowchart LR
-  A["Stage 0 (today)<br/>one process<br/>Oracle VM, or Render"] -->|a restart kills a game people cared about| B["Stage 1<br/>same process<br/>restarts keep games"]
+  A["Stage 0 (today)<br/>one process<br/>Oracle VM"] -->|a restart kills a game people cared about| B["Stage 1<br/>same process<br/>restarts keep games"]
   B -->|one VM is full| C["Stage 2<br/>several instances<br/>each room on one instance"]
   C -.->|"only if we add cross-room features"| D["Shared Redis<br/>for presence and lobby lists"]
 ```
@@ -50,13 +50,11 @@ Already in place, cheap, no new infrastructure:
 - A stats log line every 5 minutes (rooms, connections, IPs, heap, event loop delay), so we can see the next trigger coming.
 - Players are told when the server restarts. Deploy when `/healthz` shows 0 rooms.
 
-If the Oracle VM isn't available, Render works the same way, minus a disk and with cold starts.
-
 ### Stage 1: restarts that keep games
 
 **Trigger:** a restart (deploy, crash, VM reboot) ends a game people cared about, or we want to deploy while people are playing.
 
-**What,** on the VM (it has a disk; Render's free plan doesn't):
+**What,** on the VM (it has a disk):
 
 1. Move grace timers out of `Room` into `presence.ts` (review item S6) so a room is plain JSON.
 2. On `SIGTERM`, write every room to one JSON file (atomically: write a temp file, then rename). On boot, load it, then start grace for every seat (nobody is connected yet). Phones reconnect with their seat tokens as they already do after a network drop. A restart becomes a short pause instead of the end of the game.
@@ -64,7 +62,7 @@ If the Oracle VM isn't available, Render works the same way, minus a disk and wi
 
 **Why this and not more instances:** one process holds thousands of tables. Keeping one process keeps the design exactly as it is today.
 
-**Other free hosts, if Oracle goes away:** Render (no disk on free), Koyeb or Railway (free tiers come and go; check limits at the time), a home server or Raspberry Pi behind Cloudflare Tunnel (free, but your uptime is your power supply).
+**Other free hosts, if Oracle goes away:** Render (sleeps when idle, no disk on free; behind its proxy set `TRUST_PROXY` and leave `HOST` unset), Koyeb or Railway (free tiers come and go; check limits at the time), a home server or Raspberry Pi behind Cloudflare Tunnel (free, but your uptime is your power supply).
 
 ### Stage 2: several instances, each room on exactly one
 

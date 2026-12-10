@@ -144,12 +144,12 @@ Each entry follows the same shape: **Chose**, **Over**, **Why**, **Revisit when*
 - **Why:** made by the Next.js team, so every Next feature works with no setup. Free for non-commercial use, which this project is by license. _Recorded in `PLAN.md` § 3._
 - **Revisit when:** Hobby terms change. Cloudflare Pages is the free fallback.
 
-### D19. Game server on an Oracle Always Free VM, Render as the fallback
+### D19. Game server on an Oracle Always Free VM
 
-- **Chose:** an Oracle Cloud Always Free Arm VM behind Caddy, run by systemd. Render's free plan (`render.yaml`) as the fallback.
-- **Over:** Fly.io (dropped its free tier), Railway (trial and small monthly credits, not reliably free), Koyeb, a home server behind Cloudflare Tunnel.
-- **Why:** both are $0. The VM is always on (no cold start), has far more memory and CPU, and has a disk (so restarts can keep games later). Render is easier to set up (one Blueprint file) but sleeps after ~15 idle minutes, costing the first player a 30 to 60 s wait, and has no disk on free. _Recorded in `PLAN.md` § 3 and `README.md`._
-- **Revisit when:** Oracle reclaims the VM or changes its free tier. Then Render, or another free host from `scaling.md`.
+- **Chose:** an Oracle Cloud Always Free Arm VM behind Caddy, run by systemd. The only host.
+- **Over:** Render free (we had a `render.yaml` fallback; removed in December 2026 because nobody ran it), Fly.io (dropped its free tier), Railway (trial and small monthly credits, not reliably free), Koyeb, a home server behind Cloudflare Tunnel.
+- **Why:** $0, always on (no cold start), far more memory and CPU than any free plan, and a disk (so restarts can keep games later). Render is easier to set up but sleeps after ~15 idle minutes, costing the first player a 30 to 60 s wait, and has no disk on free. Keeping a fallback config nobody deploys meant docs and settings to keep in sync for no use. _Recorded in `PLAN.md` § 3 and `README.md`._
+- **Revisit when:** Oracle reclaims the VM or changes its free tier. Then pick a free host from `scaling.md`.
 
 ## Product and design
 

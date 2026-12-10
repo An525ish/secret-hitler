@@ -24,16 +24,16 @@ Layout and design decisions: [`docs/PLAN.md`](docs/PLAN.md). Rules the engine im
 
 Two pieces:
 
-| Piece                     | Host                                             | Why                                                        |
-| ------------------------- | ------------------------------------------------ | ---------------------------------------------------------- |
-| `apps/web` (Next.js)      | Vercel Hobby                                     | Static pages, SEO, client JS. Free for non-commercial use. |
-| `apps/server` (Socket.IO) | Oracle Always Free VM (preferred) or Render free | Needs one long-running process. Rooms live in memory.      |
+| Piece                     | Host                  | Why                                                        |
+| ------------------------- | --------------------- | ---------------------------------------------------------- |
+| `apps/web` (Next.js)      | Vercel Hobby          | Static pages, SEO, client JS. Free for non-commercial use. |
+| `apps/server` (Socket.IO) | Oracle Always Free VM | Needs one long-running process. Rooms live in memory.      |
 
 Rooms die on server restart. A room nobody is connected to expires after 10 minutes; a room that empties closes at once.
 
-### Preferred: game server on Oracle (always on)
+### Game server on Oracle (always on)
 
-Use this when you already have an Always Free ARM VM (for example next to another app) and want no Render cold starts.
+An Always Free ARM VM (it can share the box with another app). Always on, so no cold starts.
 
 1. DNS **A** record for a hostname (e.g. `secrethitler.example.com`) → VM public IP.
 2. On the VM: Node **24**, deploy user, clone this repo under `/var/www/secret-hitler` with `git clone <url> .` (note the trailing `.`).
@@ -67,15 +67,6 @@ Use this when you already have an Always Free ARM VM (for example next to anothe
 6. systemd unit `secret-hitler` running `node --env-file-if-exists=.env src/index.ts` as the deploy user from `apps/server`. `Restart=always`. Optional `MemoryMax=512M` on a shared box.
 7. Check: `curl -s https://secrethitler.example.com/healthz` → `{"ok":true,"rooms":0}`.
 
-### Alternative: game server on Render
-
-1. Push this repo to GitHub.
-2. In Render: **New > Blueprint**, pick the repo. It reads [`render.yaml`](render.yaml): free plan, Node 24, server-only install, `/healthz` health check.
-3. When asked for `WEB_ORIGIN`, put a placeholder like `https://example.com` for now. You'll set the real Vercel URL after step “Web on Vercel”.
-4. Open `https://<your-service>.onrender.com/healthz`. You should see `{"ok":true,"rooms":0}`.
-
-Render sleeps after about 15 idle minutes. The first room after a sleep waits 30 to 60 s. Live games keep it awake.
-
 ### Web on Vercel
 
 1. In Vercel: **Add New > Project**, import the repo.
@@ -88,7 +79,7 @@ Render sleeps after about 15 idle minutes. The first room after a sleep waits 30
    | `NEXT_PUBLIC_SITE_URL`   | `https://secret-hitler.vercel.app` | Canonical site origin for SEO (sitemap, OG, canonical, `/llms.txt`). No trailing slash.              |
 
 4. Deploy and note the production URL.
-5. Set the game server's `WEB_ORIGIN` to that exact URL (comma-separate a custom domain too), then restart the server / let Render redeploy.
+5. Set the game server's `WEB_ORIGIN` to that exact URL (comma-separate a custom domain too), then `sudo systemctl restart secret-hitler`.
 6. Optional smoke:
 
    ```sh
@@ -105,9 +96,8 @@ Public pages (`/`, `/how-to-play`) ship full meta, Open Graph, Twitter cards, JS
 ### If something's off
 
 - **"No answer from the server" / CORS on `socket.io`:** the browser `Origin` must match `WEB_ORIGIN` exactly. Check `NEXT_PUBLIC_SERVER_URL`, redeploy web, then fix `WEB_ORIGIN` and restart the game server. `strict-origin-when-cross-origin` in DevTools is Referrer-Policy, not the CORS failure.
-- **First room takes a minute on Render:** the free instance was asleep.
 - **Oracle `/healthz` fails over HTTPS:** DNS, Caddy reload, and `systemctl status secret-hitler`. Port 4100 must stay localhost-only.
-- **Logs:** one JSON line per event on the game server. Never names, seat tokens, or roles. A `stats` line every 5 minutes shows rooms, connections and distinct IPs; if `ipBuckets` stays at 1 while many people play, `TRUST_PROXY` is wrong for your host.
+- **Logs:** one JSON line per event on the game server. Never names, seat tokens, or roles. A `stats` line every 5 minutes shows rooms, connections and distinct IPs; if `ipBuckets` stays at 1 while many people play, `TRUST_PROXY` doesn't match the proxies in front.
 - **"Slow down a little" for a whole group:** everyone is behind one address and the per-IP limit is shared. Check `TRUST_PROXY` first (see above).
 
 ### Deploy game server later (Oracle)

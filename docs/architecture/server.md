@@ -233,7 +233,7 @@ stateDiagram-v2
 
 ### Server shutdown
 
-On `SIGTERM` (a `systemctl restart`, or a deploy on Render) or `SIGINT`: stop the sweeper and stats intervals, clear every grace timer, send every connected seat `room:closed { reason: 'serverRestart' }`, close Socket.IO (which closes the HTTP server), exit. A 10 s deadline forces exit if something hangs. Because rooms live in memory, **a restart ends every room**; the notice means phones say "Server restarted" instead of "Room not found" on their next rejoin. See [scaling.md](../scaling.md) for keeping rooms across a restart, and when.
+On `SIGTERM` (a `systemctl restart` or a VM reboot) or `SIGINT`: stop the sweeper and stats intervals, clear every grace timer, send every connected seat `room:closed { reason: 'serverRestart' }`, close Socket.IO (which closes the HTTP server), exit. A 10 s deadline forces exit if something hangs. Because rooms live in memory, **a restart ends every room**; the notice means phones say "Server restarted" instead of "Room not found" on their next rejoin. See [scaling.md](../scaling.md) for keeping rooms across a restart, and when.
 
 ### Timers
 
@@ -277,7 +277,7 @@ Env vars, read only in `config/env.ts`, validated with zod at boot (the process 
 | `HOST`        | unset (every interface) | Bind address. `127.0.0.1` on the VM, so only Caddy can reach the port. |
 | `WEB_ORIGIN`  | `http://localhost:3000` | Comma-separated sites allowed to connect.                              |
 | `MAX_ROOMS`   | `2000`                  | Room cap.                                                              |
-| `TRUST_PROXY` | `0`                     | Reverse proxies in front (0 to 5). `1` behind Caddy or Render.         |
+| `TRUST_PROXY` | `0`                     | Reverse proxies in front (0 to 5). `1` behind Caddy.                   |
 
 Limits in code (`DEFAULT_LIMITS` in `server.ts`, overridable in tests):
 
@@ -295,7 +295,7 @@ Limits in code (`DEFAULT_LIMITS` in `server.ts`, overridable in tests):
 
 ## 11. Logs and health
 
-- `GET /healthz` returns `{ ok: true, rooms: <count> }`. Render uses it to check the service is up.
+- `GET /healthz` returns `{ ok: true, rooms: <count> }`. Use it to check the server is up, and to deploy when `rooms` is 0.
 - Logs are one JSON line per event on stdout (errors on stderr): room created, game started, game over, room closed, server listening, shutdown, unexpected errors with stack.
 - Every 5 minutes a `stats` line: `rooms`, `connections`, `ipBuckets` (distinct client IPs seen recently), `heapMb`, and `eventLoopP99Ms` (how late the event loop ran, worst 1%). It's the free way to see load coming. If `ipBuckets` stays at 1 while many people play, the server is seeing the proxy's address instead of players': fix `TRUST_PROXY`.
 - Never logged: names, seat tokens, roles, hands. Room codes and counts only.
@@ -313,9 +313,8 @@ Run with `npm test -w apps/server` (`node:test`, no Jest or Vitest). Today: 104 
 - Local: `npm run dev` from the repo root (web on 3000, server on 4000). The server runs `node --env-file-if-exists=.env --watch src/index.ts`.
 - **No build step.** Node 24 runs TypeScript directly by stripping types. That's why the code only uses "erasable" TypeScript (no `enum`, no `namespace`, imports end in `.ts`), enforced by `erasableSyntaxOnly` in `tsconfig.base.json`. `tsc` is used only to typecheck.
 - Install is always server-only (`npm ci --omit=dev -w apps/server --include-workspace-root=false`): no Next.js, no Playwright on the server box.
-- **Preferred host: an Oracle Always Free Arm VM.** Caddy in front (automatic HTTPS, WebSocket proxying) forwards to the server on `127.0.0.1:4100` (`HOST=127.0.0.1`, `TRUST_PROXY=1`); systemd runs it with `Restart=always`. Always on, no cold starts. Deploys are by hand: `git pull`, install, `systemctl restart`.
-- **Fallback host: Render free** from `render.yaml`. Start is plain `node apps/server/src/index.ts` so Render's `SIGTERM` reaches the shutdown code directly; health check `/healthz`; region Singapore; sleeps after about 15 idle minutes (30 to 60 s cold start).
-- Either way, a restart ends every room (they're in memory). Step-by-step setup for both is in the root `README.md`.
+- **Host: an Oracle Always Free Arm VM.** Caddy in front (automatic HTTPS, WebSocket proxying) forwards to the server on `127.0.0.1:4100` (`HOST=127.0.0.1`, `TRUST_PROXY=1`); systemd runs it with `Restart=always`. Always on, no cold starts. Deploys are by hand: `git pull`, install, `systemctl restart`, ideally when `/healthz` shows 0 rooms.
+- A restart ends every room (they're in memory). Step-by-step setup is in the root `README.md`.
 
 ```mermaid
 flowchart LR
@@ -326,4 +325,4 @@ flowchart LR
 
 ## 14. Where the server is going
 
-The current design is right for the game's size: one process holds every room, a few hundred tables at once on Render's tiny free instance and thousands on the Oracle VM. The planned steps, and what would trigger each, are in [scaling.md](../scaling.md) and [roadmap.md](../roadmap.md).
+The current design is right for the game's size: one process holds every room, thousands of tables at once on the Oracle VM. The planned steps, and what would trigger each, are in [scaling.md](../scaling.md) and [roadmap.md](../roadmap.md).

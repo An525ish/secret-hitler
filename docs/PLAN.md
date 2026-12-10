@@ -95,7 +95,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 - **CSS only** for motion: transitions, keyframes, card flips, `@starting-style` entrances and the stage camera. No animation library: swipe, hold and tilt are pointer events, flips are `@starting-style`.
 - Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game).
 - Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
-- Hosting: web on Vercel Hobby (free, non-commercial). Game server on Oracle Always Free behind Caddy when available (always on, $0), else Render free via `render.yaml` (sleeps after 15 idle minutes; cold start 30 to 60 s). A room nobody is connected to expires after 10 min; a room that empties closes at once. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
+- Hosting: web on Vercel Hobby (free, non-commercial). Game server on an Oracle Always Free VM behind Caddy, run by systemd (always on, $0). A room nobody is connected to expires after 10 min; a room that empties closes at once. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
 
 ## 4. Protocol (v1 events)
 

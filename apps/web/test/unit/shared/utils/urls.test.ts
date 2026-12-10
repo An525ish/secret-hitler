@@ -10,7 +10,7 @@ test('joinUrl: the room route on the same origin, as the QR encodes it', () => {
 const lan = { protocol: 'http:', hostname: '192.168.1.4' };
 
 test('serverUrl: the configured game server wins', () => {
-  assert.equal(serverUrl('https://sh.onrender.com', lan), 'https://sh.onrender.com');
+  assert.equal(serverUrl('https://game.sh.example', lan), 'https://game.sh.example');
 });
 
 test('serverUrl: unset or blank falls back to this host on port 4000, never the page itself', () => {
