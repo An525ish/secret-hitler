@@ -1,6 +1,7 @@
 import type { PlayerId } from '@secret-hitler/core';
 
-export type SavedSeat = { playerId: PlayerId; token: string };
+/** `playerId` is missing until the server has confirmed a join with this token. */
+export type SavedSeat = { playerId?: PlayerId; token: string };
 
 /** The identity fields written to localStorage. */
 export type PersistedIdentity = {

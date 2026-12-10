@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { createRoom, joinRoom, kickPlayer, leaveRoom } from '../../../src/services/rooms.ts';
+import {
+  createRoom,
+  joinRoom,
+  kickPlayer,
+  leaveRoom,
+  peekRoom,
+} from '../../../src/services/rooms.ts';
 import { startGame } from '../../../src/services/game.ts';
 import { ServiceError } from '../../../src/utils/errors.ts';
 import { makeCtx, seedRoom } from '../../helpers/ctx.ts';
@@ -31,6 +37,26 @@ describe('createRoom', () => {
       () => createRoom(ctx, { name: 'C', avatar: 0 }, 'c3'),
       serviceError('serverBusy'),
     );
+  });
+});
+
+describe('peekRoom', () => {
+  it('returns every seated name and character, nothing else', () => {
+    const { ctx } = makeCtx();
+    const host = createRoom(ctx, { name: 'Ana', avatar: 4 }, 'c1');
+    joinRoom(ctx, { code: host.code, name: 'Ben', avatar: 7 }, 'c2');
+    assert.deepEqual(peekRoom(ctx, { code: host.code }), {
+      code: host.code,
+      seats: [
+        { name: 'Ana', avatar: 4 },
+        { name: 'Ben', avatar: 7 },
+      ],
+    });
+  });
+
+  it('unknown room code', () => {
+    const { ctx } = makeCtx();
+    assert.throws(() => peekRoom(ctx, { code: 'ZZZZ' }), serviceError('roomNotFound'));
   });
 });
 
@@ -147,7 +173,7 @@ describe('joinRoom: reclaiming a seat with its token', () => {
     assert.equal(room.seats[1]!.name, 'Renamed');
   });
 
-  it('a wrong token is treated as a new player', () => {
+  it('an unknown token becomes the new seat token', () => {
     const { ctx } = makeCtx();
     const { room } = seedRoom(ctx, 2);
     const result = joinRoom(
@@ -156,7 +182,19 @@ describe('joinRoom: reclaiming a seat with its token', () => {
       'c',
     );
     assert.equal(room.seats.length, 3);
-    assert.notEqual(result.seatToken, 'f'.repeat(32));
+    assert.equal(result.seatToken, 'f'.repeat(32));
+  });
+
+  it('a join retried after its ack was lost lands in the same seat, not nameTaken', () => {
+    const { ctx } = makeCtx();
+    const { room } = seedRoom(ctx, 2);
+    const payload = { code: room.code, name: 'Sam', avatar: 0, seatToken: 'a'.repeat(32) };
+    const first = joinRoom(ctx, payload, 'c-lost');
+    room.seats.at(-1)!.connectionId = null;
+    const retry = joinRoom(ctx, payload, 'c-retry');
+    assert.equal(retry.playerId, first.playerId);
+    assert.equal(room.seats.length, 3);
+    assert.equal(room.seats.at(-1)!.connectionId, 'c-retry');
   });
 });
 

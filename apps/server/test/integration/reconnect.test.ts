@@ -81,6 +81,25 @@ describe('reconnecting', () => {
     }
   });
 
+  it('a join whose ack never arrived is reclaimed by retrying with the same token', async () => {
+    const { code, players } = await seatPlayers(server.url, 2);
+    const seatToken = 'b'.repeat(32);
+    try {
+      const lost = await connectPlayer(server.url);
+      unwrap(await request(lost.client, 'room:join', { code, name: 'Sam', avatar: 3, seatToken }));
+      lost.client.disconnect();
+      await players[0]!.waitFor((v) => v.seats.some((s) => s.name === 'Sam' && !s.connected));
+
+      const retry = await connectPlayer(server.url);
+      extra.push(retry);
+      unwrap(await request(retry.client, 'room:join', { code, name: 'Sam', avatar: 3, seatToken }));
+      const view = await players[0]!.waitFor((v) => v.seats.every((s) => s.connected));
+      assert.equal(view.seats.filter((s) => s.name === 'Sam').length, 1);
+    } finally {
+      disconnectAll([...players, ...extra]);
+    }
+  });
+
   it('lobby: seat is freed after the grace period', async () => {
     const { players } = await seatPlayers(server.url, 3);
     try {

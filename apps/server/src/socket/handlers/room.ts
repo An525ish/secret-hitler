@@ -5,15 +5,16 @@ import {
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
+  roomPeekSchema,
 } from '@secret-hitler/core';
 import { changeAvatar } from '../../services/characters.ts';
 import { disconnect } from '../../services/presence.ts';
-import { createRoom, joinRoom, kickPlayer, leaveRoom } from '../../services/rooms.ts';
+import { createRoom, joinRoom, kickPlayer, leaveRoom, peekRoom } from '../../services/rooms.ts';
 import type { Ctx } from '../../types/index.ts';
 import { identityOf, onIntent } from '../intent.ts';
 import type { GameSocket } from '../types.ts';
 
-/** Joining is costlier than playing: it's the only thing worth brute-forcing (room codes). */
+/** Joining / peeking is costlier than playing: room codes are worth brute-forcing. */
 const JOIN_COST = 5;
 
 export function registerRoomHandlers(ctx: Ctx, socket: GameSocket): void {
@@ -36,6 +37,10 @@ export function registerRoomHandlers(ctx: Ctx, socket: GameSocket): void {
     socket.data.identity = { code: result.code, playerId: result.playerId };
     return result;
   });
+
+  onIntent(socket, CLIENT_EVENTS.roomPeek, roomPeekSchema, JOIN_COST, (payload) =>
+    peekRoom(ctx, payload),
+  );
 
   onIntent(socket, CLIENT_EVENTS.roomLeave, emptySchema, 1, () => {
     leaveRoom(ctx, identityOf(socket), socket.id);

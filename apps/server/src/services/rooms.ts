@@ -1,9 +1,11 @@
 import {
   MAX_PLAYERS,
   type JoinResult,
+  type PeekResult,
   type PlayerId,
   type RoomCreatePayload,
   type RoomJoinPayload,
+  type RoomPeekPayload,
 } from '@secret-hitler/core';
 import type { Ctx, Identity, Room, Seat } from '../types/index.ts';
 import { ServiceError } from '../utils/errors.ts';
@@ -43,7 +45,21 @@ export function createRoom(ctx: Ctx, payload: RoomCreatePayload, connectionId: s
   return joinResult(room, seat);
 }
 
-/** New seat, or reclaim an existing one with its seat token (refresh, second tab, network drop). */
+/** Public lobby roster for the join form. No seat taken, no secrets. */
+export function peekRoom(ctx: Ctx, payload: RoomPeekPayload): PeekResult {
+  const room = ctx.store.get(payload.code);
+  if (!room) throw new ServiceError('roomNotFound');
+  return {
+    code: room.code,
+    seats: room.seats.map((s) => ({ name: s.name, avatar: s.avatar })),
+  };
+}
+
+/**
+ * New seat, or reclaim an existing one with its seat token (refresh, second tab, network drop).
+ * The client picks the token before its first join, so a join whose ack was lost is just retried:
+ * the same token lands in the same seat instead of colliding with it on the name.
+ */
 export function joinRoom(ctx: Ctx, payload: RoomJoinPayload, connectionId: string): JoinResult {
   const room = ctx.store.get(payload.code);
   if (!room) throw new ServiceError('roomNotFound');
@@ -93,7 +109,11 @@ function addSeat(room: Room, payload: RoomJoinPayload): Seat {
   if (gameActive(room)) throw new ServiceError('gameInProgress');
   if (room.seats.length >= MAX_PLAYERS) throw new ServiceError('roomFull');
   if (nameTaken(room, payload.name)) throw new ServiceError('nameTaken');
-  const seat = newSeat({ name: payload.name, avatar: freeAvatar(room, payload.avatar) }, null);
+  const seat = newSeat(
+    { name: payload.name, avatar: freeAvatar(room, payload.avatar) },
+    null,
+    payload.seatToken,
+  );
   room.seats.push(seat);
   return seat;
 }
@@ -102,12 +122,16 @@ function joinResult(room: Room, seat: Seat): JoinResult {
   return { code: room.code, playerId: seat.id, seatToken: seat.token, avatar: seat.avatar };
 }
 
-function newSeat(payload: { name: string; avatar: number }, connectionId: string | null): Seat {
+function newSeat(
+  payload: { name: string; avatar: number },
+  connectionId: string | null,
+  token: string = newSeatToken(),
+): Seat {
   return {
     id: newPlayerId(),
     name: payload.name,
     avatar: payload.avatar,
-    token: newSeatToken(),
+    token,
     connectionId,
   };
 }

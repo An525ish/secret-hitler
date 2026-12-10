@@ -32,6 +32,8 @@ export const roomJoinSchema = z.object({
   avatar: avatarSchema,
   seatToken: seatTokenSchema.optional(),
 });
+/** Public lobby roster for the join form, before you take a seat. */
+export const roomPeekSchema = z.object({ code: roomCodeSchema });
 export const lobbyAvatarSchema = z.object({ avatar: avatarSchema });
 export const lobbyKickSchema = z.object({ playerId: playerIdSchema });
 export const emptySchema = z.object({});
@@ -55,6 +57,7 @@ export const gameActionSchema = z.discriminatedUnion('type', [
 
 export type RoomCreatePayload = z.infer<typeof roomCreateSchema>;
 export type RoomJoinPayload = z.infer<typeof roomJoinSchema>;
+export type RoomPeekPayload = z.infer<typeof roomPeekSchema>;
 export type LobbyAvatarPayload = z.infer<typeof lobbyAvatarSchema>;
 export type LobbyKickPayload = z.infer<typeof lobbyKickSchema>;
 export type GameActionPayload = z.infer<typeof gameActionSchema>;

@@ -6,6 +6,7 @@ const MESSAGES: Record<ErrorCode | 'timeout', string> = {
   roomNotFound: 'Room not found. Check the code.',
   roomFull: 'This room is full. Ten players max.',
   nameTaken: 'Someone here already has that name. Pick another.',
+
   avatarTaken: 'Someone here already has that character. Pick another.',
   gameInProgress: 'A game is already running in this room. Wait for it to end.',
   notEnoughPlayers: 'You need at least 5 players to start.',

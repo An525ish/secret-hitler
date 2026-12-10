@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import type { LobbySeat } from '@secret-hitler/core';
 import {
   holderOf,
+  preferFreeAvatar,
   reassignedNotice,
   takenCharacters,
+  takenFromPeek,
 } from '../../../../../features/room/utils/characters.ts';
 import { roomView } from '../../../../helpers/views.ts';
 
@@ -29,6 +31,26 @@ test('takenCharacters: every other seat, by character, with its holder', () => {
       [4, 'Cy'],
     ],
   );
+});
+
+test('takenFromPeek: every seated character before you join', () => {
+  assert.deepEqual(
+    [...takenFromPeek([{ name: 'Ana', avatar: 4 }, { name: 'Ben', avatar: 0 }])],
+    [
+      [4, 'Ana'],
+      [0, 'Ben'],
+    ],
+  );
+});
+
+test('preferFreeAvatar: keeps a free pick, else the first free index', () => {
+  const taken = new Map([
+    [0, 'Ana'],
+    [4, 'Ben'],
+  ]);
+  assert.equal(preferFreeAvatar(2, taken), 2);
+  assert.equal(preferFreeAvatar(4, taken), 1);
+  assert.equal(preferFreeAvatar(0, taken), 1);
 });
 
 test('holderOf: someone else, never you', () => {

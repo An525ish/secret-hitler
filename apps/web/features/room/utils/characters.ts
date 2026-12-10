@@ -1,4 +1,4 @@
-import type { RoomView } from '@secret-hitler/core';
+import { AVATAR_COUNT, type PeekResult, type RoomView } from '@secret-hitler/core';
 import { characterOf } from '../../../shared/utils/avatar.ts';
 
 /** The character you asked for on join, and the one the server gave you instead. */
@@ -9,6 +9,20 @@ export function takenCharacters(room: RoomView): Map<number, string> {
   return new Map(
     room.seats.filter((seat) => seat.id !== room.youId).map((seat) => [seat.avatar, seat.name]),
   );
+}
+
+/** Every seated character from a peek, before you have a seat of your own. */
+export function takenFromPeek(seats: PeekResult['seats']): Map<number, string> {
+  return new Map(seats.map((seat) => [seat.avatar, seat.name]));
+}
+
+/** Keep the preferred character if free; otherwise the first free index. */
+export function preferFreeAvatar(preferred: number, takenBy: ReadonlyMap<number, string>): number {
+  if (!takenBy.has(preferred)) return preferred;
+  for (let i = 0; i < AVATAR_COUNT; i++) {
+    if (!takenBy.has(i)) return i;
+  }
+  return preferred;
 }
 
 /** Who holds a character besides you, for the `avatarTaken` copy. */

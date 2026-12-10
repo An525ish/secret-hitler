@@ -10,9 +10,17 @@ type Props = {
   avatar: number;
   onChange: (name: string, avatar: number) => void;
   nameError?: string | null;
+  /** Characters already seated in the room you're joining. Can't be picked. */
+  takenBy?: ReadonlyMap<number, string>;
 };
 
-export function ProfileFields({ name, avatar, onChange, nameError = null }: Props) {
+export function ProfileFields({
+  name,
+  avatar,
+  onChange,
+  nameError = null,
+  takenBy,
+}: Props) {
   const nameId = useId();
   const errorId = useId();
 
@@ -45,6 +53,7 @@ export function ProfileFields({ name, avatar, onChange, nameError = null }: Prop
       <CharacterPicker
         avatar={avatar}
         onPick={(a) => onChange(name, a)}
+        takenBy={takenBy}
         legend="Pick your character"
       />
     </div>

@@ -62,7 +62,7 @@ Errors: `EngineError` / `ServiceError` → ack `{ ok: false, code }`. Anything e
 - **Never emit raw state.** Only `emit.ts` emits, and only `project()` output. Seat tokens and connection ids never appear in a view.
 - **The sender's seat is always the actor.** Services build actions as `{ ...payload, actorId: identity.playerId }` (actorId last).
 - Services are synchronous: no `await` between reading and writing a room, so Node's single thread serialises intents per room. Keep it that way; if async work is ever needed, add a per-room queue.
-- Seat tokens: 128-bit `randomBytes`, compared with `timingSafeEqual`. Never logged.
+- Seat tokens: 128 bits, compared with `timingSafeEqual`. Never logged. `room:create` makes one with `randomBytes`; `room:join` takes the client's (schema-checked, 32 hex) so a retried join is idempotent: same token, same seat.
 - Every timer lives in `room.graceTimers` (or the server sweeper) and is cleared on room close and server close. Timers are `unref()`ed.
 - `Ctx` is the only way services reach the world (store, notifier, rng, limits). That's what makes them unit-testable with a fake notifier.
 

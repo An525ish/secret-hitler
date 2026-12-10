@@ -4,6 +4,7 @@ import { persist } from 'zustand/middleware';
 import { AVATAR_COUNT } from '@secret-hitler/core';
 import type { PersistedIdentity, SavedSeat } from '../types';
 import { migrateIdentity } from '../utils/migrateIdentity';
+import { newSeatToken } from '../utils/seatToken';
 
 type IdentityState = PersistedIdentity & {
   /** Room the player confirmed their name for in this tab. Not persisted. */
@@ -14,11 +15,13 @@ type IdentityState = PersistedIdentity & {
   confirmFor: (code: string | null) => void;
   saveSeat: (code: string, seat: SavedSeat) => void;
   forgetSeat: (code: string) => void;
+  /** This room's seat token, made and saved now if there is none yet. */
+  seatTokenFor: (code: string) => string;
 };
 
 export const useIdentity = create<IdentityState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       name: '',
       avatar: Math.floor(Math.random() * AVATAR_COUNT),
       seats: {},
@@ -34,6 +37,13 @@ export const useIdentity = create<IdentityState>()(
         set((s) => ({
           seats: Object.fromEntries(Object.entries(s.seats).filter(([c]) => c !== code)),
         })),
+      seatTokenFor: (code) => {
+        const saved = get().seats[code]?.token;
+        if (saved) return saved;
+        const token = newSeatToken();
+        set((s) => ({ seats: { ...s.seats, [code]: { token } } }));
+        return token;
+      },
     }),
     {
       name: 'secret-hitler:identity',

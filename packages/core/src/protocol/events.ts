@@ -7,12 +7,14 @@ import type {
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
+  roomPeekSchema,
 } from './schemas.ts';
 import type { RoomView } from './view.ts';
 
 export const CLIENT_EVENTS = {
   roomCreate: 'room:create',
   roomJoin: 'room:join',
+  roomPeek: 'room:peek',
   roomLeave: 'room:leave',
   lobbyAvatar: 'lobby:avatar',
   lobbyKick: 'lobby:kick',
@@ -56,6 +58,12 @@ export interface JoinResult {
   avatar: number;
 }
 
+/** Public names and characters already seated. No tokens, roles, or connection ids. */
+export interface PeekResult {
+  code: string;
+  seats: readonly { name: string; avatar: number }[];
+}
+
 export type RoomClosedReason = 'kicked' | 'openedElsewhere' | 'removed' | 'expired';
 
 type Intent<S extends z.ZodType, R = undefined> = (
@@ -67,6 +75,7 @@ type Intent<S extends z.ZodType, R = undefined> = (
 export interface ClientToServerEvents {
   [CLIENT_EVENTS.roomCreate]: Intent<typeof roomCreateSchema, JoinResult>;
   [CLIENT_EVENTS.roomJoin]: Intent<typeof roomJoinSchema, JoinResult>;
+  [CLIENT_EVENTS.roomPeek]: Intent<typeof roomPeekSchema, PeekResult>;
   [CLIENT_EVENTS.roomLeave]: Intent<typeof emptySchema>;
   [CLIENT_EVENTS.lobbyAvatar]: Intent<typeof lobbyAvatarSchema>;
   [CLIENT_EVENTS.lobbyKick]: Intent<typeof lobbyKickSchema>;
