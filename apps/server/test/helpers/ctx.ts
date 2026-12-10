@@ -28,6 +28,7 @@ export function makeCtx(limits: Partial<Limits> = {}): TestCtx {
       graceMs: 1_000,
       idleMs: 5_000,
       rate: { capacity: 1_000, refillPerSec: 1_000 },
+      ipRate: { capacity: 1_000, refillPerSec: 1_000 },
       ...limits,
     },
   };

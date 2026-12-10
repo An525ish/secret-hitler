@@ -6,18 +6,13 @@ Anything in the "Later" list of `PLAN.md` § 1 needs a doc update before code (`
 
 ## Now: before sharing the link widely
 
-Small, high-value fixes. Mostly from [reviews/2026-12-server.md](reviews/2026-12-server.md).
+Small, high-value fixes. The server ones from [reviews/2026-12-server.md](reviews/2026-12-server.md) are done (per-IP limit, origin check on WebSockets, `HOST`, the "server restarted" message, guarded timers, lint for server and core, the stats line). What's left:
 
-| Item                                                                              | Why                                                                                                                                                  | Size    |
-| --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
-| Per-IP limit on create, join and peek; leave the old seat when hopping rooms (S2) | A handful of scripted connections can fill the server today.                                                                                         | ~1 h    |
-| Check `Origin` on WebSocket connections (S1)                                      | The allowlist only covers polling today.                                                                                                             | ~30 min |
-| Listen on `127.0.0.1` on the VM (S12)                                             | Don't rely on the firewall alone.                                                                                                                    | ~10 min |
-| "The server restarted" message (S3, S4)                                           | Players currently see "Room not found. Check the code." after a restart. Needs a new `serverRestart` close reason in core, the server, and web copy. | ~1 h    |
-| "Can't reach the server" state on first load                                      | If the server is down, the lobby says "Connecting…" forever. Handle `connect_error` with a clear message and a retry.                                | ~1 h    |
-| Guarded timer callbacks (S7)                                                      | One throw in a timer would end every game.                                                                                                           | ~15 min |
-| Lint server and core (S8)                                                         | Catch floating promises and missed `switch` cases.                                                                                                   | ~30 min |
-| Stats log line every 5 min (S9)                                                   | See load before it hurts.                                                                                                                            | ~20 min |
+| Item                                               | Why                                                                                                                                     | Size    |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| Set `HOST=127.0.0.1` and `TRUST_PROXY=1` on the VM | The code is in; the VM's `.env` needs the two lines. Without `TRUST_PROXY`, every player looks like Caddy and shares one per-IP bucket. | ~5 min  |
+| "Can't reach the server" state on first load       | If the server is down, the lobby says "Connecting…" forever. Handle `connect_error` with a clear message and a retry.                   | ~1 h    |
+| Type-aware lint rules for server and core          | `no-floating-promises` and `switch-exhaustiveness-check` need type information. Cheap now that ESLint runs there.                       | ~30 min |
 
 ## Next: v1 polish and staying power
 

@@ -91,12 +91,10 @@ const CLOSED_COPY: Record<RoomClosedReason, { title: string; body: string; retry
     body: 'You opened this room somewhere else. Only one tab can hold your seat.',
     retry: 'Play in this tab',
   },
-  removed: {
-    title: 'Seat lost',
-    body: 'You were away too long and your seat was freed.',
-    retry: 'Join again',
+  serverRestart: {
+    title: 'Server restarted',
+    body: 'The server restarted, so this room is gone. Start a new one from home.',
   },
-  expired: { title: 'Room closed', body: 'Everyone left, so the room shut down.' },
 };
 
 function Closed({

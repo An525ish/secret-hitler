@@ -48,7 +48,14 @@ export interface Limits {
   /** A room with nobody connected is deleted after this long. */
   idleMs: number;
   /** Per-connection token bucket. Joins cost more than game actions. */
-  rate: { capacity: number; refillPerSec: number };
+  rate: Rate;
+  /** Per-IP token bucket, only for create / join / peek. Sized for many tables behind one NAT. */
+  ipRate: Rate;
+}
+
+export interface Rate {
+  capacity: number;
+  refillPerSec: number;
 }
 
 export interface Ctx {

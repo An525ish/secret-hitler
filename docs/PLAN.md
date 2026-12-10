@@ -85,7 +85,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 - Reliability: transient join failures (`timeout`, `rateLimited`, `serverBusy`, `internal`) retry with backoff before any error shows. Game moves wait (up to 15 s) for the seat to be back after a drop instead of failing. Coming back online or to a visible tab reconnects at once.
 - Disconnect: in the lobby the seat is held for 90 s, then freed. In a game the seat is kept for good (the game simply waits, the UI shows "waiting for X"), and after 90 s host passes to a connected player so someone can always end the game. A second tab with the same seat token takes over and the old tab is told why.
 - Rooms are deleted once nobody has been connected for 10 min. A quiet room with people in it never expires. Codes: 4 letters, no I or O.
-- Hardening: zod on every inbound payload, per-socket rate limit, CORS allowlist, max 10 seats, max name length 16, no user HTML.
+- Hardening: zod on every inbound payload, rate limit per socket and per IP (create, join, peek), origin allowlist on every connection (WebSocket too), one seat per connection, max 10 seats, max name length 16, no user HTML.
 - Run TS directly with Node 24 type stripping (`node --env-file-if-exists=.env --watch src/index.ts`). No build step.
 
 ### Client (`apps/web`)

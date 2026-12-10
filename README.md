@@ -47,11 +47,13 @@ Use this when you already have an Always Free ARM VM (for example next to anothe
 
    ```env
    PORT=4100
+   HOST=127.0.0.1
+   TRUST_PROXY=1
    WEB_ORIGIN=https://<your-vercel-url>
    MAX_ROOMS=2000
    ```
 
-   `WEB_ORIGIN` is the **web** origin (Vercel or custom domain), exact match, no trailing slash. Not the game hostname.
+   `WEB_ORIGIN` is the **web** origin (Vercel or custom domain), exact match, no trailing slash. Not the game hostname. `HOST=127.0.0.1` keeps the port reachable only through Caddy. `TRUST_PROXY=1` lets the per-IP limit read the player's address from Caddy (use `2` if Cloudflare proxies in front of Caddy).
 
 5. Caddy (alongside any other sites; never expose `:4100` in OCI/UFW):
 
@@ -105,7 +107,8 @@ Public pages (`/`, `/how-to-play`) ship full meta, Open Graph, Twitter cards, JS
 - **"No answer from the server" / CORS on `socket.io`:** the browser `Origin` must match `WEB_ORIGIN` exactly. Check `NEXT_PUBLIC_SERVER_URL`, redeploy web, then fix `WEB_ORIGIN` and restart the game server. `strict-origin-when-cross-origin` in DevTools is Referrer-Policy, not the CORS failure.
 - **First room takes a minute on Render:** the free instance was asleep.
 - **Oracle `/healthz` fails over HTTPS:** DNS, Caddy reload, and `systemctl status secret-hitler`. Port 4100 must stay localhost-only.
-- **Logs:** one JSON line per event on the game server. Never names, seat tokens, or roles.
+- **Logs:** one JSON line per event on the game server. Never names, seat tokens, or roles. A `stats` line every 5 minutes shows rooms, connections and distinct IPs; if `ipBuckets` stays at 1 while many people play, `TRUST_PROXY` is wrong for your host.
+- **"Slow down a little" for a whole group:** everyone is behind one address and the per-IP limit is shared. Check `TRUST_PROXY` first (see above).
 
 ### Deploy game server later (Oracle)
 

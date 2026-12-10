@@ -1,5 +1,6 @@
 import type { PlayerId } from '@secret-hitler/core';
 import type { Ctx, Identity, Room } from '../types/index.ts';
+import { safely } from '../utils/safely.ts';
 import { clearGrace, closeRoom, commit, inActiveGame, removeSeat } from './shared.ts';
 
 /** Seat is held for `graceMs`. Ignored if the seat already moved to a newer connection. */
@@ -15,7 +16,10 @@ export function disconnect(ctx: Ctx, identity: Identity, connectionId: string): 
 
 function startGrace(ctx: Ctx, room: Room, playerId: PlayerId): void {
   clearGrace(room, playerId);
-  const timer = setTimeout(() => graceExpired(ctx, room.code, playerId), ctx.limits.graceMs);
+  const timer = setTimeout(
+    safely('grace timer', () => graceExpired(ctx, room.code, playerId)),
+    ctx.limits.graceMs,
+  );
   timer.unref();
   room.graceTimers.set(playerId, timer);
 }
@@ -45,5 +49,16 @@ export function sweepIdleRooms(ctx: Ctx, now = Date.now()): void {
   for (const room of [...ctx.store.all()]) {
     const nobodyHere = room.seats.every((s) => !s.connectionId);
     if (nobodyHere && now - room.lastActivity >= ctx.limits.idleMs) closeRoom(ctx, room, 'idle');
+  }
+}
+
+/** Server going down: stop every timer and tell everyone seated. In-memory rooms end here. */
+export function shutdownRooms(ctx: Ctx): void {
+  for (const room of ctx.store.all()) {
+    for (const timer of room.graceTimers.values()) clearTimeout(timer);
+    room.graceTimers.clear();
+    for (const seat of room.seats) {
+      if (seat.connectionId) ctx.notify.connectionClosed(seat.connectionId, 'serverRestart');
+    }
   }
 }

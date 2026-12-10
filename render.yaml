@@ -18,3 +18,8 @@ services:
       # The Vercel production URL, e.g. https://secret-hitler.vercel.app (comma-separate several).
       - key: WEB_ORIGIN
         sync: false
+      # Render's proxy writes the player's address into x-forwarded-for. Without this, every
+      # player shares the proxy's address and one per-IP bucket. Check: `ipBuckets` in the
+      # stats log grows with players.
+      - key: TRUST_PROXY
+        value: '1'

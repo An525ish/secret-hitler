@@ -227,4 +227,4 @@ Deck: 6 Liberal, 11 Fascist. Win: 5 Liberal or 6 Fascist policies. Hitler zone f
 
 ## 11. Known gaps
 
-From the [December 2026 review](../reviews/2026-12-server.md#3-findings-in-packagescore): no exhaustiveness (`never`) checks in `switch` statements (C1); the engine's `Action` type and the zod schema are kept in sync by hand (C2); leak checks in the fuzz test cover only a share of games (C3); a few small edge cases (C4). None are rule bugs.
+From the [December 2026 review](../reviews/2026-12-server.md#3-findings-in-packagescore). Fixed: the `switch` statements in `apply.ts` and `executive.ts` end in `default: x satisfies never`, so a new action or power that isn't handled is a compile error (C1), and `schemas.ts` asserts at compile time that `gameActionSchema` matches `Action` minus `actorId` (C2). Still open: leak checks in the fuzz test cover only a share of games (C3); a few small edge cases (C4). None are rule bugs.

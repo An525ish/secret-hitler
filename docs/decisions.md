@@ -133,7 +133,7 @@ Each entry follows the same shape: **Chose**, **Over**, **Why**, **Revisit when*
 - **Chose:** a 25-line logger writing one JSON line per event.
 - **Over:** pino or winston; Sentry, Datadog, Logtail.
 - **Why:** $0 is a hard rule. The host's log viewer is enough at this size, and fewer dependencies is less to update. _Recorded in `product-and-cost.mdc`._
-- **Revisit when:** we can't answer "what went wrong last night" from logs. First step is a periodic stats line (review item S9), still free.
+- **Revisit when:** we can't answer "what went wrong last night" from logs, even with the `stats` line every 5 minutes (rooms, connections, heap, event loop delay).
 
 ## Hosting
 

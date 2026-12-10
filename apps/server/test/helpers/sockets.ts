@@ -28,11 +28,12 @@ export interface TestServer {
   handle: GameServerHandle;
 }
 
-/** Bots move far faster than people, so tests get a generous rate limit unless they pass their own. */
+/** Bots move far faster than people, so tests get generous rate limits unless they pass their own. */
 export async function startServer(limits: Partial<Limits> = {}): Promise<TestServer> {
+  const generous = { capacity: 1_000, refillPerSec: 1_000 };
   const handle = createServer(
-    { PORT: 0, WEB_ORIGIN: ['http://localhost:3000'], MAX_ROOMS: 50 },
-    { rate: { capacity: 1_000, refillPerSec: 1_000 }, ...limits },
+    { PORT: 0, WEB_ORIGIN: ['http://localhost:3000'], MAX_ROOMS: 50, TRUST_PROXY: 0 },
+    { rate: generous, ipRate: generous, ...limits },
   );
   const port = await handle.listen();
   return { url: `http://localhost:${port}`, handle };

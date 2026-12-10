@@ -44,11 +44,11 @@ flowchart LR
 
 Good for: friends and small groups, hundreds of tables at once.
 
-Do now, cheap, no new infrastructure:
+Already in place, cheap, no new infrastructure:
 
-- The hardening fixes in [reviews/2026-12-server.md](reviews/2026-12-server.md), so a single bad actor can't fill the server, and the server listens only on `127.0.0.1` behind Caddy.
-- A stats log line every 5 minutes (rooms, sockets, heap, event loop delay), so we can see the next trigger coming.
-- Tell players when the server restarts, and deploy when `/healthz` shows 0 rooms.
+- The hardening fixes from [reviews/2026-12-server.md](reviews/2026-12-server.md): one seat per connection and a per-IP limit, so a single bad actor can't fill the server. With `HOST=127.0.0.1` the server listens only behind Caddy.
+- A stats log line every 5 minutes (rooms, connections, IPs, heap, event loop delay), so we can see the next trigger coming.
+- Players are told when the server restarts. Deploy when `/healthz` shows 0 rooms.
 
 If the Oracle VM isn't available, Render works the same way, minus a disk and with cold starts.
 
