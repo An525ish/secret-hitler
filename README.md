@@ -24,12 +24,12 @@ Layout and design decisions: [`docs/PLAN.md`](docs/PLAN.md). Rules the engine im
 
 Two pieces:
 
-| Piece | Host | Why |
-| --- | --- | --- |
-| `apps/web` (Next.js) | Vercel Hobby | Static pages, SEO, client JS. Free for non-commercial use. |
-| `apps/server` (Socket.IO) | Oracle Always Free VM (preferred) or Render free | Needs one long-running process. Rooms live in memory. |
+| Piece                     | Host                                             | Why                                                        |
+| ------------------------- | ------------------------------------------------ | ---------------------------------------------------------- |
+| `apps/web` (Next.js)      | Vercel Hobby                                     | Static pages, SEO, client JS. Free for non-commercial use. |
+| `apps/server` (Socket.IO) | Oracle Always Free VM (preferred) or Render free | Needs one long-running process. Rooms live in memory.      |
 
-Rooms die on server restart. Empty rooms expire after 10 minutes of idle time.
+Rooms die on server restart. A room nobody is connected to expires after 10 minutes; a room that empties closes at once.
 
 ### Preferred: game server on Oracle (always on)
 
@@ -80,10 +80,10 @@ Render sleeps after about 15 idle minutes. The first room after a sleep waits 30
 2. Set **Root Directory** to `apps/web`.
 3. Environment variables (Production):
 
-   | Variable | Example | Notes |
-   | --- | --- | --- |
+   | Variable                 | Example                            | Notes                                                                                                |
+   | ------------------------ | ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
    | `NEXT_PUBLIC_SERVER_URL` | `https://secrethitler.example.com` | Game server HTTPS URL. Use `https://`, not `wss://`. Baked in at build time; redeploy after changes. |
-   | `NEXT_PUBLIC_SITE_URL` | `https://secret-hitler.vercel.app` | Canonical site origin for SEO (sitemap, OG, canonical, `/llms.txt`). No trailing slash. |
+   | `NEXT_PUBLIC_SITE_URL`   | `https://secret-hitler.vercel.app` | Canonical site origin for SEO (sitemap, OG, canonical, `/llms.txt`). No trailing slash.              |
 
 4. Deploy and note the production URL.
 5. Set the game server's `WEB_ORIGIN` to that exact URL (comma-separate a custom domain too), then restart the server / let Render redeploy.

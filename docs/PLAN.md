@@ -32,6 +32,8 @@ Secret Hitler is CC BY-NC-SA 4.0.
 
 ## 3. Architecture
 
+The deep version of this section, with the reasons and alternatives behind each choice, is in `docs/architecture/` and `docs/decisions.md` (start at `docs/README.md`).
+
 Next.js route handlers cannot hold WebSockets (see `node_modules/next/dist/docs/app/guides/backend-for-frontend.md`), so realtime runs in its own Node process.
 
 ```
@@ -63,55 +65,55 @@ client intent ──socket──▶ server handler ──zod parse──▶ room
 client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 ```
 
-- Server pushes a **full PlayerView snapshot** on every change, with a monotonically increasing `version` and a `lastEvent` (for animations). No diffs, no client-side game logic, no desync class of bugs. Views are small (<5 KB).
-- Every intent uses a Socket.IO **ack** returning `{ ok: true } | { ok: false, code }`.
+- Server pushes a **full `RoomView` snapshot** (lobby seats, plus the `PlayerView` under `game`) on every change, with a monotonically increasing `version`. Animations read new entries in the view's public log. No diffs, no client-side game logic, no desync class of bugs. Views are small: about 5 KB on average, up to about 11 KB late in a long 10-player game.
+- Every intent uses a Socket.IO **ack** returning `{ ok: true, data } | { ok: false, code }`.
 
 ### Engine (`packages/core/src/engine`)
 
-- `GameState` is a discriminated union on `phase`: `lobby | nominating | voting | legislativePresident | legislativeChancellor | vetoPending | executive | gameOver`.
+- `GameState` holds the players, board, log and history, and a `turn` that is a discriminated union on `phase`: `nominating | voting | legislativePresident | legislativeChancellor | vetoPending | executive | gameOver`. The lobby is not a game phase; it's a room with `game: null`.
 - `legalActions(state, playerId)` enumerates every legal move. It is the single source of legality for `apply`, the UI hints in `project`, and the fuzz test.
-- `apply(state, action, rng): GameState` is the only mutation entry. Throws typed `EngineError` on illegal actions (`notYourTurn`, `invalidTarget`, `gameOver`). The public log in state doubles as the event stream for animations.
+- `apply(state, action, rng): GameState` is the only mutation entry. Throws typed `EngineError` on illegal actions (`notYourTurn`, `invalidTarget`, `gameOver`; `createGame` throws `invalidPlayers`). The public log in state doubles as the event stream for animations.
 - `project(state, viewerId): PlayerView` is the only way state leaves the server.
-- `createRng(seed?)` wraps `crypto.randomInt`; tests pass a seeded RNG.
+- `createRng()` uses Web Crypto (`getRandomValues`, no modulo bias), so it runs in Node and browsers; tests pass `createSeededRng(seed)`.
 - Tests: `node:test`. Unit tests per rule in `GAME_RULES.md`, plus a fuzz test that plays random legal games (2k per run, 20k before release) and asserts invariants (17 cards always, consistent winner, no deadlock, no leaked roles in any projection).
 
 ### Server (`apps/server`)
 
 - Plain `node:http` + Socket.IO. One `GET /healthz`. No Express (no REST needed in v1).
-- Rooms live **in memory** behind a `roomStore` interface. Swap for Redis only when running >1 instance.
+- Rooms live **in memory** behind a `roomStore` interface. Past one instance we scale by room affinity (each room lives on one server), not a shared Redis store. See `docs/scaling.md`.
 - Identity: a random 128-bit `seatToken` per room seat. The host's comes from the server on `room:create`; a joiner's browser makes its own (`crypto.getRandomValues`) and saves it in `localStorage` keyed by room code **before** its first `room:join`, then sends it on every join. The server gives a new seat that token, and the same token always lands in the same seat, so a join whose ack was lost (network drop, locked phone, remount) is simply retried and never collides with its own seat on the name. It's a capability for one seat in one room, not an account.
 - Reliability: transient join failures (`timeout`, `rateLimited`, `serverBusy`, `internal`) retry with backoff before any error shows. Game moves wait (up to 15 s) for the seat to be back after a drop instead of failing. Coming back online or to a visible tab reconnects at once.
 - Disconnect: in the lobby the seat is held for 90 s, then freed. In a game the seat is kept for good (the game simply waits, the UI shows "waiting for X"), and after 90 s host passes to a connected player so someone can always end the game. A second tab with the same seat token takes over and the old tab is told why.
 - Rooms are deleted once nobody has been connected for 10 min. A quiet room with people in it never expires. Codes: 4 letters, no I or O.
 - Hardening: zod on every inbound payload, per-socket rate limit, CORS allowlist, max 10 seats, max name length 16, no user HTML.
-- Run TS directly with Node 24 type stripping (`node --env-file=.env --watch src/index.ts`). No build step.
+- Run TS directly with Node 24 type stripping (`node --env-file-if-exists=.env --watch src/index.ts`). No build step.
 
 ### Client (`apps/web`)
 
 - Next.js 16 App Router, React 19, Tailwind v4, TypeScript strict.
-- `socket.io-client` + **Zustand** store holding the latest `PlayerView`. No TanStack Query in v1 (state is pushed, not fetched).
+- `socket.io-client` + **Zustand** store holding the latest `RoomView`. No TanStack Query in v1 (state is pushed, not fetched).
 - **CSS only** for motion: transitions, keyframes, card flips, `@starting-style` entrances and the stage camera. No animation library: swipe, hold and tilt are pointer events, flips are `@starting-style`.
 - Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game).
 - Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
-- Hosting: web on Vercel Hobby (free, non-commercial). Game server on Oracle Always Free behind Caddy when available (always on, $0), else Render free via `render.yaml` (sleeps after 15 idle minutes; cold start 30 to 60 s). Empty rooms expire after 10 min. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
+- Hosting: web on Vercel Hobby (free, non-commercial). Game server on Oracle Always Free behind Caddy when available (always on, $0), else Render free via `render.yaml` (sleeps after 15 idle minutes; cold start 30 to 60 s). A room nobody is connected to expires after 10 min; a room that empties closes at once. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
 
 ## 4. Protocol (v1 events)
 
 Client → server (all with ack):
 
-| Event          | Payload                                                                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `room:create`  | `{ name, avatar }` → `{ code, seatToken, avatar }`                                                                                                                  |
-| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own.   |
-| `room:peek`    | `{ code }` → `{ code, seats: { name, avatar }[] }`. Public lobby roster for the join form before you sit. No tokens or secrets.                                    |
-| `room:leave`   | `{}`                                                                                                                                                                |
-| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                             |
-| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                               |
-| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                           |
-| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`. |
-| `game:end`     | `{}` (host)                                                                                                                                                         |
+| Event          | Payload                                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `room:create`  | `{ name, avatar }` → `{ code, playerId, seatToken, avatar }`                                                                                                                      |
+| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ code, playerId, seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own. |
+| `room:peek`    | `{ code }` → `{ code, seats: { name, avatar }[] }`. Public lobby roster for the join form before you sit. No tokens or secrets.                                                   |
+| `room:leave`   | `{}`                                                                                                                                                                              |
+| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                                           |
+| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                                             |
+| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                                         |
+| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`.               |
+| `game:end`     | `{}` (host)                                                                                                                                                                       |
 
-Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`).
+Server → client: `room:view` (`RoomView` snapshot, game under `game`), `room:closed` (`{ reason }`).
 
 There are 12 characters (`AVATAR_COUNT`), more than the 10 seats, so a free one always exists.
 
