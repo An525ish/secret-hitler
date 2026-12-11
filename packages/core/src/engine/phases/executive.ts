@@ -27,5 +27,7 @@ export function usePower(state: GameState, targetId: PlayerId | null): void {
       state.log.push({ type: 'executed', presidentId, targetId: target!.id });
       if (target!.role === 'hitler') return endGame(state, 'liberal', 'hitlerExecuted');
       return advancePresidency(state);
+    default:
+      power satisfies never;
   }
 }

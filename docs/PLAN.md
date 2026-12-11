@@ -32,6 +32,8 @@ Secret Hitler is CC BY-NC-SA 4.0.
 
 ## 3. Architecture
 
+The deep version of this section, with the reasons and alternatives behind each choice, is in `docs/architecture/` and `docs/decisions.md` (start at `docs/README.md`).
+
 Next.js route handlers cannot hold WebSockets (see `node_modules/next/dist/docs/app/guides/backend-for-frontend.md`), so realtime runs in its own Node process.
 
 ```
@@ -45,6 +47,7 @@ secret-hitler/                 npm workspaces monorepo
       src/protocol/            socket event names + zod payload schemas + view types
   docs/                        PLAN.md, GAME_RULES.md
   .cursor/rules/               AI + team conventions
+  .github/workflows/ci.yml     typecheck, lint, unit tests, prettier, then Playwright, on every push and PR
 ```
 
 Why this split:
@@ -63,55 +66,55 @@ client intent ──socket──▶ server handler ──zod parse──▶ room
 client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 ```
 
-- Server pushes a **full PlayerView snapshot** on every change, with a monotonically increasing `version` and a `lastEvent` (for animations). No diffs, no client-side game logic, no desync class of bugs. Views are small (<5 KB).
-- Every intent uses a Socket.IO **ack** returning `{ ok: true } | { ok: false, code }`.
+- Server pushes a **full `RoomView` snapshot** (lobby seats, plus the `PlayerView` under `game`) on every change, with a monotonically increasing `version`. Animations read new entries in the view's public log. No diffs, no client-side game logic, no desync class of bugs. Views are small: about 5 KB on average, up to about 11 KB late in a long 10-player game.
+- Every intent uses a Socket.IO **ack** returning `{ ok: true, data } | { ok: false, code }`.
 
 ### Engine (`packages/core/src/engine`)
 
-- `GameState` is a discriminated union on `phase`: `lobby | nominating | voting | legislativePresident | legislativeChancellor | vetoPending | executive | gameOver`.
+- `GameState` holds the players, board, log and history, and a `turn` that is a discriminated union on `phase`: `nominating | voting | legislativePresident | legislativeChancellor | vetoPending | executive | gameOver`. The lobby is not a game phase; it's a room with `game: null`.
 - `legalActions(state, playerId)` enumerates every legal move. It is the single source of legality for `apply`, the UI hints in `project`, and the fuzz test.
-- `apply(state, action, rng): GameState` is the only mutation entry. Throws typed `EngineError` on illegal actions (`notYourTurn`, `invalidTarget`, `gameOver`). The public log in state doubles as the event stream for animations.
+- `apply(state, action, rng): GameState` is the only mutation entry. Throws typed `EngineError` on illegal actions (`notYourTurn`, `invalidTarget`, `gameOver`; `createGame` throws `invalidPlayers`). The public log in state doubles as the event stream for animations.
 - `project(state, viewerId): PlayerView` is the only way state leaves the server.
-- `createRng(seed?)` wraps `crypto.randomInt`; tests pass a seeded RNG.
+- `createRng()` uses Web Crypto (`getRandomValues`, no modulo bias), so it runs in Node and browsers; tests pass `createSeededRng(seed)`.
 - Tests: `node:test`. Unit tests per rule in `GAME_RULES.md`, plus a fuzz test that plays random legal games (2k per run, 20k before release) and asserts invariants (17 cards always, consistent winner, no deadlock, no leaked roles in any projection).
 
 ### Server (`apps/server`)
 
 - Plain `node:http` + Socket.IO. One `GET /healthz`. No Express (no REST needed in v1).
-- Rooms live **in memory** behind a `roomStore` interface. Swap for Redis only when running >1 instance.
+- Rooms live **in memory** behind a `roomStore` interface. Past one instance we scale by room affinity (each room lives on one server), not a shared Redis store. See `docs/scaling.md`.
 - Identity: a random 128-bit `seatToken` per room seat. The host's comes from the server on `room:create`; a joiner's browser makes its own (`crypto.getRandomValues`) and saves it in `localStorage` keyed by room code **before** its first `room:join`, then sends it on every join. The server gives a new seat that token, and the same token always lands in the same seat, so a join whose ack was lost (network drop, locked phone, remount) is simply retried and never collides with its own seat on the name. It's a capability for one seat in one room, not an account.
 - Reliability: transient join failures (`timeout`, `rateLimited`, `serverBusy`, `internal`) retry with backoff before any error shows. Game moves wait (up to 15 s) for the seat to be back after a drop instead of failing. Coming back online or to a visible tab reconnects at once.
 - Disconnect: in the lobby the seat is held for 90 s, then freed. In a game the seat is kept for good (the game simply waits, the UI shows "waiting for X"), and after 90 s host passes to a connected player so someone can always end the game. A second tab with the same seat token takes over and the old tab is told why.
 - Rooms are deleted once nobody has been connected for 10 min. A quiet room with people in it never expires. Codes: 4 letters, no I or O.
-- Hardening: zod on every inbound payload, per-socket rate limit, CORS allowlist, max 10 seats, max name length 16, no user HTML.
-- Run TS directly with Node 24 type stripping (`node --env-file=.env --watch src/index.ts`). No build step.
+- Hardening: zod on every inbound payload, rate limit per socket and per IP (create, join, peek), origin allowlist on every connection (WebSocket too), one seat per connection, max 10 seats, max name length 16, no user HTML.
+- Run TS directly with Node 24 type stripping (`node --env-file-if-exists=.env --watch src/index.ts`). No build step.
 
 ### Client (`apps/web`)
 
 - Next.js 16 App Router, React 19, Tailwind v4, TypeScript strict.
-- `socket.io-client` + **Zustand** store holding the latest `PlayerView`. No TanStack Query in v1 (state is pushed, not fetched).
+- `socket.io-client` + **Zustand** store holding the latest `RoomView`. No TanStack Query in v1 (state is pushed, not fetched).
 - **CSS only** for motion: transitions, keyframes, card flips, `@starting-style` entrances and the stage camera. No animation library: swipe, hold and tilt are pointer events, flips are `@starting-style`.
 - Static, server-rendered: `/`, `/how-to-play`. Client-heavy: `/r/[code]` (lobby + game).
 - Lobby QR code: `uqr` (zero dependencies, MIT). No platform API makes QR codes; its `encode()` returns a module matrix we render as React SVG, so no `dangerouslySetInnerHTML`.
-- Hosting: web on Vercel Hobby (free, non-commercial). Game server on Oracle Always Free behind Caddy when available (always on, $0), else Render free via `render.yaml` (sleeps after 15 idle minutes; cold start 30 to 60 s). Empty rooms expire after 10 min. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
+- Hosting: web on Vercel Hobby (free, non-commercial). Game server on an Oracle Always Free VM behind Caddy, run by systemd (always on, $0). A room nobody is connected to expires after 10 min; a room that empties closes at once. SEO on the web app (meta, OG, JSON-LD, sitemap, robots, llms.txt). Steps in `README.md`.
 
 ## 4. Protocol (v1 events)
 
 Client → server (all with ack):
 
-| Event          | Payload                                                                                                                                                             |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `room:create`  | `{ name, avatar }` → `{ code, seatToken, avatar }`                                                                                                                  |
-| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own.   |
-| `room:peek`    | `{ code }` → `{ code, seats: { name, avatar }[] }`. Public lobby roster for the join form before you sit. No tokens or secrets.                                    |
-| `room:leave`   | `{}`                                                                                                                                                                |
-| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                             |
-| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                               |
-| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                           |
-| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`. |
-| `game:end`     | `{}` (host)                                                                                                                                                         |
+| Event          | Payload                                                                                                                                                                           |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `room:create`  | `{ name, avatar }` → `{ code, playerId, seatToken, avatar }`                                                                                                                      |
+| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ code, playerId, seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own. |
+| `room:peek`    | `{ code }` → `{ code, seats: { name, avatar }[] }`. Public lobby roster for the join form before you sit. No tokens or secrets.                                                   |
+| `room:leave`   | `{}`                                                                                                                                                                              |
+| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                                           |
+| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                                             |
+| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                                         |
+| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`.               |
+| `game:end`     | `{}` (host)                                                                                                                                                                       |
 
-Server → client: `room:view` (`PlayerView` snapshot), `room:closed` (`{ reason }`).
+Server → client: `room:view` (`RoomView` snapshot, game under `game`), `room:closed` (`{ reason }`).
 
 There are 12 characters (`AVATAR_COUNT`), more than the 10 seats, so a free one always exists.
 
@@ -146,7 +149,7 @@ The revamp lands screen by screen (landing, lobby, then the game). Screens not y
 
 No letterbox bars and no top bar: the chessboard floor fills the screen to every edge at every zoom (it extends past the room, under the top controls, the rails and the caption), the top controls float on it, and the only fixed chrome is the two policy rails, the turn banner, the menu button, the log button and the caption fade. The turn banner is a brass-edged lacquer ribbon at the top centre carrying the headline ("Pick your Chancellor", "Waiting on Ben to pick a Chancellor"); it swaps when the headline changes and is louder on your turn. The caption fade keeps only the one hold-to-commit button (or the dead or guest line). The menu and the log are engraved brass medallions in the rails' insignia set. The menu medallion sits top-right and opens a lacquer sheet with the tray's stepped crown and a "Menu" plate (dropping from the button from 40rem, a bottom sheet on phones): the room code engraved on a brass plaque with Invite beside it, a Sound switch, How to play, the host's End game (a grave hold behind a confirm) and Back to the game. The log medallion sits in the caption's right corner, under the Fascist rail's column, so no rail, banner, menu or phone tray ever covers it; it counts the entries that arrived while it was closed ("Game log, 3 new") and opens the game log panel from the right edge (beside the Fascist rail from 40rem, a full-height sheet up to 88% wide on phones): the same lacquer and crown with a "Game log" plate, the entries grouped by round as telegram slips, newest at the bottom and in view on open, and an empty state until the first nomination ("Nothing on record yet. Ada, the first President, picks a Chancellor."). New entries are still read out while it is closed. A claim reads as a claim slip, not a sentence: the claimer's name and office with the claimed hand as mini policy faces (Liberals first), in the log panel. The policy rails are pinned to the screen's side edges and centred vertically between the top controls and the caption, outside the camera, so the score is always in view: the Liberal rail on the left (5 lapis slots), the Fascist rail on the right (6 oxblood slots with their power icons and the veto mark), each filling from the top down to a crowned win slot at the bottom (so the filled slots stay in view when a close-up rises over the rails' lower end), with its count at the top. A newly enacted policy stamps into its slot once, when it lands on screen. Tapping either rail opens the boards sheet. The floor is one neutral chessboard in two tones of the room's cool obsidian ink, a marble grey and a near black, with only a faint brass pool of lamplight near the rostrum; no faction colour tints the room's floor or background (lapis and oxblood belong to the rails, cards and roles). The room sits between the rails: the rostrum at the far end with the jade lamp, the deck (a stack of lacquer backs whose height follows its count) and the discard pile (the discards lying loose on the desk as lacquer backs, no tray), each counted on an engraved brass plaque on the rostrum front (the number large, "Deck" or "Discard" engraved under it; the number ticks in only when it changes on screen), the election tracker three lamps on the rostrum front (tap: the boards sheet). Players sit at their benches (chair, hands on the desk) and their desk shows what they are doing: a brass President or Chancellor sign, a raised ballot while the table votes, the dispatch box, the dossier; your desk holds your sealed role envelope (tap: your role). Tapping another player's seat, when you are not picking, opens their public record (offices, votes, claims): a dossier whose left column is their portrait medallion, their name on an engraved brass nameplate, the office sign and stamps on file, then three engraved totals (Elected, Enacted, Voted) in one lacquer well. Each count reads number first: a big numeral in brass foil, a brass hairline with a small diamond, then its tag (the office sign, a policy face with its word, or the ballot), the numerals lined up in one column. Each count has one visible label and is spoken as one sentence ("Voted Nein once"); zeros sit dimmed, never blank. The rounds run beside it, newest first (stacked under it on phones). There is no visible Close: a tap outside the sheet or Escape closes it, and a keyboard finds a Close chip that shows only while focused. On every screen a turn tray is only as tall as its move: the title plate, its line, the headroom its card or ballot needs to rise without covering that line, and the move itself; the room keeps the rest. Phones (under 40rem) show one thing at a time so nothing crowds: a tray holds one move (open claims never share a tray with a vote or a hand there; they wait for the next tray-free turn, such as nominating, a power pick or waiting, or get their own tray), the turn banner carries who the vote is for so the tray doesn't repeat it, the caption shows the hold button only when there is something to commit (otherwise nothing, no hint pill), and a tray's title plate and content never overlap. Performance budget: the floor is one gradient layer, no backdrop blur, no animated filters or shadows, layers isolated with `contain`, benches re-render only when their own facts change, nothing loops.
 
-The game is the lobby's chamber, in session: the same room, so starting a game changes nothing about where anyone sits. The benches are the seats (character, desk with a vote lamp on its rim, brass plaque; the bench is the tap target), you on the front bench, the others round the horseshoe in turn order, the rostrum at the far end as the head of the same table: it stands on the ring's far point, the carpet's two ends run into its desk's sides, it is about two benches wide (smaller on big landscape screens, full size on phones and in portrait so its counts stay readable), the camera keeps it whole as drawn, and each arm's last bench flanks it about a bench's gap away along the same curve at every player count, so no bare floor opens before it. The chamber is drawn flat in the stage's own coordinates (stage percents), with depth baked into gradients and bench scale, so the camera, the seats and every travelling object share one coordinate system. The camera is derived from the view (`view.log` and `view.phase`): it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on; it never frames you or the acting player out of the stage. Desktop uses the same stage, wider, with the caption and commit floating along the bottom.
+The game is the lobby's chamber, in session: the same room, so starting a game changes nothing about where anyone sits. The benches are the seats (character, desk with a vote lamp on its rim, brass plaque; the bench is the tap target), you on the front bench, the others round the horseshoe in turn order, the rostrum at the far end as the head of the same table: it stands on the ring's far point, the carpet's two ends run into its desk's sides, it is about two benches wide (smaller on big landscape screens, full size on phones and in portrait so its counts stay readable), the camera keeps it whole as drawn, and each arm's last bench flanks it about a bench's gap away along the same curve at every player count, so no bare floor opens before it. The two arms mirror each other about the centre line (you at the bottom, the rostrum at the top): the benches next to you and the ones flanking the rostrum are equally far from each on both sides, and with an even count of others every bench has a twin. With an odd count the left arm takes the extra bench. The chamber is drawn flat in the stage's own coordinates (stage percents), with depth baked into gradients and bench scale, so the camera, the seats and every travelling object share one coordinate system. The camera is derived from the view (`view.log` and `view.phase`): it moves on your turn and at big moments, cuts otherwise, and drifts slowly toward whoever the table is waiting on; it never frames you or the acting player out of the stage. Desktop uses the same stage, wider, with the caption and commit floating along the bottom.
 
 ### Key moments
 

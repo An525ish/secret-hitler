@@ -150,7 +150,13 @@ export function InsigniaSvg({ name, className }: { name: InsigniaName; className
 }
 
 /** An insignia flat in `currentColor`, for a text-sized mark beside its label: no groove. */
-export function FlatInsignia({ name, className }: { name: InsigniaName; className?: string }) {
+export function FlatInsignia({
+  name,
+  className,
+}: {
+  name: InsigniaName;
+  className?: string | undefined;
+}) {
   const { lines, solids } = ART[name];
   return (
     <svg

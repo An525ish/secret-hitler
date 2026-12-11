@@ -55,7 +55,7 @@ Secret Hitler is CC BY-NC-SA 4.0. **Non-commercial:** no ads, payments, or paid 
 
 ## Cost
 
-Stay **$0**. Web on Vercel free tier, server on a free tier (Fly.io / Render / Oracle Always Free). No paid analytics, error tracking, or Redis plan. Rooms are in-memory; Redis only when we run more than one server instance, and then self-hosted or free tier.
+Stay **$0**. Web on Vercel free tier, server on an Oracle Always Free VM (Caddy + systemd). If Oracle goes away, move to another free host from `docs/scaling.md`. No paid analytics, error tracking, or Redis plan. Rooms are in-memory; Redis only when we run more than one server instance, and then self-hosted or free tier.
 
 ## Scope
 

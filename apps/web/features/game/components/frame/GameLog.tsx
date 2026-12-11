@@ -5,7 +5,7 @@ import type { PlayerView } from '@secret-hitler/core';
 import { InsigniaSvg } from '@/shared/components/art';
 import { Button, Dialog } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
-import { emptyLogLine, formatLogEntry } from '../../utils/log';
+import { emptyLogLine, newLogLines } from '../../utils/log';
 import { LogList } from '../log/LogList';
 
 const SHEET =
@@ -25,7 +25,13 @@ export function GameLog({ game }: { game: PlayerView }) {
   const [seen, setSeen] = useState(total);
   if (total < seen) setSeen(total);
   const unread = open ? 0 : Math.max(0, total - seen);
-  const newest = game.log.at(-1);
+  // Everything that came in with the last view: one update can log an enactment and a reshuffle.
+  const [heard, setHeard] = useState(total);
+  const [spoken, setSpoken] = useState('');
+  if (total !== heard) {
+    setHeard(total);
+    setSpoken(total > heard ? newLogLines(game, heard).join('. ') : '');
+  }
   const empty = emptyLogLine(game) !== null;
 
   const show = () => {
@@ -55,7 +61,7 @@ export function GameLog({ game }: { game: PlayerView }) {
         )}
       </button>
       <p aria-live="polite" className="sr-only">
-        {newest ? formatLogEntry(newest, game) : ''}
+        {spoken}
       </p>
       <Dialog
         bare

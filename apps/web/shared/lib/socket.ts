@@ -39,6 +39,19 @@ export function setSeated(seated: boolean): void {
   seat.set(seated);
 }
 
+/**
+ * Sends an intent only if the socket is up right now: no waiting for the seat, no ack. For
+ * leaving, which must never land later in a room joined since.
+ */
+export function sendIfConnected<E extends ClientEvent>(event: E, payload: IntentPayload<E>): void {
+  const s = socket;
+  if (!s?.connected) return;
+  const untyped = s as unknown as {
+    emit: (event: E, payload: IntentPayload<E>, ack: () => void) => void;
+  };
+  untyped.emit(event, payload, () => {});
+}
+
 /** Sends an intent and waits for its ack. Never throws: a lost ack becomes `timeout`. */
 export async function request<E extends ClientEvent>(
   event: E,

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HAND_SIZE } from '../engine/constants.ts';
+import type { Action } from '../engine/types.ts';
 
 export const NAME_MAX = 16;
 export const AVATAR_COUNT = 12;
@@ -61,3 +62,8 @@ export type RoomPeekPayload = z.infer<typeof roomPeekSchema>;
 export type LobbyAvatarPayload = z.infer<typeof lobbyAvatarSchema>;
 export type LobbyKickPayload = z.infer<typeof lobbyKickSchema>;
 export type GameActionPayload = z.infer<typeof gameActionSchema>;
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+type WithoutActor<T> = T extends unknown ? Omit<T, 'actorId'> : never;
+// Compile error here means the wire schema and the engine's `Action` drifted apart.
+true satisfies Same<GameActionPayload, WithoutActor<Action>>;

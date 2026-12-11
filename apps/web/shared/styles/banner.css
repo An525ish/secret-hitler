@@ -69,3 +69,56 @@
     translate: 0 0.375rem;
   }
 }
+
+/*
+ * The turn cue on the open carpet (medium and wide), an order paper: a soft brass pool under a
+ * gold lacquer plaque, so it reads as a document laid on the table, not a HUD chip. It glides to
+ * its next spot on the camera's own clock (`--cam-dur`), so the two move as one. On your move
+ * (`data-tone='turn'`) the pool brightens and slowly breathes.
+ */
+@utility floor-cue {
+  filter: drop-shadow(
+    0 0.4cqmin 1.2cqmin color-mix(in oklch, var(--color-ink-950) 55%, transparent)
+  );
+  transition-property: top;
+  transition-duration: var(--cam-dur, 0s);
+  transition-timing-function: var(--ease-camera);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -45% -18%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(
+      50% 50% at 50% 50%,
+      color-mix(in oklch, var(--color-brass) 16%, transparent),
+      transparent 70%
+    );
+    transition: opacity 300ms ease-out;
+  }
+
+  &[data-tone='turn']::before {
+    background: radial-gradient(
+      50% 50% at 50% 50%,
+      color-mix(in oklch, var(--color-brass) 34%, transparent),
+      transparent 70%
+    );
+
+    @media (prefers-reduced-motion: no-preference) {
+      animation: cue-breathe 2.6s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes cue-breathe {
+  50% {
+    opacity: 0.55;
+    scale: 1.06;
+  }
+}
+
+/* The paper's own notch and a dimmer engraving while you only wait. */
+@utility order-paper {
+  --notch: 0.7rem;
+}

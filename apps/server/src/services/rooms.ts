@@ -93,6 +93,12 @@ export function leaveRoom(ctx: Ctx, identity: Identity, connectionId: string): v
   commit(ctx, room);
 }
 
+/** `leaveRoom` for a seat this connection is moving away from. Quiet if it is gone or taken over. */
+export function releaseSeat(ctx: Ctx, identity: Identity, connectionId: string): void {
+  const seat = ctx.store.get(identity.code)?.seats.find((s) => s.id === identity.playerId);
+  if (seat?.connectionId === connectionId) leaveRoom(ctx, identity, connectionId);
+}
+
 export function kickPlayer(ctx: Ctx, identity: Identity, targetId: PlayerId): void {
   const room = roomFor(ctx, identity);
   requireHost(room, identity.playerId);

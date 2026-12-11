@@ -8,9 +8,9 @@ type Props = {
   seat: LobbySeat;
   you: boolean;
   host: boolean;
-  onKick?: () => void;
+  onKick?: (() => void) | undefined;
   /** Yours: tap the card to change your character. */
-  onPick?: () => void;
+  onPick?: (() => void) | undefined;
 };
 
 /** An empty seat: a lacquer card back with a brass seal, lying face down. */

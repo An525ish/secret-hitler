@@ -31,8 +31,8 @@ export type Bench = {
   /** Public facts for screen readers: the art is hidden. */
   facts: string[];
   /** Travel for a sign or box arriving from elsewhere, from `travelVars`. */
-  signFrom?: CSSProperties;
-  boxFrom?: CSSProperties;
+  signFrom?: CSSProperties | undefined;
+  boxFrom?: CSSProperties | undefined;
 };
 
 /** The bench's height in its own `em`; yours has the nameplate under the desk. */
@@ -145,7 +145,7 @@ function SeatView({
 }: {
   bench: Bench;
   sig: string;
-  onPick?: (id: PlayerId) => void;
+  onPick?: ((id: PlayerId) => void) | undefined;
 }) {
   const { isYou, pick, facts, role, termLimited, away } = bench;
   const className = cn(

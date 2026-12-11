@@ -86,7 +86,7 @@ export function Rostrum({
   cut = false,
 }: {
   game: PlayerView;
-  onBoards?: () => void;
+  onBoards?: (() => void) | undefined;
   cut?: boolean;
 }) {
   const { liberal, fascist, drawCount, discardCount, electionTracker } = game.board;

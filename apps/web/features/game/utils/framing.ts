@@ -208,9 +208,14 @@ export function framingFor(shot: Shot, seats: Map<PlayerId, Point>, viewport: Vi
       : f;
 
   type Aimer = (items: ReturnType<typeof itemsAt>, z: number) => Point;
+  /**
+   * Keep the chamber's midline on the screen's midline (the lamp, carpet and your bench stay put
+   * for 5 or 10 players alike). Only the height centres on the benches: an odd arm must not
+   * drag the whole table sideways.
+   */
   const centred: Aimer = (items) => {
     const span = keptSpan(items)!;
-    return { x: 50 - (span.x[0] + span.x[1]) / 2, y: visible / 2 - (span.y[0] + span.y[1]) / 2 };
+    return { x: 0, y: visible / 2 - (span.y[0] + span.y[1]) / 2 };
   };
   const ideal: Aimer = (_, z) => ({
     x: -z * (focus.x - 50),

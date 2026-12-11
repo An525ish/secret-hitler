@@ -1,10 +1,9 @@
 'use client';
 
-import { useState, useTransition, type FormEvent } from 'react';
+import { useEffect, useState, useTransition, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { CLIENT_EVENTS, ROOM_CODE_LENGTH, roomCodeSchema } from '@secret-hitler/core';
 import { Button } from '@/shared/components/ui';
-import { request } from '@/shared/lib/socket';
 import { toast } from '@/shared/lib/toast';
 import { errorMessage } from '@/shared/utils/errorMessage';
 import { SESSION_OPEN } from '@/shared/utils/viewTransitions';
@@ -31,6 +30,10 @@ function HomeForm() {
   const [codeError, setCodeError] = useState<string | null>(null);
   const [creating, startCreate] = useTransition();
 
+  // The room's code isn't in the landing's first load. Fetch it now: if it were still loading at
+  // navigation, the room would mount behind a Suspense fallback and the chamber couldn't glide.
+  useEffect(() => router.prefetch('/r/ABCD'), [router]);
+
   const checkName = () => {
     const result = validateName(name);
     setNameError('error' in result ? result.error : null);
@@ -48,6 +51,8 @@ function HomeForm() {
       startCreate(async () => {
         const valid = checkName();
         if (!valid) return;
+        // Loaded on tap: the landing page stays free of socket code.
+        const { request } = await import('@/shared/lib/socket');
         const ack = await request(CLIENT_EVENTS.roomCreate, { name: valid, avatar });
         if (!ack.ok) return toast(errorMessage(ack.code), 'error');
         useIdentity.getState().saveSeat(ack.data.code, {

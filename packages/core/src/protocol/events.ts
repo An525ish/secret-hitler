@@ -64,7 +64,8 @@ export interface PeekResult {
   seats: readonly { name: string; avatar: number }[];
 }
 
-export type RoomClosedReason = 'kicked' | 'openedElsewhere' | 'removed' | 'expired';
+/** Why the server stopped sending this connection views. Rooms are in memory: a restart ends them. */
+export type RoomClosedReason = 'kicked' | 'openedElsewhere' | 'serverRestart';
 
 type Intent<S extends z.ZodType, R = undefined> = (
   payload: z.input<S>,

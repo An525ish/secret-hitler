@@ -56,6 +56,11 @@ export function formatLogEntry(entry: LogEntry, game: PlayerView): string {
   }
 }
 
+/** The spoken lines for every entry that arrived since the log was `from` entries long. */
+export function newLogLines(game: PlayerView, from: number): string[] {
+  return game.log.slice(from).map((entry) => formatLogEntry(entry, game));
+}
+
 export type LogTone = 'liberal' | 'fascist' | null;
 
 /** Which side of the board an entry moved, for the stripe beside it. Public info only. */
