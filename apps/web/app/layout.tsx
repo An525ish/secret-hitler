@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Big_Shoulders, Geist, Special_Elite } from 'next/font/google';
-import { Toaster } from '@/shared/components/ui';
+import { InputModality, Toaster } from '@/shared/components/ui';
 import { DEFAULT_PAGE_SEO, SITE_NAME, buildTitle } from '@/shared/constants/seo';
 import { metadataFor } from '@/shared/utils/seoMetadata';
 import './globals.css';
@@ -51,6 +51,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
         </a>
         {children}
         <Toaster />
+        <InputModality />
       </body>
     </html>
   );

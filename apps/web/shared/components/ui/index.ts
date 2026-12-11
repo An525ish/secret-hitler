@@ -9,5 +9,6 @@ export { Input, INPUT_BASE } from './Input';
 export { OfficeTag } from './OfficeTag';
 export { QrCode } from './QrCode';
 export { Sheet } from './Sheet';
+export { InputModality } from './InputModality';
 export { Toaster } from './Toaster';
 export { ElectionTracker, Track } from './Track';

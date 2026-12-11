@@ -212,3 +212,17 @@
   -webkit-touch-callout: none;
   user-select: none;
 }
+
+/*
+ * One focus policy. A ring is for keyboard users: a tap or click never leaves one, even when script
+ * moves focus (a dialog opening, focus handed back on close). Unlayered, so it beats the focus
+ * utilities on single components. A dialog is a container, never ringed itself: the control inside
+ * takes the ring, so a sheet never shows two.
+ */
+html[data-input='pointer'] :focus-visible {
+  outline-style: none;
+}
+
+dialog:focus-visible {
+  outline-style: none;
+}
