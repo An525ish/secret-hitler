@@ -1,12 +1,15 @@
 'use client';
 
-import { useMemo, type ComponentProps, type CSSProperties } from 'react';
+import { useMemo, type ComponentProps, type CSSProperties, type ReactNode } from 'react';
 import type { LobbySeat, PlayerView } from '@secret-hitler/core';
 import { cn } from '@/shared/utils/cn';
 import { useCamera } from '../../hooks/useCamera';
 import { useStageSize } from '../../hooks/useStageSize';
-import type { Shot } from '../../utils/camera';
+import type { Shot, Tier } from '../../utils/camera';
+import { cueLayout } from '../../utils/cueLayout';
 import { seatMap } from '../../utils/seats';
+import { actorId } from '../../utils/view';
+import { FloorCue } from './FloorCue';
 import { SeatLayer } from './SeatLayer';
 import { World } from './World';
 
@@ -26,6 +29,8 @@ type Props = {
   onBoards?: () => void;
   /** Opens your role: the sealed envelope on your desk is its trigger. */
   onRole?: () => void;
+  /** Medium and wide: turn line on the carpet. Omit on phones. */
+  cue?: { tier: Exclude<Tier, 'compact'>; moment?: ReactNode } | null;
   className?: string;
 };
 
@@ -43,6 +48,7 @@ export function Stage({
   picking = null,
   onBoards,
   onRole,
+  cue = null,
   className,
 }: Props) {
   const { ref, orientation, ...box } = useStageSize();
@@ -59,6 +65,9 @@ export function Stage({
     viewport: { orientation, cover, ...box, badges: game.phase === 'gameOver' },
     yourTurn,
   });
+
+  // Nothing to point at on your own move, while the table votes or at game over.
+  const actor = actorId(game) === game.viewerId ? null : actorId(game);
 
   return (
     <div
@@ -89,6 +98,21 @@ export function Stage({
             />
           </div>
         </div>
+        {cue && (
+          <FloorCue
+            tier={cue.tier}
+            game={game}
+            roster={roster}
+            moment={cue.moment}
+            layout={cueLayout({
+              shot,
+              framing: camera.framing,
+              cover,
+              box,
+              actorAt: actor ? (seats[orientation].get(actor) ?? null) : null,
+            })}
+          />
+        )}
         <div aria-hidden="true" data-active={cover > 0 || undefined} className="stage-scrim" />
       </div>
       <div

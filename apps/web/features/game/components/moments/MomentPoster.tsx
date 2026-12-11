@@ -79,7 +79,6 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
     return (
       <div className="flex min-w-0 items-center justify-center gap-2">
         <p
-          aria-live="polite"
           className={cn(
             'min-w-0 truncate font-display leading-tight font-bold tracking-[0.08em] uppercase foil',
             LINE[tier],
@@ -100,7 +99,7 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
         'bg-ink-950/95 text-paper transition-opacity duration-200 starting:opacity-0',
       )}
     >
-      <div aria-live="polite" className="flex min-h-0 w-full flex-col items-center gap-6">
+      <div className="flex min-h-0 w-full flex-col items-center gap-6">
         <MomentBody moment={moment} game={game} />
       </div>
       {skip}

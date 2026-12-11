@@ -1,6 +1,6 @@
 import { ViewTransition } from 'react';
 import Link from 'next/link';
-import { HomeActions, LandingChamber, LandingSound } from '@/features/room';
+import { HomeActions, LandingChamber, LandingSound } from '@/features/room/home';
 import { SuspectMark } from '@/shared/components/art';
 import { JsonLd } from '@/shared/components/seo/JsonLd';
 import {

@@ -252,6 +252,16 @@ test('shotFor: open claims never move the camera off the next President', () => 
   assert.deepEqual(framed(shot(state, president)), waiting(seat(next)));
 });
 
+test('shotFor: a claim landing keeps the shot key, so a waiting drift never restarts', () => {
+  const fresh = newGame();
+  const president = presidentOf(fresh);
+  const state = legislate(fresh, other(president));
+  const claimed = play(state, { type: 'claim', actorId: president, liberals: 1 });
+  for (const id of watchers(state, presidentOf(state))) {
+    assert.equal(shot(claimed, id).key, shot(state, id).key, id);
+  }
+});
+
 test('shotFor: game over cranes out to the whole room for every seat', () => {
   const state = newGame();
   for (const id of watchers(state)) {
@@ -264,7 +274,7 @@ test('shotFor: game over cranes out to the whole room for every seat', () => {
 test('shotFor: a playing moment frames the stage from MOMENT_STAGE, the same for everyone', () => {
   const { state } = nominateNext(newGame());
   const after = voteAll(state, 'nein');
-  const bystander = SEATS[0].id;
+  const bystander = SEATS[0]!.id;
   const [vote] = momentsSince(view(after, bystander).log, view(state, bystander).log.length);
   assert.ok(vote?.kind === 'vote');
   const next = presidentOf(after);

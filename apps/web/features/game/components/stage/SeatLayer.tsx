@@ -38,9 +38,9 @@ type Props = {
       })
     | null;
   /** Benches the camera fades out of shot, from `Framing.cut`. */
-  cut?: readonly PlayerId[];
+  cut?: readonly PlayerId[] | undefined;
   /** Opens your role: the sealed envelope on your desk. */
-  onRole?: () => void;
+  onRole?: (() => void) | undefined;
 };
 
 /** The ballot in front of the seat, for screen readers. */

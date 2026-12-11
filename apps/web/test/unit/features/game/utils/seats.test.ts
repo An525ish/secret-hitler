@@ -133,18 +133,33 @@ for (const o of ORIENTATIONS) {
   });
 
   test(`seatPositions(${o}): every arm reaches the rostrum end, so no bare floor opens before it`, () => {
-    const back = (n: number) => {
-      const [, ...rest] = seatPositions(n, o);
-      const arms = [rest.filter((p) => p.x < CENTER.x), rest.filter((p) => p.x > CENTER.x)];
-      return arms.map((arm) => Math.min(...arm.map((p) => p.y)));
-    };
-    const full = Math.max(...back(10));
+    const { bounds } = ROSTRUM[o];
+    const limit = bounds.y + bounds.h + 12;
     for (const n of COUNTS) {
-      for (const y of back(n)) {
-        assert.ok(
-          y <= full + 4,
-          `n=${n}: the far bench of an arm stops at y=${y}, far short of ${full}`,
-        );
+      const [, ...rest] = seatPositions(n, o);
+      for (const arm of [rest.filter((p) => p.x < CENTER.x), rest.filter((p) => p.x > CENTER.x)]) {
+        const y = Math.min(...arm.map((p) => p.y));
+        assert.ok(y <= limit, `n=${n}: the far bench of an arm stops at y=${y}, past ${limit}`);
+      }
+    }
+  });
+
+  test(`seatPositions(${o}): the two arms mirror each other about the centre line`, () => {
+    const mirrored = (a: Point, b: Point, label: string) => {
+      assert.ok(Math.abs(a.x + b.x - 2 * CENTER.x) <= 0.05, `${label}: x ${a.x} vs ${b.x}`);
+      assert.ok(Math.abs(a.y - b.y) <= 0.05, `${label}: y ${a.y} vs ${b.y}`);
+    };
+    for (const n of COUNTS) {
+      const [, ...rest] = seatPositions(n, o);
+      const left = rest.filter((p) => p.x < CENTER.x);
+      const right = rest.filter((p) => p.x > CENTER.x);
+      // Your neighbours, and (flat floors) the benches flanking the rostrum, are equally far from
+      // each: from you and from the head of the room.
+      mirrored(left[0]!, right.at(-1)!, `n=${n} beside you`);
+      if (o === 'landscape') mirrored(left.at(-1)!, right[0]!, `n=${n} beside the rostrum`);
+      // With an even count of others the benches pair up, every one.
+      if (left.length === right.length) {
+        for (const [i, p] of left.entries()) mirrored(p, right.at(-1 - i)!, `n=${n} pair ${i}`);
       }
     }
   });

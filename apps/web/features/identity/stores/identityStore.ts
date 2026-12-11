@@ -64,6 +64,15 @@ export const useIdentity = create<IdentityState>()(
 const persistApi = (): typeof useIdentity.persist | undefined =>
   typeof window === 'undefined' ? undefined : useIdentity.persist;
 
+// Every write saves the whole identity, so a tab holding an old copy would erase the seats
+// another tab saved since. Load theirs as soon as it lands.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    const api = persistApi();
+    if (api && e.key === api.getOptions().name) void api.rehydrate();
+  });
+}
+
 const subscribeHydration = (onDone: () => void) =>
   persistApi()?.onFinishHydration(onDone) ?? (() => {});
 

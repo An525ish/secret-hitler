@@ -22,7 +22,7 @@ export function DeskSign({
   from,
 }: {
   sign: NonNullable<Desk['sign']>;
-  from?: CSSProperties;
+  from?: CSSProperties | undefined;
 }) {
   return (
     <OfficeTag
@@ -109,7 +109,7 @@ export function DeskBallot({
 }
 
 /** The sealed red dispatch box between the holder's hands, a brass pip per card inside. */
-export function DeskBox({ cards, from }: { cards: number; from?: CSSProperties }) {
+export function DeskBox({ cards, from }: { cards: number; from?: CSSProperties | undefined }) {
   return (
     <span
       aria-hidden

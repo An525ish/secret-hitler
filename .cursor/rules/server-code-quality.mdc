@@ -16,13 +16,14 @@ alwaysApply: false
 
 - Run TS directly: `node --env-file=.env --watch src/index.ts`. No `dotenv`, no build step.
 - `config/env.ts` is the only reader of `process.env`.
-- Graceful shutdown on `SIGTERM`: stop accepting, close io, exit.
+- Graceful shutdown on `SIGTERM`: stop timers, tell every connected seat `room:closed { reason: 'serverRestart' }`, close io, exit.
+- Optional `HOST` (bind address). Behind a reverse proxy on a VM, set `HOST=127.0.0.1` so the port is never reachable directly.
 
 ## Security
 
 - Validate every inbound payload with the protocol zod schema. Reject unknown events.
-- CORS: explicit origin allowlist from env (`WEB_ORIGIN`). Never `*`.
-- Per-socket rate limit (token bucket) on all events; stricter on `room:create`/`room:join`.
+- CORS: explicit origin allowlist from env (`WEB_ORIGIN`). Never `*`. Socket.IO's `cors` option only covers HTTP polling, so the same allowlist is checked on every connection in `allowRequest`, WebSocket included. A request with no `Origin` header (not a browser) is allowed.
+- Rate limit with token buckets: per socket on every intent, and per client IP on `room:create`, `room:join` and `room:peek` (the costly ones: they find room codes). The client IP comes from `x-forwarded-for` only when `TRUST_PROXY` says how many proxies sit in front; otherwise the socket address.
 - Names: trim, 1–16 chars, strip control chars. Rendered as text only on the client.
 - Randomness for shuffles, codes, tokens: `node:crypto` only.
 - Never log seat tokens, roles, or hand contents.
@@ -31,7 +32,9 @@ alwaysApply: false
 
 - No empty `catch {}`. Log with `logger` then ack an error code.
 - One ack per intent, always called.
-- Room limits: max 10 seats, expire 30 min after last activity, cap total rooms from env.
+- Room limits: max 10 seats, a room with nobody connected is deleted after 10 min, cap total rooms from env.
+- Timer and interval callbacks run outside any intent's try/catch: wrap them in `safely()` so one throw is logged instead of crashing every game.
+- A connection that takes a new seat lets go of its old one like `room:leave` (freed in the lobby, away in a game), and only after the new join succeeds.
 
 ## Tests
 

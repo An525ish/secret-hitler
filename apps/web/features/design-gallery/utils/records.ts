@@ -87,6 +87,16 @@ const mid = runUntil(early, (s) => count(s, 'specialElection') === 1);
 const executed = runUntil(mid, (s) => count(s, 'executed') === 1);
 const over = runUntil(executed, (s) => s.turn.phase === 'gameOver');
 
+const vetoer = (s: GameState) =>
+  s.players.find((p) => legalActions(s, p.id).some((a) => a.type === 'proposeVeto'))?.id;
+const vetoTurn = runUntil(executed, (s) => !!vetoer(s) || s.turn.phase === 'gameOver');
+const vetoChancellor = vetoer(vetoTurn);
+
+/** The Chancellor's two cards with veto unlocked, so the Propose veto key shows. */
+export const VETO_HAND: PlayerView | null = vetoChancellor
+  ? project(vetoTurn, vetoChancellor)
+  : null;
+
 export type RecordStory = { label: string; game: PlayerView; playerId: PlayerId };
 
 /** The same game at five points, each on the records that show it best, seen by Ada. */

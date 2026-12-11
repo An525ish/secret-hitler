@@ -18,19 +18,20 @@ apps/server/src/
   socket/
     index.ts          io options (CORS, max payload), per-connection setup, disconnect hook
     intent.ts         onIntent(): rate limit → zod parse → handler → exactly one ack
-    handlers/         room.ts (create, join, leave, character, kick), game.ts (start, action, end)
+    handlers/         room.ts (create, join, peek, leave, character, kick), game.ts (start, action, end)
     emit.ts           buildRoomView + createNotifier: the only place views are emitted
-    rateLimit.ts      token bucket
+    rateLimit.ts      token bucket, and a pool of buckets keyed by client IP
+    client.ts         origin allowlist check and client IP (behind TRUST_PROXY proxies)
     types.ts          GameServer / GameSocket / SocketData
   services/
     shared.ts         lookups, host check, removeSeat, closeRoom, commit()
     rooms.ts          create, join/reclaim, leave, kick
     characters.ts     one character per seat: first free on join, lobby change
-    presence.ts       disconnect, grace timers, host handover, idle sweep
+    presence.ts       disconnect, grace timers, host handover, idle sweep, shutdown notice
     game.ts           start, playAction, end
   store/roomStore.ts  in-memory RoomStore (swap for Redis when >1 instance)
   types/index.ts      Room, Seat, Identity, Ctx, Notifier, Limits, RoomStore
-  utils/              ids.ts, errors.ts (ServiceError), logger.ts
+  utils/              ids.ts, errors.ts (ServiceError), logger.ts, safely.ts (guarded timer callbacks)
 ```
 
 ## Layers (one job each)
@@ -63,7 +64,8 @@ Errors: `EngineError` / `ServiceError` → ack `{ ok: false, code }`. Anything e
 - **The sender's seat is always the actor.** Services build actions as `{ ...payload, actorId: identity.playerId }` (actorId last).
 - Services are synchronous: no `await` between reading and writing a room, so Node's single thread serialises intents per room. Keep it that way; if async work is ever needed, add a per-room queue.
 - Seat tokens: 128 bits, compared with `timingSafeEqual`. Never logged. `room:create` makes one with `randomBytes`; `room:join` takes the client's (schema-checked, 32 hex) so a retried join is idempotent: same token, same seat.
-- Every timer lives in `room.graceTimers` (or the server sweeper) and is cleared on room close and server close. Timers are `unref()`ed.
+- Every timer lives in `room.graceTimers` (or the server sweeper and stats interval) and is cleared on room close and server close. Timers are `unref()`ed, and their callbacks go through `safely()`.
+- `RoomStore` is synchronous on purpose. Scaling past one instance is by room affinity (each room on exactly one server), not a shared store. See `docs/scaling.md`.
 - `Ctx` is the only way services reach the world (store, notifier, rng, limits). That's what makes them unit-testable with a fake notifier.
 
 ## Naming

@@ -50,7 +50,7 @@ Layout per `product-and-cost.mdc` § Test layout, under `apps/web/test/`.
 ## Quality bar
 
 - ≤ 300 lines per file. Split by phase/component.
-- No `console.*`, commented-out code, dead code, or unused exports.
+- No `console.*` (ESLint `no-console`, as in server and core), commented-out code, dead code, or unused exports.
 - Naming: components PascalCase, hooks `useX`, utils camelCase, constants SCREAMING_SNAKE_CASE, folders kebab-case.
 - Before done: `npm run check` passes (typecheck, lint, tests).
 

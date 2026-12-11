@@ -7,9 +7,9 @@ type Props = {
   seat: LobbySeat;
   you: boolean;
   host: boolean;
-  onKick?: () => void;
+  onKick?: (() => void) | undefined;
   /** Your seat: tap it to change your character. */
-  onPick?: () => void;
+  onPick?: (() => void) | undefined;
 };
 
 /**

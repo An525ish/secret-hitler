@@ -32,6 +32,8 @@ export function apply(state: GameState, action: Action, rng: Rng): GameState {
     case 'claim':
       claim(draft, action.actorId, action.liberals);
       break;
+    default:
+      action satisfies never;
   }
   return draft;
 }

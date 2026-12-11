@@ -1,6 +1,9 @@
+import dynamic from 'next/dynamic';
 import type { PlayerView, RoomView } from '@secret-hitler/core';
 import type { Tier } from '../../utils/camera';
-import { Replay } from '../replay/Replay';
+
+/** Rare and heavy: loaded only when a game ends. */
+const Replay = dynamic(() => import('../replay/Replay').then((m) => m.Replay));
 
 type Props = { room: RoomView; game: PlayerView; tier: Tier };
 

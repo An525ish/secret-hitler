@@ -35,7 +35,12 @@ test('takenCharacters: every other seat, by character, with its holder', () => {
 
 test('takenFromPeek: every seated character before you join', () => {
   assert.deepEqual(
-    [...takenFromPeek([{ name: 'Ana', avatar: 4 }, { name: 'Ben', avatar: 0 }])],
+    [
+      ...takenFromPeek([
+        { name: 'Ana', avatar: 4 },
+        { name: 'Ben', avatar: 0 },
+      ]),
+    ],
     [
       [4, 'Ana'],
       [0, 'Ben'],

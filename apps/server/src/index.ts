@@ -7,7 +7,7 @@ const server = createServer(env);
 const port = await server.listen();
 logger.info('server listening', { port, origins: env.WEB_ORIGIN.join(',') });
 
-/** Render waits 30 s after SIGTERM before killing us; finish well inside that. */
+/** systemd waits 90 s (`TimeoutStopSec`) after SIGTERM before killing us; finish well inside that. */
 const SHUTDOWN_DEADLINE_MS = 10_000;
 
 let shuttingDown = false;

@@ -2,7 +2,7 @@ export { Avatar } from './Avatar';
 export { Badge, type BadgeKind } from './Badge';
 export { BUTTON_BASE, BUTTON_SIZES, BUTTON_VARIANTS, Button, type ButtonVariant } from './Button';
 export { FlipIn, PartyCard, PolicyCard, RoleCard, VoteCard, type CardSize } from './Card';
-export { Dialog } from './Dialog';
+export { closeSheets, Dialog } from './Dialog';
 export { ErrorScreen, HOME_LINK } from './ErrorScreen';
 export { HoldButton, HoldHint } from './HoldButton';
 export { Input, INPUT_BASE } from './Input';

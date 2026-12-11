@@ -33,7 +33,9 @@ export function useMomentQueue(game: PlayerView): {
     if (at === undefined || kind === undefined || opening === undefined) return;
     cue(opening);
     const done = () => setSeen(at + 1);
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && done();
+    // An open sheet takes Escape for itself.
+    const onKey = (e: KeyboardEvent) =>
+      e.key === 'Escape' && !document.querySelector('dialog[open]') && done();
     const timer = setTimeout(done, MOMENT_MS[kind]);
     window.addEventListener('keydown', onKey);
     return () => {

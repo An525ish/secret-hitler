@@ -99,8 +99,9 @@ type Arms = {
 
 /**
  * Where each arm runs, in degrees on the ellipse (90 is your bench, 270 the rostrum, screen y
- * down): from `front` past your bench to `gap` short of the rostrum. The arm with the odd bench
- * runs `longer` degrees further at each end. `aspect` is a typical stage width over height, so
+ * down): from `front` past your bench to `gap` short of the rostrum. When the benches don't split
+ * evenly, both arms run `longer` degrees further at each end, so they stay mirror images: the same
+ * span, the same distance from you and from the rostrum. `aspect` is a typical stage width over height, so
  * benches are spaced evenly on screen rather than in percent; `spread` under 1 widens the
  * spacing toward your end. `zigzag` pulls every second bench from your end that share of the way
  * in toward the middle line, so on a narrow phone each sign clears the bench behind it. `far` is
@@ -140,11 +141,20 @@ function onFloor(deg: number, o: Orientation): Point {
 }
 
 /**
- * `k` points from `from` to `to` degrees, spaced on screen: half a space in from your end, the
- * last at the arm's `far` share, where it flanks the rostrum a bench's gap off. `yoursAtEnd`
- * when your bench is past `to` rather than `from`.
+ * `k` points from `from` to `to` degrees, spaced on screen: the first a half space in from your
+ * end, the last at the arm's `far` share, where it flanks the rostrum a bench's gap off. The
+ * start is set by `most`, the fuller arm's count, so a shorter arm starts where its twin does and
+ * only spaces its benches wider. `yoursAtEnd` when your bench is past `to`
+ * rather than `from`.
  */
-function arm(k: number, from: number, to: number, o: Orientation, yoursAtEnd: boolean): Point[] {
+function arm(
+  k: number,
+  most: number,
+  from: number,
+  to: number,
+  o: Orientation,
+  yoursAtEnd: boolean,
+): Point[] {
   const { aspect, spread, zigzag } = ARMS[o];
   const far = k >= 5 ? ARMS[o].farFive : ARMS[o].far;
   const marks = [{ deg: from, walked: 0 }];
@@ -157,13 +167,23 @@ function arm(k: number, from: number, to: number, o: Orientation, yoursAtEnd: bo
     prev = next;
   }
   const length = marks[STEPS]!.walked;
-  const near = 0.5 / k;
+  const near = 0.5 / most;
   return Array.from({ length: k }, (_, j) => {
     const fromYou = yoursAtEnd ? k - 1 - j : j;
     const out = k === 1 ? near : near + ((far - near) * fromYou) / (k - 1);
     const share = yoursAtEnd ? 1 - out : out;
     const walked = yoursAtEnd ? 1 - (1 - share) ** spread : share ** spread;
-    const deg = marks.find((m) => m.walked >= length * walked - 1e-9)?.deg ?? to;
+    const goal = length * walked;
+    const at = Math.max(
+      1,
+      marks.findIndex((m) => m.walked >= goal - 1e-9),
+    );
+    const [a, b] = [marks[at - 1]!, marks[at]!];
+    // Between two samples, so an arm and its mirror land on the same degrees from either end.
+    const deg =
+      b.walked > a.walked
+        ? a.deg + ((b.deg - a.deg) * (goal - a.walked)) / (b.walked - a.walked)
+        : b.deg;
     const { x, y } = onFloor(deg, o);
     const pull = (yoursAtEnd ? k - 1 - j : j) % 2 === 1 ? zigzag : 0;
     const round = (v: number) => Math.round(v * 100) / 100;
@@ -173,21 +193,20 @@ function arm(k: number, from: number, to: number, o: Orientation, yoursAtEnd: bo
 
 /**
  * Your bench at the near end, then clockwise on screen: up the left arm to the rostrum, then down
- * the right arm back to you. The left arm takes the odd bench.
+ * the right arm back to you. The two arms mirror each other: the benches nearest you and the
+ * ones flanking the rostrum are equally far from each, and with an even count of others the
+ * benches match pair for pair. With an odd count the left arm takes the extra bench and spaces
+ * it in, so it is the only place the two sides differ.
  */
 function horseshoe(n: number, o: Orientation): Point[] {
   const { front, gap, longer } = ARMS[o];
   const others = n - 1;
-  const odd = others % 2 === 1;
-  const reach = odd ? longer : { front: 0, gap: 0 };
-  const left = arm(
-    Math.ceil(others / 2),
-    90 + front - reach.front,
-    270 - gap + reach.gap,
-    o,
-    false,
-  );
-  const right = arm(Math.floor(others / 2), 270 + gap, 450 - front, o, true);
+  const most = Math.ceil(others / 2);
+  const reach = others % 2 === 1 ? longer : { front: 0, gap: 0 };
+  const start = 90 + front - reach.front;
+  const end = 270 - gap + reach.gap;
+  const left = arm(most, most, start, end, o, false);
+  const right = arm(Math.floor(others / 2), most, 540 - end, 540 - start, o, true);
   return [onFloor(90, o), ...left, ...right];
 }
 
@@ -226,5 +245,5 @@ export function seatMap(
   );
   const rotated = [...players.slice(start), ...players.slice(0, start)];
   const points = seatPositions(players.length, o);
-  return new Map(rotated.map((p, i): [PlayerId, Point] => [p.id, points[i]]));
+  return new Map(rotated.map((p, i): [PlayerId, Point] => [p.id, points[i]!]));
 }

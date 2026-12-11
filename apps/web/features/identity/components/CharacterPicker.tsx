@@ -8,7 +8,7 @@ type Props = {
   avatar: number;
   onPick: (avatar: number) => void;
   /** Characters other players hold, by avatar, with the holder's name. They can't be picked. */
-  takenBy?: ReadonlyMap<number, string>;
+  takenBy?: ReadonlyMap<number, string> | undefined;
   legend: string;
   /** For a caller whose heading already says it (a dialog title). */
   hideLegend?: boolean;

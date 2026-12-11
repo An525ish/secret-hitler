@@ -105,6 +105,7 @@
   width: calc(150 * var(--u));
   aspect-ratio: 1;
   translate: -50% -50%;
+  pointer-events: none;
   background: repeating-conic-gradient(
     color-mix(in oklch, var(--color-brass) 10%, transparent) 0 1.2deg,
     transparent 1.2deg 7.5deg
