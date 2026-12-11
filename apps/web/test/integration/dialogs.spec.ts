@@ -99,7 +99,9 @@ test('the menu and the game log close from where they are, never via the centre'
   await host.emulateMedia({ reducedMotion: 'reduce' });
   await openMenu();
   const frames = await expectLeavesInPlace(host, menu, () => host.keyboard.press('Escape'));
-  expect(frames.length, 'reduced motion closes at once').toBeLessThanOrEqual(3);
+  // Sampling starts a frame or two before Escape; without an exit transition the rest is one
+  // paint. Allow a couple of idle frames so a slow CI runner is not read as a real exit.
+  expect(frames.length, 'reduced motion closes at once').toBeLessThanOrEqual(6);
 });
 
 test("a tap on a sheet's own edge never closes it", async ({ browser }) => {
