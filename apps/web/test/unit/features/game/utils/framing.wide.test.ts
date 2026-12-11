@@ -45,6 +45,17 @@ test('framingFor: a wide shot fills the box with every bench and the rostrum who
   }
 });
 
+test('framingFor: a wide shot keeps the chamber midline centred on landscape', () => {
+  for (const screen of SCREENS.filter((s) => s.orientation === 'landscape')) {
+    for (const n of COUNTS) {
+      const c = caseOf(screen, n, 0, shotOf(WIDE, Z.wide));
+      const f = frame(c);
+      // An odd arm used to pull 6-player landscape ~9% sideways; the lamp must stay put.
+      assert.ok(Math.abs(f.x) < 1, `${c.label}: pan x=${f.x} dragged the table off centre`);
+    }
+  }
+});
+
 test('framingFor: in a wide shot no bench nor its sign covers the rostrum', () => {
   for (const screen of SCREENS) {
     for (const n of COUNTS) {

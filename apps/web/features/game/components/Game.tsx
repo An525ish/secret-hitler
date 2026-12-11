@@ -28,8 +28,9 @@ type Props = { room: RoomView; game: PlayerView };
 
 /**
  * A seat's game screen: the chamber filling the screen between the two policy rails, the turn
- * banner top-centre and the menu top-right, your close-up rising over it, the commit floating at
- * the bottom and the log button under the Fascist rail.
+ * line (top-centre on phones, on the carpet on medium and wide), the menu top-right, your
+ * close-up rising over it, the commit floating at the bottom and the log button under the Fascist
+ * rail.
  * Big moments, the role and the tutorial sit on top. Sheets keep their open state to themselves
  * and the room opens them through stable callbacks, so opening one never re-renders the stage.
  */
@@ -79,82 +80,87 @@ export function Game({ room, game }: Props) {
         </>
       }
     >
-      {({ tier, cover, boxHeight }) => ({
-        menu: (
-          <GameMenu
-            code={room.code}
-            canEnd={room.youId === room.hostId && game.phase !== 'gameOver'}
-          />
-        ),
-        stage: (
-          <Stage
-            game={game}
-            roster={room.seats}
-            shot={shot}
-            yourTurn={turnActions(game).length > 0}
-            cover={cover}
-            picking={turn.picking}
-            onBoards={onBoards}
-            onRole={onRole}
-            className="absolute inset-0"
-          />
-        ),
-        tray: (
-          <>
-            <CloseUpHost
-              key={turn.cast?.key ?? turnId}
-              room={room}
+      {({ tier, cover, boxHeight }) => {
+        const captionMoment =
+          moment && moments.cover === 'caption' ? (
+            <MomentPoster
+              key={moment.at}
+              moment={moment}
               game={game}
               tier={tier}
-              boxHeight={boxHeight}
-              kind={closeUp}
-              claimHold={claimHold}
-              pick={turn.pick}
-              onChoose={turn.choose}
-              cast={turn.cast?.vote ?? null}
-              onInvestigationClosed={() => setSeenInvestigation(lastInvestigationIndex(game))}
+              onDone={moments.skip}
             />
-            <MomentHost game={game} tier={tier} queue={moments} />
-          </>
-        ),
-        banner: (
-          <TurnBanner
-            tier={tier}
-            game={game}
-            moment={
-              moment && moments.cover === 'caption' ? (
-                <MomentPoster
-                  key={moment.at}
-                  moment={moment}
-                  game={game}
-                  tier={tier}
-                  onDone={moments.skip}
-                />
-              ) : null
-            }
-          />
-        ),
-        caption: (
-          <CaptionFade
-            tier={tier}
-            game={game}
-            hostId={room.hostId}
-            primary={
-              commit ? (
-                <PrimaryAction
-                  tier={tier}
-                  game={game}
-                  hostId={room.hostId}
-                  pick={turn.pick}
-                  onAccepted={turn.clear}
-                />
-              ) : null
-            }
-          />
-        ),
-        log: <GameLog game={game} />,
-        sheets: <BoardsPanel ref={boards} board={game.board} tier={tier} />,
-      })}
+          ) : null;
+        const onTable = tier !== 'compact';
+        return {
+          menu: (
+            <GameMenu
+              code={room.code}
+              canEnd={room.youId === room.hostId && game.phase !== 'gameOver'}
+            />
+          ),
+          stage: (
+            <Stage
+              game={game}
+              roster={room.seats}
+              shot={shot}
+              yourTurn={turnActions(game).length > 0}
+              cover={cover}
+              picking={turn.picking}
+              onBoards={onBoards}
+              onRole={onRole}
+              cue={onTable ? { tier, moment: captionMoment } : null}
+              className="absolute inset-0"
+            />
+          ),
+          tray: (
+            <>
+              <CloseUpHost
+                key={turn.cast?.key ?? turnId}
+                room={room}
+                game={game}
+                tier={tier}
+                boxHeight={boxHeight}
+                kind={closeUp}
+                claimHold={claimHold}
+                pick={turn.pick}
+                onChoose={turn.choose}
+                cast={turn.cast?.vote ?? null}
+                onInvestigationClosed={() => setSeenInvestigation(lastInvestigationIndex(game))}
+              />
+              <MomentHost game={game} tier={tier} queue={moments} />
+            </>
+          ),
+          banner: (
+            <TurnBanner
+              tier={tier}
+              game={game}
+              face={onTable ? 'live' : 'hud'}
+              moment={onTable ? null : captionMoment}
+            />
+          ),
+          caption: (
+            <CaptionFade
+              tier={tier}
+              game={game}
+              hostId={room.hostId}
+              primary={
+                commit ? (
+                  <PrimaryAction
+                    tier={tier}
+                    game={game}
+                    hostId={room.hostId}
+                    pick={turn.pick}
+                    onAccepted={turn.clear}
+                  />
+                ) : null
+              }
+            />
+          ),
+          log: <GameLog game={game} />,
+          sheets: <BoardsPanel ref={boards} board={game.board} tier={tier} />,
+        };
+      }}
     </GameFrame>
   );
 }
