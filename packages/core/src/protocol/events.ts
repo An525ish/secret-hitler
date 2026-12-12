@@ -61,11 +61,13 @@ export interface JoinResult {
 /** Public names and characters already seated. No tokens, roles, or connection ids. */
 export interface PeekResult {
   code: string;
-  seats: readonly { name: string; avatar: number }[];
+  /** A game is running: new players can't join until it ends. */
+  playing: boolean;
+  seats: readonly { name: string; avatar: number; host: boolean }[];
 }
 
 /** Why the server stopped sending this connection views. Rooms are in memory: a restart ends them. */
-export type RoomClosedReason = 'kicked' | 'openedElsewhere' | 'serverRestart';
+export type RoomClosedReason = 'kicked' | 'openedElsewhere' | 'serverRestart' | 'closedByAdmin';
 
 type Intent<S extends z.ZodType, R = undefined> = (
   payload: z.input<S>,

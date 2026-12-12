@@ -11,6 +11,7 @@ export default function GlobalError({ retry }: { error: unknown; retry: () => vo
       <body>
         <title>Something broke · Secret Hitler</title>
         <ErrorScreen
+          kicker="Error"
           title="Something broke"
           body="Try again. Your seat is saved, so you can rejoin the room."
         >

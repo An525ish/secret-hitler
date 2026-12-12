@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { ADMIN_TOKEN } from './test/helpers/admin';
 
 const SERVER_PORT = 4100;
 const WEB_PORT = 3100;
@@ -27,7 +28,11 @@ export default defineConfig({
     : [
         {
           command: 'node ../server/src/index.ts',
-          env: { PORT: String(SERVER_PORT), WEB_ORIGIN: `http://localhost:${WEB_PORT}` },
+          env: {
+            PORT: String(SERVER_PORT),
+            WEB_ORIGIN: `http://localhost:${WEB_PORT}`,
+            ADMIN_TOKEN,
+          },
           url: `http://localhost:${SERVER_PORT}/healthz`,
           reuseExistingServer: false,
         },

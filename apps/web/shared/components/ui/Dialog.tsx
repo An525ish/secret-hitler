@@ -8,7 +8,7 @@ type Props = {
   onClose: () => void;
   title: string;
   description?: string;
-  /** Decorative header above the title (an icon medallion). */
+  /** Decorative header under the title plate (an icon medallion). */
   art?: ReactNode;
   /**
    * No panel: the caller draws the surface and the visible heading, and the title and
@@ -25,6 +25,19 @@ type Props = {
   /** Stays open through `closeSheets()`, for something the player must finish (the tutorial). */
   persistent?: boolean;
 };
+
+/**
+ * The lacquer sheet of the role and menu sheets: the title engraved in the crown's plate, a
+ * bottom sheet on phones with its actions in the thumb zone, a centred card `--sheet-w` wide
+ * (28rem) from 40rem. Its own side and foot padding is the edge a tap never closes it from.
+ */
+const SHEET = cn(
+  'record-sheet dialog-sheet m-auto flex-col overflow-hidden text-paper open:flex',
+  'backdrop:[backdrop-filter:none]',
+  'w-full max-w-full max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] max-sm:mb-0',
+  'px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]',
+  'sm:w-[min(100%-2rem,var(--sheet-w,28rem))]',
+);
 
 /** Asks every open sheet to close the way Escape would, so each owner's state follows. */
 export function closeSheets(): void {
@@ -77,26 +90,28 @@ export function Dialog(props: Props) {
         onClose();
       }}
       onClick={(e) => isBackdropClick(e) && onClose()}
-      className={cn(
-        bare
-          ? 'm-auto border-0 bg-transparent p-0 text-paper'
-          : 'm-auto w-[min(100%-2rem,28rem)] rounded-sheet border border-ink-700 bg-ink-900 p-6 text-paper shadow-sheet',
-        className,
-      )}
+      className={cn(bare ? 'm-auto border-0 bg-transparent p-0 text-paper' : SHEET, className)}
     >
-      {art}
-      <h2
-        id={titleId}
-        className={bare ? 'sr-only' : 'font-display text-2xl font-bold tracking-wide uppercase'}
-      >
-        {title}
+      <h2 id={titleId} className={bare ? 'sr-only' : '-mx-5 shrink-0 tray-title'}>
+        {bare ? title : <span>{title}</span>}
       </h2>
+      {art}
       {description && (
-        <p id={descriptionId} className={bare ? 'sr-only' : 'mt-2 text-paper-muted'}>
+        <p
+          id={descriptionId}
+          className={bare ? 'sr-only' : 'pt-2 text-center text-pretty text-paper-muted'}
+        >
           {description}
         </p>
       )}
-      {children && (bare ? children : <div className="mt-6">{children}</div>)}
+      {children &&
+        (bare ? (
+          children
+        ) : (
+          <div className="-mx-5 min-h-0 overflow-y-auto overscroll-contain px-5 pt-5 pb-1">
+            {children}
+          </div>
+        ))}
     </dialog>
   );
 }

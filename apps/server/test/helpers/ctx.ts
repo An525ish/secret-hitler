@@ -11,16 +11,24 @@ export interface TestCtx {
   /** Every broadcast, in order. */
   changes: { code: string; version: number }[];
   closed: { connectionId: string; reason: RoomClosedReason }[];
+  /** Every metrics call, in order: `roomCreated`, `gameStarted`, `gameFinished:<reason>`. */
+  counted: string[];
 }
 
 export function makeCtx(limits: Partial<Limits> = {}): TestCtx {
   const changes: TestCtx['changes'] = [];
   const closed: TestCtx['closed'] = [];
+  const counted: string[] = [];
   const ctx: Ctx = {
     store: createMemoryStore(),
     notify: {
       roomChanged: (room) => changes.push({ code: room.code, version: room.version }),
       connectionClosed: (connectionId, reason) => closed.push({ connectionId, reason }),
+    },
+    metrics: {
+      roomCreated: () => counted.push('roomCreated'),
+      gameStarted: () => counted.push('gameStarted'),
+      gameFinished: (reason) => counted.push(`gameFinished:${reason}`),
     },
     rng: createSeededRng(1),
     limits: {
@@ -29,10 +37,11 @@ export function makeCtx(limits: Partial<Limits> = {}): TestCtx {
       idleMs: 5_000,
       rate: { capacity: 1_000, refillPerSec: 1_000 },
       ipRate: { capacity: 1_000, refillPerSec: 1_000 },
+      adminRate: { capacity: 1_000, refillPerSec: 1_000 },
       ...limits,
     },
   };
-  return { ctx, changes, closed };
+  return { ctx, changes, closed, counted };
 }
 
 export interface SeededPlayer extends Identity {

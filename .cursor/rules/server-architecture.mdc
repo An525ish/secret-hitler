@@ -13,8 +13,9 @@ The server is a thin, authoritative shell around `packages/core`. Game rules liv
 ```
 apps/server/src/
   index.ts            boot from env, listen, graceful shutdown, process-level error logging
-  server.ts           createServer(env, limits): http (/healthz) + io + ctx + idle sweeper. Used by index.ts and tests
+  server.ts           createServer(env, limits): http (/healthz, /admin) + io + ctx + sweeper, sampler. Used by index.ts and tests
   config/env.ts       loadEnv(): the only reader of process.env (zod, fails fast)
+  http/admin.ts       admin routes: token check, CORS for WEB_ORIGIN, per-IP rate limit, JSON out. One service call each
   socket/
     index.ts          io options (CORS, max payload), per-connection setup, disconnect hook
     intent.ts         onIntent(): rate limit → zod parse → handler → exactly one ack
@@ -29,7 +30,10 @@ apps/server/src/
     characters.ts     one character per seat: first free on join, lobby change
     presence.ts       disconnect, grace timers, host handover, idle sweep, shutdown notice
     game.ts           start, playAction, end
+    admin.ts          overview, room list, close a room for the admin panel (counts and names, never tokens)
+    metrics.ts        counters, minute samples in a 7-day window, chart buckets. Pure, clock injected
   store/roomStore.ts  in-memory RoomStore (swap for Redis when >1 instance)
+  store/statsFile.ts  load and save the metrics window (zod-checked, write to temp then rename)
   types/index.ts      Room, Seat, Identity, Ctx, Notifier, Limits, RoomStore
   utils/              ids.ts, errors.ts (ServiceError), logger.ts, safely.ts (guarded timer callbacks)
 ```
@@ -39,6 +43,7 @@ apps/server/src/
 | Layer | Does | Must NOT |
 |---|---|---|
 | `socket/handlers` | Map an intent to one service call; set/clear `socket.data.identity` | Game rules, touch store, emit |
+| `http/admin.ts` | Authenticate, map a route to one service call, write JSON | Touch the store, return seat tokens or connection ids |
 | `services` | Authorization, orchestration, call the engine, `commit()` | Import `socket.io` or know about sockets (they get an opaque `connectionId`) |
 | `store` | Read/write rooms | Rules, emitting |
 | `socket/emit.ts` | Build a `RoomView` per seat via `project()` and emit it | Mutate state |

@@ -14,8 +14,8 @@ type Props = {
    * front row, the rest share the horseshoe, alternating left and right back to the rostrum.
    */
   benches: readonly (Occupant | null)[];
-  /** Your seat at the front: your character (`null` while unknown) and its nameplate text. */
-  seat: { avatar: number | null; name: string };
+  /** Your seat at the front: your character (`null` while unknown), its nameplate text, and whether you host. */
+  seat: { avatar: number | null; name: string; host?: boolean };
   /** The speaker's lamp on the rostrum. It comes on once when this turns true. */
   lit?: boolean;
   /** The only readable, tappable part: names and controls over the seats. */
@@ -114,7 +114,7 @@ export function Chamber({ benches, seat, lit = true, tags, className }: Props) {
           const spot = spots[i];
           return spot && <Bench key={i} seat={seat} order={i} style={placed(spot)} />;
         })}
-        <YourSeat avatar={seat.avatar} name={seat.name} style={placed(SEAT_SPOT, SEAT_Z)} />
+        <YourSeat {...seat} style={placed(SEAT_SPOT, SEAT_Z)} />
       </div>
       {tags && (
         <ul aria-label={tags.label} className={cn('chamber-enter z-1', tags.className)}>

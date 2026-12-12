@@ -41,17 +41,27 @@ describe('createRoom', () => {
 });
 
 describe('peekRoom', () => {
-  it('returns every seated name and character, nothing else', () => {
+  it('returns every seated name, character and the host, nothing else', () => {
     const { ctx } = makeCtx();
     const host = createRoom(ctx, { name: 'Ana', avatar: 4 }, 'c1');
     joinRoom(ctx, { code: host.code, name: 'Ben', avatar: 7 }, 'c2');
     assert.deepEqual(peekRoom(ctx, { code: host.code }), {
       code: host.code,
+      playing: false,
       seats: [
-        { name: 'Ana', avatar: 4 },
-        { name: 'Ben', avatar: 7 },
+        { name: 'Ana', avatar: 4, host: true },
+        { name: 'Ben', avatar: 7, host: false },
       ],
     });
+  });
+
+  it('says when a game is running, and not once it is over', () => {
+    const { ctx } = makeCtx();
+    const { room, players } = seedRoom(ctx, 5);
+    startGame(ctx, players[0]!);
+    assert.equal(peekRoom(ctx, { code: room.code }).playing, true);
+    room.game!.turn = { phase: 'gameOver', winner: 'liberal', reason: 'liberalPolicies' };
+    assert.equal(peekRoom(ctx, { code: room.code }).playing, false);
   });
 
   it('unknown room code', () => {

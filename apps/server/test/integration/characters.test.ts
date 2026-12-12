@@ -30,7 +30,11 @@ describe('characters are unique in a room', () => {
     const ben = await player();
     const created = unwrap(await request(ana.client, 'room:create', { name: 'Ana', avatar: 4 }));
     const peek = unwrap(await request(ben.client, 'room:peek', { code: created.code }));
-    assert.deepEqual(peek.seats, [{ name: 'Ana', avatar: 4 }]);
+    assert.deepEqual(peek, {
+      code: created.code,
+      playing: false,
+      seats: [{ name: 'Ana', avatar: 4, host: true }],
+    });
     assert.deepEqual(await request(ben.client, 'room:peek', { code: 'ZZZZ' }), {
       ok: false,
       code: 'roomNotFound',

@@ -50,6 +50,7 @@ apps/web/
     how-to-play/             rules page (static)
     r/[code]/                the room
     dev/ui/                  design gallery (404 in production)
+    admin/                   operator panel (noindex, never linked)
     error.tsx, global-error.tsx, not-found.tsx
     opengraph-image.tsx, robots.ts, sitemap.ts, llms.txt
     globals.css              Tailwind import and every design token (@theme)
@@ -58,6 +59,7 @@ apps/web/
     game/                    the game screen: stage, camera, frame, close-ups, moments, log, record, replay
     identity/                name, character, sound, seat tokens (persisted store)
     tutorial/                how to play page and the first-game overlay
+    admin/                   token gate, live counts, SVG charts, rooms list with hold-to-close
     design-gallery/          every component in every state, for design work (dev only)
   shared/
     components/ui/           Button, HoldButton, Dialog, Sheet, Toaster, Input, QrCode ...
@@ -98,7 +100,10 @@ Imports only flow down: `app → features → shared → core`. Inside a feature
 | `/how-to-play` | Static                                           | No                               |
 | `/r/[code]`    | Static shell, client room                        | Yes, one socket                  |
 | `/dev/ui`      | Dev only, `notFound()` in prod                   | No                               |
+| `/admin`       | Static shell, client panel; noindex, not linked  | Yes, HTTP polling with the token |
 | Errors, 404    | `error.tsx`, `global-error.tsx`, `not-found.tsx` | No                               |
+
+**The admin panel** ([D30](../decisions.md#d30-an-admin-panel-with-no-database)) asks for the server's `ADMIN_TOKEN` and keeps it in `sessionStorage`, so it goes when the tab closes. It polls `/admin/overview` and `/admin/rooms` every 10 s and `/admin/history` every 60 s, and stops while the tab is hidden. Charts are plain SVG drawn from pure functions in `features/admin/utils/chart.ts` (no chart library): lines for live counts with a gap wherever the server was down, bars for counters, and a tap or hover readout. Closing a room is a `HoldButton`, like every other step you can't undo. A rejected token sends you back to the token form.
 
 `next.config.ts` turns on `cacheComponents` and `partialPrefetching`: pages are prerendered, and only the parts that need the browser hydrate. The room route's shell is static; the room itself is a client component that reads the code from the URL.
 
@@ -111,7 +116,7 @@ Imports only flow down: `app → features → shared → core`. Inside a feature
 ## 6. A room visit, start to finish
 
 1. **Landing.** You pick a name and a character (stored in `identityStore`, persisted). Create sends `room:create` and goes to `/r/CODE`. Join checks the code with `room:peek` (who's in, which characters are taken) and goes to `/r/CODE`.
-2. **Join gate.** `Room` waits for the identity store to load from `localStorage`. If you have a seat token for this code, or just confirmed your name for it, it connects. Otherwise it shows the join form (a shared link lands here).
+2. **Join gate.** `Room` waits for the identity store to load from `localStorage`, showing the room frame meanwhile (header, code tiles, an empty chamber, a screen-reader-only "Connecting" status), so the next screen replaces it without a jump. If you have a seat token for this code, or just confirmed your name for it, it connects. Otherwise it shows the join screen (a shared link lands here). It's laid out like the lobby: the code tiles, "Sam is hosting", and the chamber with everyone already seated (the host wears a brass Host band over their bench, here and in the lobby, at every size), your character at the front desk and your name plate following what you type. `room:peek` refreshes it every 4 seconds; a status line says how many are seated, and a running game or a full room disables Join before you try. The preview is kept in `roomStore`, so the lobby shows the same benches while your join is on its way instead of flashing empty ones.
 3. **Connect.** `useRoomConnection(code)` is the only effect that touches the socket. It resets the room store, connects, and on every `connect` runs `join()`:
    - makes and saves the seat token for this code before the first try (`seatTokenFor`), so a retried join is the same join;
    - sends `room:join { code, name, avatar, seatToken }`;
@@ -121,8 +126,9 @@ Imports only flow down: `app → features → shared → core`. Inside a feature
 4. **Views.** Every `room:view` goes to `roomStore.setView`, which keeps it only if its `version` is newer (`acceptView`). After a rejoin the store expects a fresh view and takes the next one whatever its version, because the server may have restarted its counter.
 5. **Lobby or game.** `view.game` is null: the lobby. Otherwise: the game screen. The lobby stays mounted while connecting, so the view arriving doesn't flash.
 6. **Drops.** On `disconnect` the seat gate closes and a "Connection lost. Reconnecting…" bar shows. Socket.IO reconnects with backoff; the hook also nudges a reconnect when the phone comes back online or the tab becomes visible, instead of waiting out the backoff. Each reconnect runs `join()` again with the same token. If there's still no connection after 10 seconds (first connect or a drop), the bar becomes "Can't reach the server. Check your connection." with **Try again**, while Socket.IO keeps retrying behind it.
-7. **Closed.** `room:closed` (`kicked`, `openedElsewhere`, `serverRestart`) shows a message and stops reconnecting. "Open in another tab" offers "Play in this tab", which takes the seat back.
-8. **Leave.** The lobby's Leave goes home at once, even offline. It sends `room:leave` only if the socket is connected (`sendIfConnected`, which doesn't wait for the seat), so a queued leave can't fire later into the next room you join. If it never arrives, the server's grace timer frees the seat. Leaving, a kick and "Back to home" all use `router.replace('/')`, so Back from home never lands in a room you left.
+7. **Closed.** `room:closed` (`kicked`, `openedElsewhere`, `serverRestart`, `closedByAdmin`) shows a room notice and stops reconnecting. "In another tab" offers "Play in this tab", which takes the seat back; a kick names the host ("Ada removed you.").
+
+**Room notices** (`RoomNotice`, copy in `RoomNotices.tsx`) are every dead end in a room: a closed room, a refused join, a shared link to a room that's gone. They keep the join screen's frame (header, code tiles, chamber) with the chamber dimmed and set by `noticeChamber` to match what happened (a gone room stands empty, a full one has every bench taken, a kicked player's desk is empty while the others stay, a fixable refusal keeps you at your desk), and put the message on a lacquer `record-sheet` card whose `tray-title` plate is the page's `<h1>`. 8. **Leave.** The lobby's Leave goes home at once, even offline. It sends `room:leave` only if the socket is connected (`sendIfConnected`, which doesn't wait for the seat), so a queued leave can't fire later into the next room you join. If it never arrives, the server's grace timer frees the seat. Leaving, a kick and "Back home" all use `router.replace('/')`, so Back from home never lands in a room you left.
 
 **Two tabs share one profile.** `identityStore` persists to `localStorage` and rehydrates when another tab writes it (the `storage` event). Without that, a stale tab saving a name change would write back its old seat list and erase the seat token this tab is playing with.
 
@@ -206,15 +212,15 @@ The server already strips what this seat may not see. The client adds the table-
 
 ## 13. Errors and odd states
 
-| Situation                    | What the player sees                                                                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Join refused                 | The reason in plain words ("Room not found. Check the code.") with Back, Retry or Change name as fits.                                      |
-| Connection lost              | A bar: "Connection lost. Reconnecting…". Moves wait for the seat.                                                                           |
-| Server unreachable           | After 10 s: "Can't reach the server. Check your connection." with Try again. Retries keep running behind it.                                |
-| Kicked / other tab / restart | A closed screen with what happened and what to do.                                                                                          |
-| A move fails                 | A toast with what to do next.                                                                                                               |
-| A render crashes             | `error.tsx` ("Something broke. Try again. Your seat is saved, so you can rejoin the room."); `global-error.tsx` if the layout itself fails. |
-| Unknown route                | `not-found.tsx`.                                                                                                                            |
+| Situation                    | What the player sees                                                                                                                                                                                                                     |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Join refused                 | The reason in plain words ("Room not found. Check the code.") with Back, Retry or Change name as fits.                                                                                                                                   |
+| Connection lost              | A bar: "Connection lost. Reconnecting…". Moves wait for the seat.                                                                                                                                                                        |
+| Server unreachable           | After 10 s: "Can't reach the server. Check your connection." with Try again. Retries keep running behind it.                                                                                                                             |
+| Kicked / other tab / restart | A closed screen with what happened and what to do.                                                                                                                                                                                       |
+| A move fails                 | A toast with what to do next.                                                                                                                                                                                                            |
+| A render crashes             | `error.tsx` ("Something broke. Try again. Your seat is saved, so you can rejoin the room."); `global-error.tsx` if the layout itself fails. Both use `ErrorScreen`, styled like the 404 (a brass "Error" kicker, the last word in foil). |
+| Unknown route                | `not-found.tsx`.                                                                                                                                                                                                                         |
 
 ## 14. Security model
 
@@ -240,10 +246,10 @@ The client is untrusted by design: the server checks every intent, takes `actorI
 
 ## 16. Tests
 
-| Kind        | Tool                        | What                                                                                                                                                                                                                    |
-| ----------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit        | `node:test` + `node:assert` | Pure utils and stores: camera shots, framing on every screen size, log lines, the Register, claims, view acceptance, error copy, URLs. 289 tests.                                                                       |
-| Integration | Playwright                  | A real game server and a production web build on their own ports: full games, rooms, reconnects, dialogs, claims, the cinematic camera, sound, tutorial, errors, plus the built bundles and security headers. 11 specs. |
+| Kind        | Tool                        | What                                                                                                                                                                                                                                                                 |
+| ----------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit        | `node:test` + `node:assert` | Pure utils and stores: camera shots, framing on every screen size, log lines, the Register, claims, view acceptance, error copy, URLs, admin chart maths and API errors. 307 tests.                                                                                  |
+| Integration | Playwright                  | A real game server and a production web build on their own ports: full games, rooms, joining from a shared link, reconnects, dialogs, claims, the cinematic camera, sound, tutorial, errors, the admin panel, plus the built bundles and security headers. 13 specs. |
 
 - Test helpers build views with the **real engine** from `@secret-hitler/core`, so a protocol change breaks tests at once instead of passing on stale fixtures.
 - **No React rendering library** (no Testing Library, no jsdom). Logic lives in pure functions and is unit-tested; anything that needs a browser is tested in a real browser. See [D29](../decisions.md#d29-tests-without-a-rendering-library).

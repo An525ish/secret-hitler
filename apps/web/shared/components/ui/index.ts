@@ -7,6 +7,7 @@ export { ErrorScreen, HOME_LINK } from './ErrorScreen';
 export { HoldButton, HoldHint } from './HoldButton';
 export { Input, INPUT_BASE } from './Input';
 export { OfficeTag } from './OfficeTag';
+export { PortraitMedallion } from './PortraitMedallion';
 export { QrCode } from './QrCode';
 export { Sheet } from './Sheet';
 export { InputModality } from './InputModality';

@@ -44,7 +44,7 @@ export function BoardsPanel({ board, tier, ref }: Props) {
       onExited={exited}
       title="Board"
       description={piles(board)}
-      className="w-[min(100%-1rem,34rem)] p-5"
+      className="[--sheet-w:34rem]"
     >
       {/* Mounted from opening until it has left: showing a hidden board would replay every stamp. */}
       {mounted && (

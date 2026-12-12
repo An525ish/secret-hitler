@@ -37,8 +37,8 @@ test('takenFromPeek: every seated character before you join', () => {
   assert.deepEqual(
     [
       ...takenFromPeek([
-        { name: 'Ana', avatar: 4 },
-        { name: 'Ben', avatar: 0 },
+        { name: 'Ana', avatar: 4, host: true },
+        { name: 'Ben', avatar: 0, host: false },
       ]),
     ],
     [

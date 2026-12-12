@@ -15,6 +15,7 @@ export function startGame(ctx: Ctx, identity: Identity): void {
     room.seats.map(({ id, name }) => ({ id, name })),
     ctx.rng,
   );
+  ctx.metrics.gameStarted();
   logger.info('game started', { code: room.code, players: room.seats.length });
   commit(ctx, room);
 }
@@ -27,6 +28,7 @@ export function playAction(ctx: Ctx, identity: Identity, payload: GameActionPayl
 
   room.game = apply(room.game, { ...payload, actorId: identity.playerId }, ctx.rng);
   if (room.game.turn.phase === 'gameOver') {
+    ctx.metrics.gameFinished(room.game.turn.reason);
     logger.info('game over', {
       code: room.code,
       winner: room.game.turn.winner,

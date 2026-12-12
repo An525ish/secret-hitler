@@ -22,12 +22,14 @@ apps/web/
     page.tsx              landing (server component, static)
     how-to-play/page.tsx  static
     r/[code]/page.tsx     room: lobby + game (renders the feature's client entry, which reads the code)
+    admin/page.tsx        operator panel (noindex, disallowed in robots, never linked)
     globals.css           Tailwind import, @theme tokens, base layer, imports of shared/styles
   features/
     identity/   name + avatar, seat tokens in localStorage
     room/       socket connection lifecycle, room store, join/leave, lobby UI
     game/       stage (chamber + camera), frame (policy rails, menu, caption fade), close-ups, moments, claims, log
     tutorial/   how-to-play content, first-game overlay
+    admin/      /admin operator panel: token gate, live counts, SVG charts, rooms table (never linked, noindex)
     design-gallery/  every component in every state for /dev/ui (dev only, 404 in production, never linked)
       <feature>/
         components/   hooks/   stores/   utils/
