@@ -184,7 +184,6 @@
   }
   dialog::backdrop {
     background: oklch(0 0 0 / 0.7);
-    backdrop-filter: blur(4px);
   }
 
   /* `motion-essential` keeps transitions that carry meaning (e.g. hold-to-confirm progress). */

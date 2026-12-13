@@ -33,7 +33,6 @@ type Props = {
  */
 const SHEET = cn(
   'record-sheet dialog-sheet m-auto flex-col overflow-hidden text-paper open:flex',
-  'backdrop:[backdrop-filter:none]',
   'w-full max-w-full max-h-[calc(100dvh-env(safe-area-inset-top)-1rem)] max-sm:mb-0',
   'px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]',
   'sm:w-[min(100%-2rem,var(--sheet-w,28rem))]',

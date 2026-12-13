@@ -230,14 +230,6 @@
     }
   }
 }
-
-/* The game's dialogs dim the floor without a backdrop blur, which repaints the whole stage. */
-@utility game-screen {
-  & dialog::backdrop {
-    backdrop-filter: none;
-  }
-}
-
 /*
  * Tilt to peek. The row gives depth; the card lies back until held, then tilts up toward you,
  * taking about 84% of its height in place so it never covers the line over the tray's move.

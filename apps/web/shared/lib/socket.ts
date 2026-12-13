@@ -11,9 +11,9 @@ import {
 import { serverUrl } from '../utils/urls';
 import { createGate } from './sessionGate';
 
-export type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
+type GameSocket = Socket<ServerToClientEvents, ClientToServerEvents>;
 export type RequestErrorCode = ErrorCode | 'timeout';
-export type RequestResult<E extends ClientEvent> = IntentResult<E> | { ok: false; code: 'timeout' };
+type RequestResult<E extends ClientEvent> = IntentResult<E> | { ok: false; code: 'timeout' };
 
 const ACK_TIMEOUT_MS = 8000;
 /** How long a move waits for the seat to come back after a drop before it gives up. */

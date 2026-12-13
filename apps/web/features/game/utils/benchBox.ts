@@ -1,10 +1,10 @@
 import type { Orientation } from './seats.ts';
 
 /** The camera box (`stage-box`) in px. */
-export type BoxPx = { width: number; height: number };
+type BoxPx = { width: number; height: number };
 
 /** How far a bench reaches from its point (its tile's centre), in px, before the label scale. */
-export type Extent = { left: number; right: number; top: number; bottom: number };
+type Extent = { left: number; right: number; top: number; bottom: number };
 
 const REM = 16;
 /** `--you` on your bench's tile. */

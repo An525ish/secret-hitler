@@ -1,7 +1,7 @@
 import { MAX_PLAYERS, MIN_PLAYERS, type PeekResult } from '@secret-hitler/core';
 
 /** The join screen's one status line, and whether Join can go through. */
-export type JoinStatus = { line: string; open: boolean };
+type JoinStatus = { line: string; open: boolean };
 
 /** What a shared link finds: how many are seated, or why you can't join right now. */
 export function joinStatus(peek: PeekResult | null): JoinStatus {

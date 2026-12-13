@@ -25,7 +25,7 @@ function startGrace(ctx: Ctx, room: Room, playerId: PlayerId): void {
 }
 
 /** Lobby: free the seat. Mid-game: keep the seat, but don't leave the room without a host. */
-export function graceExpired(ctx: Ctx, code: string, playerId: PlayerId): void {
+function graceExpired(ctx: Ctx, code: string, playerId: PlayerId): void {
   const room = ctx.store.get(code);
   if (!room) return;
   room.graceTimers.delete(playerId);

@@ -7,7 +7,6 @@ import {
   SITE_NAME,
   absoluteUrl,
   buildTitle,
-  faqJsonLd,
   llmsTxt,
   pageSeoForPath,
   siteOrigin,
@@ -42,13 +41,6 @@ describe('seo helpers', () => {
     const origin = siteOrigin();
     assert.equal(absoluteUrl('/'), origin);
     assert.equal(absoluteUrl('/how-to-play'), `${origin}/how-to-play`);
-  });
-
-  it('emits FAQPage JSON-LD with real answers', () => {
-    const faq = faqJsonLd();
-    assert.equal(faq['@type'], 'FAQPage');
-    const entities = faq.mainEntity as unknown[];
-    assert.ok(entities.length >= 4);
   });
 
   it('llms.txt names the product and private routes', () => {

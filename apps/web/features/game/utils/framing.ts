@@ -27,7 +27,7 @@ import {
   type Point,
 } from './seats.ts';
 
-export { labelScale, type Bench } from './fitting.ts';
+export { labelScale } from './fitting.ts';
 
 /**
  * The camera's box (`stage-box`): the stage between the corner row, the policy rails and the
@@ -64,7 +64,7 @@ export type Framing = {
 
 export type Transition = 'none' | 'move' | 'cut';
 
-export type TransitionInput = {
+type TransitionInput = {
   prev: Shot | null;
   next: Shot;
   /** The viewer has a turn move: `turnActions(game).length > 0`. Claims alone don't count. */

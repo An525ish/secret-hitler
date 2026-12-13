@@ -85,7 +85,7 @@ export const SHORT_BOX = 360;
  * a policy card (`card`). Phones scale with the box; wider tiers sit at the CSS caps (12rem
  * ballots, 7.5rem-wide cards; the peek's are 7rem, the veto's backs 5.5rem).
  */
-export const TRAY_OBJECT = {
+const TRAY_OBJECT = {
   ballot: (h: number, tier: Tier) => (tier === 'compact' ? clamp(0.28 * h, 112, 168) : 192),
   card: (h: number, tier: Tier) => (tier === 'compact' ? clamp(0.27 * h, 112, 168) : 168),
 } as const;

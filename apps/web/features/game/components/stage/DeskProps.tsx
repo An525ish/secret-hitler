@@ -139,7 +139,7 @@ export function DeskDossier() {
 }
 
 /** Your sealed role on the front of your desk. The button over it is in `SeatLayer`. */
-export function RoleEnvelope() {
+export function DeskEnvelope() {
   return (
     <span
       aria-hidden

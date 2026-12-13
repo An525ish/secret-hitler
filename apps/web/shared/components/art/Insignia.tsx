@@ -16,10 +16,10 @@ export type { InsigniaName };
 export const INSIGNIA = { medal: 8.6, glyph: 11.5, laurel: 17, stroke: 1.15 } as const;
 
 /** A line `stroke` units wide, in the 24-unit box of a glyph drawn `size` wide. */
-export const strokeFor = (size: number, stroke: number = INSIGNIA.stroke) => (stroke * 24) / size;
+const strokeFor = (size: number, stroke: number = INSIGNIA.stroke) => (stroke * 24) / size;
 
 /** One insignia in its 24-unit box: struck shadow, foil, then the engraved groove. */
-export function Engraving({ p, name, stroke }: { p: string; name: InsigniaName; stroke: number }) {
+function Engraving({ p, name, stroke }: { p: string; name: InsigniaName; stroke: number }) {
   const { lines, solids, grooves } = ART[name];
   const foil = `url(#${p}-ifoil)`;
   return (
@@ -39,7 +39,7 @@ export function Engraving({ p, name, stroke }: { p: string; name: InsigniaName; 
 }
 
 /** A bronze medallion centred on the origin: a foil rim, a beaded ring and an engraved ring. */
-export function Medal({ p }: { p: string }) {
+function Medal({ p }: { p: string }) {
   const rad = INSIGNIA.medal;
   return (
     <g>

@@ -19,7 +19,7 @@ type Props = {
 
 /** A bottom sheet on phones; from 40rem a centred dossier, the head beside the rounds. */
 const SHEET = cn(
-  'record-sheet overflow-hidden flex-col open:flex backdrop:[backdrop-filter:none]',
+  'record-sheet overflow-hidden flex-col open:flex',
   'w-full max-w-full max-h-[min(92dvh,44rem)] max-sm:mb-0',
   'sm:w-[min(100%-2rem,48rem)] sm:max-h-[min(88dvh,46rem)]',
 );

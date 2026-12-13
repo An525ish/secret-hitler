@@ -10,7 +10,7 @@ import type { Moment } from './moments.ts';
 import { nameOf } from './view.ts';
 
 /** What the enacted policy sets off, on its medallion: a power, chaos skipping it, or the win. */
-export type RegisterNext = {
+type RegisterNext = {
   insignia: Power | 'laurel';
   line: string;
   /** Chaos filled a power slot, so nobody uses it. */
@@ -18,7 +18,7 @@ export type RegisterNext = {
 };
 
 /** The Assembly Register's proclamation for one enactment. Public log facts only. */
-export type Register = {
+type Register = {
   /** Engraved on the crown's plate. */
   kicker: string;
   /** One sentence naming who passed it. */

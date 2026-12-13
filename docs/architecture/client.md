@@ -294,6 +294,6 @@ The web app is static files and client code on Vercel's CDN, so more players cos
 
 ## 20. Where the client is going
 
-The December 2026 review's fixes are in (see its status block in [reviews/2026-12-web.md](../reviews/2026-12-web.md)). Still open from it, to do while touching each area: checking the room code before joining (W6), one join loop per reconnect (W7), moving the Register's rule lookups into core's log entry (W11), dead code and duplication (W14), the stylesheet tidy (W19), and the lighter barrels for `/how-to-play`.
+The December 2026 review's fixes are in (see its status block in [reviews/2026-12-web.md](../reviews/2026-12-web.md)). Still open from it, to do while touching each area: checking the room code before joining (W6), one join loop per reconnect (W7), moving the Register's rule lookups into core's log entry (W11), duplication (the rest of W14), the stylesheet tidy (the rest of W19), and the lighter barrels for `/how-to-play`.
 
 Later, in [roadmap.md](../roadmap.md): the restart snapshot (the client already rejoins, so it only needs the "server restarted" copy to go away), table mode as a shared TV board, and installable PWA polish.

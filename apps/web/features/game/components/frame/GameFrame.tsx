@@ -89,7 +89,7 @@ export function GameFrame({ closeUp, phase, board, onBoards, children, overlay }
   return (
     <div
       ref={ref}
-      className="relative h-dvh overflow-hidden bg-ink-950 game-screen [container-type:size]"
+      className="relative h-dvh overflow-hidden bg-ink-950 [container-type:size]"
       style={
         {
           '--hud-top': `calc(${chrome.top} + env(safe-area-inset-top))`,

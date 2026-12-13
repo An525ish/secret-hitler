@@ -16,7 +16,7 @@ export type Primary = { label: string; hold: HoldKind; variant: 'primary' | 'dan
   { disabled: true; intent: null } | { disabled: false; intent: PrimaryIntent }
 );
 
-export type PrimaryInput = { game: PlayerView; hostId: PlayerId; pick: TurnPick };
+type PrimaryInput = { game: PlayerView; hostId: PlayerId; pick: TurnPick };
 
 type Style = Pick<Primary, 'hold' | 'variant'>;
 

@@ -36,10 +36,6 @@ export const SITE_KEYWORDS = [
 /** Default share image path (served by app/opengraph-image.tsx). */
 export const DEFAULT_OG_IMAGE_PATH = '/opengraph-image' as const;
 
-export const TWITTER_HANDLE = '' as const;
-
-export const SEO_LOCALE = 'en_IN' as const;
-
 export type RobotsDirective =
   'index, follow' | 'noindex, nofollow' | 'noindex, follow' | 'index, nofollow';
 
@@ -90,9 +86,9 @@ export const PUBLIC_PAGES: readonly PageSeo[] = [
   },
 ] as const;
 
-export const PRIVATE_ROBOTS: RobotsDirective = 'noindex, nofollow';
+const PRIVATE_ROBOTS: RobotsDirective = 'noindex, nofollow';
 
-export const SITE_NAV_LINKS = [
+const SITE_NAV_LINKS = [
   {
     name: 'How to play',
     path: '/how-to-play',
@@ -124,39 +120,6 @@ export const pageSeoForPath = (pathname: string): PageSeo => {
 
   return { ...DEFAULT_PAGE_SEO, path: pathname, robots: 'noindex, follow' };
 };
-
-export const SEO_FAQS = [
-  {
-    question: 'What is this?',
-    answer:
-      'A free browser version of Secret Hitler for 5 to 10 friends. Share a room code, sit at the table on your own phone, and play the full game: elections, policies, powers, and claims.',
-  },
-  {
-    question: 'Do I need an account?',
-    answer:
-      'No. Open the site, create or join a room, pick a name and character, and play. Nothing to sign up for.',
-  },
-  {
-    question: 'How many players?',
-    answer:
-      '5 to 10. Everyone needs their own phone or browser tab. The host starts when the table is full enough.',
-  },
-  {
-    question: 'Is it free?',
-    answer:
-      'Yes. No ads, no payments, ever. The game is CC BY-NC-SA 4.0 by Goat, Wolf & Cabbage. This site is non-commercial.',
-  },
-  {
-    question: 'Are games saved?',
-    answer:
-      "Rooms live in the server's memory while you play. When the room goes idle or the server restarts, that table is gone. There is no account history.",
-  },
-  {
-    question: 'Where are the official rules?',
-    answer:
-      'Open How to play on this site for a short version. The full printed rules are on secrethitler.com from Goat, Wolf & Cabbage.',
-  },
-] as const;
 
 export const organizationJsonLd = (): Record<string, unknown> => ({
   '@context': 'https://schema.org',
@@ -202,19 +165,6 @@ export const webAppJsonLd = (): Record<string, unknown> => ({
     'Private rooms, not indexed',
     'Free, no ads, no payments',
   ],
-});
-
-export const faqJsonLd = (): Record<string, unknown> => ({
-  '@context': 'https://schema.org',
-  '@type': 'FAQPage',
-  mainEntity: SEO_FAQS.map((item) => ({
-    '@type': 'Question',
-    name: item.question,
-    acceptedAnswer: {
-      '@type': 'Answer',
-      text: item.answer,
-    },
-  })),
 });
 
 export const breadcrumbJsonLd = (

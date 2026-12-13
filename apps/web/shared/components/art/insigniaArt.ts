@@ -4,7 +4,7 @@ import type { Power } from '@secret-hitler/core';
 export type InsigniaName = Power | 'laurel' | 'veto' | 'menu' | 'log';
 
 /** One insignia's geometry in a 24-unit box: foil lines, foil solids, and extra engraved grooves. */
-export type Art = { lines?: string; solids?: string; grooves?: string };
+type Art = { lines?: string; solids?: string; grooves?: string };
 type Pt = readonly [number, number];
 
 export const r = (n: number) => Math.round(n * 100) / 100;

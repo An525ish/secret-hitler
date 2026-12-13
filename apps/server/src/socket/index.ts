@@ -20,7 +20,7 @@ export function createSocketServer(httpServer: HttpServer, origins: string[]): G
   });
 }
 
-export interface ConnectionOptions {
+interface ConnectionOptions {
   ipBuckets: BucketPool;
   trustedProxies: number;
 }

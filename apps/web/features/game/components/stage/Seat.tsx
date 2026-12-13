@@ -5,7 +5,7 @@ import { Badge } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import { haptic } from '@/shared/utils/haptics';
 import type { BenchLamp, Desk, SeatPick } from '../../utils/benches';
-import { DeskBallot, DeskBox, DeskDossier, DeskSign, RoleEnvelope } from './DeskProps';
+import { DeskBallot, DeskBox, DeskDossier, DeskSign, DeskEnvelope } from './DeskProps';
 
 /** Everything one bench draws, as plain data, so a bench re-renders only when its own changes. */
 export type Bench = {
@@ -128,7 +128,7 @@ function Seated({ bench }: { bench: Bench }) {
       {lamp.drape && (
         <span className={cn('bench-drape', lamp.drape === 'fresh' && 'bench-drape-in')} />
       )}
-      {desk.envelope && <RoleEnvelope />}
+      {desk.envelope && <DeskEnvelope />}
     </span>
   );
 }

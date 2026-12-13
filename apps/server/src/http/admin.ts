@@ -17,7 +17,7 @@ import { ServiceError } from '../utils/errors.ts';
 const FAILED_AUTH_COST = 10;
 const CLOSE_PATH = /^\/admin\/rooms\/([^/]+)\/close$/;
 
-export interface AdminDeps {
+interface AdminDeps {
   ctx: Ctx;
   metrics: Metrics;
   token: string;
