@@ -33,8 +33,7 @@ export { labelScale } from './fitting.ts';
  * The camera's box (`stage-box`): the stage between the corner row, the policy rails and the
  * caption, `width` × `height` px. `cover` is the fraction of its height a close-up hides (0 when
  * none). `above` is the px of stage over the box (the corner row), `left` and `right` the px
- * beside it (under the rails), out to the screen's edges. `badges`: the benches wear their role
- * badges (game over).
+ * beside it (under the rails), out to the screen's edges.
  */
 export type Viewport = {
   orientation: Orientation;
@@ -44,7 +43,6 @@ export type Viewport = {
   above?: number;
   left?: number;
   right?: number;
-  badges?: boolean;
 };
 
 /**
@@ -147,7 +145,6 @@ export function benchesOf(seats: Map<PlayerId, Point>, viewport: Viewport): Benc
     const reach = benchExtent(orientation, { width, height }, gap, {
       y: at.y,
       you: i === 0,
-      badge: viewport.badges === true,
     });
     return {
       id,

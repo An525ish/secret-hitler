@@ -41,11 +41,11 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
 
     await playUntil(phones, () => host.getByRole('heading', { name: WINNER }).isVisible());
 
-    const skip = host.getByRole('button', { name: 'Skip', exact: true });
-    await expect(skip, 'the win plays as a big moment').toBeVisible();
-    await expect(skip, 'keyboard players land on Skip').toBeFocused();
-    await skip.click();
-    await expect(skip, 'tap to skip').toBeHidden();
+    const go = host.getByRole('button', { name: 'Continue', exact: true });
+    await expect(go, 'the win plays as a big moment').toBeVisible({ timeout: 15_000 });
+    await expect(go, 'keyboard players land on Continue').toBeFocused();
+    await go.click();
+    await expect(go).toBeHidden();
 
     for (const phone of phones) {
       await expect(phone.getByRole('heading', { name: WINNER })).toBeVisible();

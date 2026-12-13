@@ -5,7 +5,7 @@ import type { PlayerView } from '@secret-hitler/core';
 import { ROLE_META } from '@/shared/constants/game';
 import { cn } from '@/shared/utils/cn';
 import type { Tier } from '../../utils/camera';
-import { MOMENT_STAGE, type Moment, type MomentPosterProps } from '../../utils/moments';
+import { MOMENT_MS, MOMENT_STAGE, type Moment, type MomentPosterProps } from '../../utils/moments';
 import { nameOf } from '../../utils/view';
 import { MomentBody } from './MomentBody';
 
@@ -39,14 +39,16 @@ function lineFor(moment: Moment, game: PlayerView): string {
 
 /**
  * THE SLOT: what a big moment looks like. `full` covers the whole screen in a static ink
- * overlay with an Assembly panel (tap anywhere to skip); `caption` is one line in the turn
- * banner, so the stage stays visible. Both take focus on Skip and hand it back when the moment
- * ends.
+ * overlay with an Assembly panel (tap anywhere to skip; the win waits for Continue, and
+ * scrolls when both teams don't fit); `caption` is one line in the turn banner, so the stage
+ * stays visible. Both take focus on Skip and hand it back when the moment ends.
  */
-export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) {
+export function MomentPoster({ moment, game, tier, roster, onDone }: MomentPosterProps) {
   const skipRef = useRef<HTMLButtonElement>(null);
   const at = moment.at;
   const caption = MOMENT_STAGE[moment.kind].cover === 'caption';
+  // The win stays until someone continues, so a stray tap must not end it.
+  const lasting = MOMENT_MS[moment.kind] === null;
 
   useEffect(() => {
     const back = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -68,10 +70,13 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
         'focus-visible:outline-2 focus-visible:-outline-offset-2 data-quiet:focus-visible:outline-none',
         caption
           ? 'relative h-7 px-2.5 font-display text-xs font-bold tracking-wider uppercase before:absolute before:inset-x-0 before:-inset-y-2'
-          : 'min-h-11 border border-brass/40 px-6',
+          : cn(
+              'min-h-11 shrink-0 border px-6',
+              lasting ? 'border-brass text-paper' : 'border-brass/40',
+            ),
       )}
     >
-      Skip
+      {lasting ? 'Continue' : 'Skip'}
     </button>
   );
 
@@ -93,14 +98,19 @@ export function MomentPoster({ moment, game, tier, onDone }: MomentPosterProps) 
 
   return (
     <div
-      onClick={onDone}
+      onClick={lasting ? undefined : onDone}
       className={cn(
         '@container fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 p-4 pt-safe pb-safe @3xl:gap-6 @3xl:p-6',
         'bg-ink-950/95 text-paper transition-opacity duration-200 starting:opacity-0',
       )}
     >
-      <div className="flex min-h-0 w-full flex-col items-center gap-6">
-        <MomentBody moment={moment} game={game} />
+      <div
+        className={cn(
+          'flex min-h-0 w-full flex-col items-center gap-6',
+          lasting && 'overflow-y-auto overscroll-contain py-2',
+        )}
+      >
+        <MomentBody moment={moment} game={game} roster={roster} />
       </div>
       {skip}
     </div>

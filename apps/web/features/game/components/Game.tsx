@@ -28,9 +28,9 @@ type Props = { room: RoomView; game: PlayerView };
 
 /**
  * A seat's game screen: the chamber filling the screen between the two policy rails, the turn
- * line (top-centre on phones, on the carpet on medium and wide), the menu top-right, your
- * close-up rising over it, the commit floating at the bottom and the log button under the Fascist
- * rail.
+ * line (top-centre on phones and at game over, on the carpet on medium and wide), the menu
+ * top-right, your close-up rising over it (the replay lowers to its title row), the commit
+ * floating at the bottom and the log button under the Fascist rail.
  * Big moments, the role and the tutorial sit on top. Sheets keep their open state to themselves
  * and the room opens them through stable callbacks, so opening one never re-renders the stage.
  */
@@ -50,6 +50,8 @@ export function Game({ room, game }: Props) {
   const role = useRef<Opener>(null);
   const onBoards = useCallback(() => boards.current?.open(), []);
   const onRole = useCallback(() => role.current?.open(), []);
+  const [replayHidden, setReplayHidden] = useState(false);
+  const over = game.phase === 'gameOver';
 
   // A cast ballot keeps its vote tray, under the turn it opened in, until the fly-out ends; a
   // claim the server took keeps its tray until its stamp has been seen.
@@ -65,6 +67,7 @@ export function Game({ room, game }: Props) {
     <GameFrame
       closeUp={closeUp}
       phase={game.phase}
+      replayHidden={over && replayHidden}
       board={game.board}
       onBoards={onBoards}
       overlay={
@@ -91,14 +94,10 @@ export function Game({ room, game }: Props) {
               onDone={moments.skip}
             />
           ) : null;
-        const onTable = tier !== 'compact';
+        // At game over the roles are on the seats, so the turn line leaves the carpet for the top.
+        const onTable = tier !== 'compact' && !over;
         return {
-          menu: (
-            <GameMenu
-              code={room.code}
-              canEnd={room.youId === room.hostId && game.phase !== 'gameOver'}
-            />
-          ),
+          menu: <GameMenu code={room.code} canEnd={room.youId === room.hostId && !over} />,
           stage: (
             <Stage
               game={game}
@@ -127,8 +126,9 @@ export function Game({ room, game }: Props) {
                 onChoose={turn.choose}
                 cast={turn.cast?.vote ?? null}
                 onInvestigationClosed={() => setSeenInvestigation(lastInvestigationIndex(game))}
+                replay={{ hidden: replayHidden, onToggle: () => setReplayHidden((h) => !h) }}
               />
-              <MomentHost game={game} tier={tier} queue={moments} />
+              <MomentHost game={game} tier={tier} roster={room.seats} queue={moments} />
             </>
           ),
           banner: (

@@ -1,4 +1,5 @@
 import type {
+  LobbySeat,
   LogEntry,
   Party,
   PlayerId,
@@ -25,12 +26,15 @@ export function momentCue(moment: Moment): MomentCue {
   return moment.kind === 'enact' && moment.chaos ? 'chaos' : moment.kind;
 }
 
-/** Long enough to read the result aloud at the table (4 to 5 s). Every one can be tapped away. */
-export const MOMENT_MS: Record<MomentKind, number> = {
+/**
+ * Long enough to read the result aloud at the table (4 to 5 s). Every one can be tapped away.
+ * The win (`null`) names both teams, so it stays until someone continues.
+ */
+export const MOMENT_MS: Record<MomentKind, number | null> = {
   vote: 4500,
   enact: 4500,
   execution: 4500,
-  win: 5000,
+  win: null,
 };
 
 /** Where a moment points the camera. `subject` is the player it is about (the executed one). */
@@ -55,6 +59,8 @@ export type MomentPosterProps = {
   moment: Moment;
   game: PlayerView;
   tier: Tier;
+  /** The room's seats, for the win's portraits. */
+  roster?: readonly LobbySeat[];
   onDone: () => void;
 };
 

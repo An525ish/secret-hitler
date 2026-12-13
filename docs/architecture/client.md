@@ -173,7 +173,7 @@ tap or hold ─► useIntent(event) ─► request(event, payload)
 3. **Frame** (`components/frame/`). Fixed chrome outside the camera: the Liberal and Fascist rails on the screen edges, the turn banner at the top ("Pick your Chancellor"), the menu and log medallions, and the caption with the one hold-to-commit button.
 4. **Close-ups and moments.** `CloseUpHost` raises the tray for your move (hand, vote, peek, investigation, veto, game over). `MomentHost` plays queued moments (the Register for an enactment, execution, the win) one at a time over everything.
 
-Around them: the game log (telegram slips by round, read out to screen readers), the boards sheet, the player record, the role sheet (a sealed envelope you hold to open), structured claims after a session, the first-game tutorial overlay, and the replay after the game ends (a film strip of every round).
+Around them: the game log (telegram slips by round, read out to screen readers), the boards sheet, the player record, the role sheet (a sealed envelope you hold to open), structured claims after a session, the first-game tutorial overlay, and the replay after the game ends (a film strip of every round, in a tray the player can lower to its title row; `Game` holds that state and `GameFrame` passes it to `coverFor`).
 
 **Why one full-screen stage with a camera, not a scrolling page per phase?** Everyone at the table watches the same room, so the screen always shows where the action is, and a phone never needs scrolling mid-turn. The cost is the camera code (about 1,390 lines with framing and fitting), kept as pure functions with heavy tests. See [D26](../decisions.md#d26-one-full-screen-stage-with-a-css-camera).
 
@@ -204,7 +204,7 @@ The server already strips what this seat may not see. The client adds the table-
 
 - Seats, cards and ballots are real `<button>`s with names ("Pick Alex as Chancellor"). The camera moves them; it never replaces them with pixels.
 - Every sheet is a native modal `<dialog>`: focus moves in and back, Escape closes, the page behind is inert. Records have a visible Close only on keyboard focus. Only a tap on the real backdrop closes a sheet: the click point must be outside the dialog's box, so a tap in its padding does nothing.
-- A full-screen moment (an enactment, an execution, the win) closes any open sheet first (`closeSheets()`), so nobody misses it behind the log. The tutorial is marked `persistent` and stays. Escape skips a moment only when no sheet is open.
+- A full-screen moment (an enactment, an execution, the win) closes any open sheet first (`closeSheets()`), so nobody misses it behind the log. The tutorial is marked `persistent` and stays. Escape skips a moment only when no sheet is open. The win has no timer (`MOMENT_MS.win` is `null`): it lists both teams and waits for Continue.
 - One `aria-live` region, in the game log, reads every line that came in with the last view (an enactment and a reshuffle arrive together). Moment posters don't announce; the log already does.
 - Touch targets are at least 44 px. Layouts use `dvh` so mobile browser bars never hide the commit button. Text never truncates a name; long names wrap.
 - Holds work by keyboard too (keep Space or Enter down).

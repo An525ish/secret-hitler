@@ -12,6 +12,8 @@ type Props = {
   /** The viewer's close-up from `closeUpFor`. Sets the cover with `phase`. */
   closeUp: CloseUpKind | null;
   phase: Phase;
+  /** The replay is lowered to its title row, so the camera gets the box back. */
+  replayHidden?: boolean;
   /** The score on the rails. */
   board: BoardView;
   /** Opens the boards sheet. Stable, so the rails re-render only when the board changes. */
@@ -78,11 +80,19 @@ function tierOf(width: number): Tier {
  * caption and spanning the full width, over the rails' lower end) with `--rail-cover`, what the
  * rails lift for.
  */
-export function GameFrame({ closeUp, phase, board, onBoards, children, overlay }: Props) {
+export function GameFrame({
+  closeUp,
+  phase,
+  replayHidden = false,
+  board,
+  onBoards,
+  children,
+  overlay,
+}: Props) {
   const { ref, width } = useStageSize();
   const { ref: boxRef, height: boxHeight } = useStageSize();
   const tier: Tier = tierOf(width);
-  const cover = coverFor(closeUp, tier, phase, boxHeight);
+  const cover = coverFor(closeUp, tier, phase, boxHeight, replayHidden);
   const { menu, banner, stage, tray, caption, log, sheets } = children({ tier, cover, boxHeight });
   const chrome = CHROME[tier];
 

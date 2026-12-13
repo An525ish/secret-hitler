@@ -9,7 +9,6 @@ type Extent = { left: number; right: number; top: number; bottom: number };
 const REM = 16;
 /** `--you` on your bench's tile. */
 const YOU = 1.35;
-
 /**
  * `--bench` in `bench-tile` (`assembly-stage.css`), the width of a bench at the front of the
  * floor: the smaller of `cw` of the box's width, `ch` of its height and `gap` (the closest seat
@@ -79,25 +78,23 @@ export function benchParts(
 
 /**
  * Everything a bench draws: the 5em tile (6.3em tall, 7.1em for yours), the office sign over
- * the head, the raised ballot past the right edge, the nameplates and, at game over, the role
- * badge under the tile (`benchParts` for the first three).
+ * the head (or, at game over, the role sign in its place), the raised ballot past the right
+ * edge and the nameplates (`benchParts`).
  */
 export function benchExtent(
   o: Orientation,
   box: BoxPx,
   gap: number,
-  bench: { y: number; you: boolean; badge: boolean },
+  bench: { y: number; you: boolean },
 ): Extent {
   const { em, h, sign, ballot, plate } = benchParts(o, box, gap, bench);
   const w = Math.max(5 * em, 44);
-  const badge = bench.badge ? 41 : 0;
-  const half = Math.max(w / 2, sign.right, plate.right, badge);
+  const half = Math.max(w / 2, sign.right, plate.right);
   const plateBottom = bench.you ? plate.bottom : 0;
-  const badgeBottom = bench.badge ? h / 2 + 0.3 * em + 22 : 0;
   return {
     left: half,
     right: Math.max(half, ballot.right),
     top: Math.max(h / 2, -sign.top),
-    bottom: Math.max(h / 2, plateBottom, badgeBottom),
+    bottom: Math.max(h / 2, plateBottom),
   };
 }

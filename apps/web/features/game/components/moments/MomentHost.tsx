@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import type { PlayerView } from '@secret-hitler/core';
+import type { LobbySeat, PlayerView } from '@secret-hitler/core';
 import { closeSheets } from '@/shared/components/ui';
 import type { useMomentQueue } from '../../hooks/useMomentQueue';
 import type { Tier } from '../../utils/camera';
@@ -11,6 +11,7 @@ import { MomentPoster } from './MomentPoster';
 type Props = {
   game: PlayerView;
   tier: Tier;
+  roster: readonly LobbySeat[];
   queue: ReturnType<typeof useMomentQueue>;
 };
 
@@ -21,7 +22,7 @@ type Props = {
  * so `document` always exists here. An open sheet sits in the top layer, above any portal, so
  * the moment closes it first.
  */
-export function MomentHost({ game, tier, queue: { current, cover, skip } }: Props) {
+export function MomentHost({ game, tier, roster, queue: { current, cover, skip } }: Props) {
   const full = current !== null && cover === 'full';
   const at = current?.at;
 
@@ -31,7 +32,14 @@ export function MomentHost({ game, tier, queue: { current, cover, skip } }: Prop
 
   if (!full) return null;
   return createPortal(
-    <MomentPoster key={current.at} moment={current} game={game} tier={tier} onDone={skip} />,
+    <MomentPoster
+      key={current.at}
+      moment={current}
+      game={game}
+      tier={tier}
+      roster={roster}
+      onDone={skip}
+    />,
     document.body,
   );
 }

@@ -45,18 +45,12 @@ export function targetsFor(keep: string[]): [ShotTarget, number][] {
   return targets;
 }
 
-export const caseOf = (
-  screen: Screen,
-  n: number,
-  cover: number,
-  shot: Shot,
-  badges = false,
-): Case => ({
-  label: `${screen.label} n=${n} cover=${cover.toFixed(3)} keep=${shot.keep} ${JSON.stringify(shot.target)}${shot.drift ? ' drift' : ''}${badges ? ' badges' : ''}`,
+export const caseOf = (screen: Screen, n: number, cover: number, shot: Shot): Case => ({
+  label: `${screen.label} n=${n} cover=${cover.toFixed(3)} keep=${shot.keep} ${JSON.stringify(shot.target)}${shot.drift ? ' drift' : ''}`,
   screen,
   shot,
   seats: tableOf(n, screen.orientation),
-  viewport: viewportOf(screen, cover, badges),
+  viewport: viewportOf(screen, cover),
 });
 
 /** No tray, a turn's share, each move's tray and the claims tray (risen on a short box). */
