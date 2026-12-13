@@ -30,16 +30,19 @@ const CODE_ATTEMPTS = 20;
 export function createRoom(ctx: Ctx, payload: RoomCreatePayload, connectionId: string): JoinResult {
   if (ctx.store.size >= ctx.limits.maxRooms) throw new ServiceError('serverBusy');
   const seat = newSeat(payload, connectionId);
+  const now = Date.now();
   const room: Room = {
     code: uniqueCode(ctx),
     hostId: seat.id,
     seats: [seat],
     game: null,
     version: 0,
-    lastActivity: Date.now(),
+    createdAt: now,
+    lastActivity: now,
     graceTimers: new Map(),
   };
   ctx.store.set(room);
+  ctx.metrics.roomCreated();
   logger.info('room created', { code: room.code });
   commit(ctx, room);
   return joinResult(room, seat);
@@ -51,7 +54,8 @@ export function peekRoom(ctx: Ctx, payload: RoomPeekPayload): PeekResult {
   if (!room) throw new ServiceError('roomNotFound');
   return {
     code: room.code,
-    seats: room.seats.map((s) => ({ name: s.name, avatar: s.avatar })),
+    playing: gameActive(room),
+    seats: room.seats.map((s) => ({ name: s.name, avatar: s.avatar, host: s.id === room.hostId })),
   };
 }
 

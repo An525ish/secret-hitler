@@ -7,7 +7,7 @@ export type RecordCount =
   | { kind: 'vote'; key: Vote; label: string; value: number; text: string };
 
 /** One engraved total: its name, then two counts, each with one label and one spoken line. */
-export type RecordTotal = { title: string; counts: RecordCount[] };
+type RecordTotal = { title: string; counts: RecordCount[] };
 
 const times = (n: number) => (n === 1 ? 'once' : `${n} times`);
 

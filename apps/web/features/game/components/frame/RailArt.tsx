@@ -37,7 +37,7 @@ export function columnPath(): string {
 export const BODY = { top: 2 * RAIL.step, bottom: BODY_END } as const;
 
 /** An id in one rail's defs: `p` is the rail's own prefix, so both rails share the page. */
-export const railHref = (p: string, name: string) => `#${p}-${name}`;
+const railHref = (p: string, name: string) => `#${p}-${name}`;
 export const railFill = (p: string, name: string) => `url(#${p}-${name})`;
 
 const TINT: Record<Party, string> = {

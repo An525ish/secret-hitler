@@ -10,7 +10,6 @@ import {
   type RoomView,
 } from '@secret-hitler/core';
 import { Chamber, SuspectMark } from '@/shared/components/art';
-import { Button, Dialog } from '@/shared/components/ui';
 import { useIntent } from '@/shared/hooks/useIntent';
 import { sendIfConnected } from '@/shared/lib/socket';
 import {
@@ -20,11 +19,13 @@ import {
   sessionPart,
 } from '@/shared/utils/viewTransitions';
 import { SoundToggle, useIdentity } from '@/features/identity';
+import { useRoomStore } from '../../stores/roomStore';
 import { reassignedNotice, type Reassigned } from '../../utils/characters';
 import { benchSeats, lobbyBenches } from '../../utils/lobbyBenches';
 import { BenchTag } from './BenchTag';
 import { CharacterDialog } from './CharacterDialog';
 import { InviteActions } from './InviteActions';
+import { KickDialog } from './KickDialog';
 import { RollCall } from './RollCall';
 import { RoomCodeBoard } from './RoomCodeBoard';
 import { StartBar } from './StartBar';
@@ -50,6 +51,7 @@ export function Lobby({ code, room, reassigned }: Props) {
   const { send, pending } = useIntent();
   const name = useIdentity((s) => s.name);
   const avatar = useIdentity((s) => s.avatar);
+  const preview = useRoomStore((s) => (s.preview?.code === code ? s.preview : null));
   const yourSeat = room?.seats.find((s) => s.id === room.youId);
   const you = room ? yourSeat : { name: name.trim(), avatar };
 
@@ -112,8 +114,8 @@ export function Lobby({ code, room, reassigned }: Props) {
           </div>
           <ViewTransition {...CHAMBER_TRANSITION}>
             <Chamber
-              benches={lobbyBenches(room)}
-              seat={{ avatar: you?.avatar ?? null, name: you?.name ?? '' }}
+              benches={lobbyBenches(room, preview)}
+              seat={{ avatar: you?.avatar ?? null, name: you?.name ?? '', host: isHost }}
               lit={!!room && room.seats.length >= MIN_PLAYERS}
               tags={
                 room
@@ -169,21 +171,7 @@ export function Lobby({ code, room, reassigned }: Props) {
         </div>
       </main>
 
-      <Dialog
-        open={kicking !== null}
-        onClose={() => setKicking(null)}
-        title={`Kick ${kicking?.name ?? ''}?`}
-        description="They can join again with the code."
-      >
-        <div className="flex flex-col gap-3">
-          <Button variant="danger" onClick={() => kicking && kick(kicking)}>
-            Kick
-          </Button>
-          <Button variant="ghost" onClick={() => setKicking(null)}>
-            Cancel
-          </Button>
-        </div>
-      </Dialog>
+      <KickDialog seat={kicking} onKick={kick} onClose={() => setKicking(null)} />
       {room && <CharacterDialog room={room} open={picking} onClose={() => setPicking(false)} />}
     </div>
   );

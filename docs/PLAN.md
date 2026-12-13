@@ -12,6 +12,7 @@ Mobile-first, realtime, browser-only. No install, no account. Open a link, pick 
 - Structured **claims**: after a session, President and Chancellor tap what they say they saw ("3 Fascist", "2F 1L"...). Claims show in the game log. Replaces free-text chat.
 - **Game log + end-of-game replay**: every government, vote, claim, power, then all roles revealed.
 - How-to-play page and a 60-second interactive tutorial overlay on first game.
+- **Admin panel** for whoever runs the server, at `/admin`, behind `ADMIN_TOKEN`: players online and rooms right now, 24-hour and 7-day charts, how games ended, every open room with its players, and closing a room. Operator tooling, not a player feature; never linked from the game. See [D30](decisions.md#d30-an-admin-panel-with-no-database).
 
 ### Later (not v1)
 
@@ -80,7 +81,7 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 
 ### Server (`apps/server`)
 
-- Plain `node:http` + Socket.IO. One `GET /healthz`. No Express (no REST needed in v1).
+- Plain `node:http` + Socket.IO. `GET /healthz`, plus four admin routes under `/admin/` (§ 4) when `ADMIN_TOKEN` is set. No Express: five routes don't need a router.
 - Rooms live **in memory** behind a `roomStore` interface. Past one instance we scale by room affinity (each room lives on one server), not a shared Redis store. See `docs/scaling.md`.
 - Identity: a random 128-bit `seatToken` per room seat. The host's comes from the server on `room:create`; a joiner's browser makes its own (`crypto.getRandomValues`) and saves it in `localStorage` keyed by room code **before** its first `room:join`, then sends it on every join. The server gives a new seat that token, and the same token always lands in the same seat, so a join whose ack was lost (network drop, locked phone, remount) is simply retried and never collides with its own seat on the name. It's a capability for one seat in one room, not an account.
 - Reliability: transient join failures (`timeout`, `rateLimited`, `serverBusy`, `internal`) retry with backoff before any error shows. Game moves wait (up to 15 s) for the seat to be back after a drop instead of failing. Coming back online or to a visible tab reconnects at once.
@@ -102,19 +103,28 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 
 Client → server (all with ack):
 
-| Event          | Payload                                                                                                                                                                           |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `room:create`  | `{ name, avatar }` → `{ code, playerId, seatToken, avatar }`                                                                                                                      |
-| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ code, playerId, seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own. |
-| `room:peek`    | `{ code }` → `{ code, seats: { name, avatar }[] }`. Public lobby roster for the join form before you sit. No tokens or secrets.                                                   |
-| `room:leave`   | `{}`                                                                                                                                                                              |
-| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                                           |
-| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                                             |
-| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                                         |
-| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`.               |
-| `game:end`     | `{}` (host)                                                                                                                                                                       |
+| Event          | Payload                                                                                                                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `room:create`  | `{ name, avatar }` → `{ code, playerId, seatToken, avatar }`                                                                                                                                     |
+| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ code, playerId, seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own.                |
+| `room:peek`    | `{ code }` → `{ code, playing, seats: { name, avatar, host }[] }`. Public lobby roster for the join screen before you sit: who's in, who hosts, whether a game is running. No tokens or secrets. |
+| `room:leave`   | `{}`                                                                                                                                                                                             |
+| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                                                          |
+| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                                                            |
+| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                                                        |
+| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`.                              |
+| `game:end`     | `{}` (host)                                                                                                                                                                                      |
 
-Server → client: `room:view` (`RoomView` snapshot, game under `game`), `room:closed` (`{ reason }`).
+Server → client: `room:view` (`RoomView` snapshot, game under `game`), `room:closed` (`{ reason }`: `kicked`, `openedElsewhere`, `serverRestart`, `closedByAdmin`).
+
+Admin HTTP (only when `ADMIN_TOKEN` is set; otherwise 404). Every request carries `Authorization: Bearer <ADMIN_TOKEN>`; only `WEB_ORIGIN` may call them from a browser. Response types live in `packages/core/src/protocol/admin.ts`.
+
+| Route                           | Returns                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `GET /admin/overview`           | Live counts (sockets, seated, connected, rooms, games), the last 24 hours' totals, memory, load |
+| `GET /admin/history?range=24h`  | Chart points (`24h` or `7d`), peak or total per bucket, and how games ended in that range       |
+| `GET /admin/rooms`              | Every open room: code, phase, policies, players (name, character, connected, host), age, idle   |
+| `POST /admin/rooms/:code/close` | Closes the room; everyone in it gets `room:closed` with `closedByAdmin`                         |
 
 There are 12 characters (`AVATAR_COUNT`), more than the 10 seats, so a free one always exists.
 
@@ -162,7 +172,7 @@ The game is the lobby's chamber, in session: the same room, so starting a game c
 7. **Enactment**: the Assembly Register, a proclamation from the rostrum on the close-up tray's black lacquer, its stepped brass crown carrying an engraved kicker ("Policy enacted", or "Forced by chaos" when the election tracker forced it). The policy card is set onto the panel in one move; a still headline in Big Shoulders capitals names the government ("Lin and Max pass a Fascist policy"; chaos reads "The people pass a Liberal policy"). Below it the policy's own track is a row of engraved wells, the new one stamping in once (the veto's wax seal presses onto the fifth Fascist well when it unlocks), then one line on a brass Insignia medallion for what happens next: the power and who must use it ("Ben must investigate a player"), "Chaos skips the power" when chaos fills a power slot, or the laurel and "Liberals win" / "Fascists win" on the last slot. Lapis and the dove, oxblood and the lizard, as accents only. No flipping or typed letters; skippable, and reduced motion shows it complete.
 8. **Powers**: investigate shows a party card in a dossier, face down until held; peek fans 3 cards; execution has a dramatic confirm (hold to confirm, 1.5 s), then the bench's lamp goes out and it stays draped for the rest of the game.
 9. **Claims**: after each session the President and the Chancellor answer "What did you see?" with one tap. Each choice is a brass-edged lacquer tile holding a small fan of mini policy faces (Liberals first) over its label ("2 Fascist, 1 Liberal"): four for the President, three for the Chancellor, one row on a phone. The tapped tile stamps "Claimed" while the others recede, and stays up a moment after the server takes it so the stamp is seen; the claim is posted to the log as a claim slip. If an officer's claim is still open when their next turn starts, the claim tiles sit beside the move, two by two, on a wide screen; on a phone, upright or on its side (a stage under 360 px tall), the move has the tray to itself and the claims rise once it is done; a nomination or a targeted power (investigate, special election, execution) is picked on the stage, so the claims tray stays up under it.
-10. **Game over**: winner banner, house lights up, all roles turn face up on the benches, then a film-strip replay: one frame per round (government, vote, policy, power, claims), ending on the cast with every role. Swipe or step through it. The strip fits its tray: a long round scrolls inside its frame, so the round buttons always show.
+10. **Game over**: the win screen names the winner, the reason and both teams (the Fascists with Hitler first, then the Liberals) and stays until each player taps Continue. Then the house lights come up, every role goes up on a sign over its player's head (where the President's sign stands), the turn line moves to the top, and a film-strip replay rises: one frame per round (government, vote, policy, power, claims), ending on the cast with both teams. Swipe or step through it. The strip fits its tray on every screen: the tray takes as much height as it can without a bench or its role sign going under it (the whole box on a phone on its side, where the round buttons flank the strip), and a long round scrolls inside its frame. Anyone can lower the replay to its title row to see the whole table, and raise it again, by tapping its title.
 
 ### Accessibility
 

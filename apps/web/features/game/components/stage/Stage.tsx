@@ -62,7 +62,7 @@ export function Stage({
   const camera = useCamera({
     shot,
     seats: seats[orientation],
-    viewport: { orientation, cover, ...box, badges: game.phase === 'gameOver' },
+    viewport: { orientation, cover, ...box },
     yourTurn,
   });
 

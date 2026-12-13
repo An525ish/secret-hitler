@@ -8,7 +8,7 @@ import type { GameSocket } from './types.ts';
 type Handler<S extends z.ZodType> = (payload: z.output<S>) => unknown;
 
 /** Tokens an intent costs from the connection's bucket, and from its IP's bucket if set. */
-export interface Price {
+interface Price {
   socket: number;
   ip?: number;
 }

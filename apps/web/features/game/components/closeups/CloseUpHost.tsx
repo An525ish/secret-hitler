@@ -32,12 +32,18 @@ type Props = {
   /** The ballot flying out of a vote tray the view has already closed. */
   cast: Vote | null;
   onInvestigationClosed: () => void;
+  /** Whether the replay is lowered to its title row, and the toggle. */
+  replay: { hidden: boolean; onToggle: () => void };
 };
 
 function trayFor(
   kind: CloseUpKind,
   props: Omit<Props, 'kind'>,
-): { title: string; body: ReactNode } {
+): {
+  title: string;
+  body: ReactNode;
+  lower?: { hidden: boolean; onToggle: () => void; label: string };
+} {
   const { room, game, tier, boxHeight, claimHold, pick, onChoose, cast, onInvestigationClosed } =
     props;
   // One move per tray on a phone, upright or on its side: open claims wait for a tray of their
@@ -95,7 +101,11 @@ function trayFor(
     case 'claims':
       return { title: 'Your claim', body: <Claims game={game} held={claimHold} /> };
     case 'gameOver':
-      return { title: 'Replay', body: <GameOverCloseUp room={room} game={game} tier={tier} /> };
+      return {
+        title: 'Replay',
+        body: <GameOverCloseUp room={room} game={game} tier={tier} short={short} />,
+        lower: { ...props.replay, label: 'replay' },
+      };
     default: {
       const unreachable: never = kind;
       return unreachable;
@@ -116,9 +126,9 @@ export function CloseUpHost({ kind, ...props }: Props) {
   }, [yourTurn]);
 
   if (kind === null) return null;
-  const { title, body } = trayFor(kind, props);
+  const { title, body, lower } = trayFor(kind, props);
   return (
-    <CloseUp key={kind} title={title}>
+    <CloseUp key={kind} title={title} lower={lower}>
       {body}
     </CloseUp>
   );

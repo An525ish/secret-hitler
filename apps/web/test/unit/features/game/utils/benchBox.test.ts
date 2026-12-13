@@ -47,15 +47,14 @@ test('benchEm: the smallest of width, height and spacing, clamped, shrunk with d
   assert.equal(benchEm('portrait', { width: 4000, height: 4000 }, 100, 80, false), (max * 1) / 5);
 });
 
-test('benchExtent: the role badge hangs under the tile and widens it at game over', () => {
+test('benchExtent: holds the sign over the head; your bench reaches past another', () => {
   const box = { width: 320, height: 637 };
   const bench = { y: 50, you: false };
-  const plain = benchExtent('portrait', box, 12, { ...bench, badge: false });
-  const badged = benchExtent('portrait', box, 12, { ...bench, badge: true });
-  assert.ok(badged.bottom > plain.bottom);
-  assert.ok(badged.left >= 41 && badged.right >= 41);
-  assert.equal(badged.top, plain.top);
-  const yours = benchExtent('portrait', box, 12, { ...bench, you: true, badge: false });
+  const plain = benchExtent('portrait', box, 12, bench);
+  const { h, sign } = benchParts('portrait', box, 12, bench);
+  assert.equal(plain.top, Math.max(h / 2, -sign.top));
+  assert.ok(plain.left >= sign.right && plain.right >= sign.right);
+  const yours = benchExtent('portrait', box, 12, { ...bench, you: true });
   assert.ok(yours.top > plain.top && yours.bottom > plain.bottom);
 });
 
@@ -75,7 +74,7 @@ test('benchParts: the office sign floats centred over the head, above the raised
 test('benchExtent: reaches over the sign on a small bench, so the camera keeps it whole', () => {
   const small = { width: 300, height: 400 };
   const parts = benchParts('portrait', small, 12, { y: 20, you: false });
-  const reach = benchExtent('portrait', small, 12, { y: 20, you: false, badge: false });
+  const reach = benchExtent('portrait', small, 12, { y: 20, you: false });
   assert.ok(-parts.sign.top > parts.h / 2, 'the sign rises past the tile');
   assert.equal(reach.top, -parts.sign.top);
   assert.ok(reach.left >= parts.sign.right && reach.right >= parts.sign.right);

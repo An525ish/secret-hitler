@@ -12,6 +12,7 @@ import {
   type ServerToClientEvents,
 } from '@secret-hitler/core';
 import { io, type Socket } from 'socket.io-client';
+import type { Env } from '../../src/config/env.ts';
 import { createServer, type GameServerHandle } from '../../src/server.ts';
 import type { Limits } from '../../src/types/index.ts';
 import { setLogSilent } from '../../src/utils/logger.ts';
@@ -29,11 +30,14 @@ export interface TestServer {
 }
 
 /** Bots move far faster than people, so tests get generous rate limits unless they pass their own. */
-export async function startServer(limits: Partial<Limits> = {}): Promise<TestServer> {
+export async function startServer(
+  limits: Partial<Limits> = {},
+  env: Partial<Env> = {},
+): Promise<TestServer> {
   const generous = { capacity: 1_000, refillPerSec: 1_000 };
   const handle = createServer(
-    { PORT: 0, WEB_ORIGIN: ['http://localhost:3000'], MAX_ROOMS: 50, TRUST_PROXY: 0 },
-    { rate: generous, ipRate: generous, ...limits },
+    { PORT: 0, WEB_ORIGIN: ['http://localhost:3000'], MAX_ROOMS: 50, TRUST_PROXY: 0, ...env },
+    { rate: generous, ipRate: generous, adminRate: generous, ...limits },
   );
   const port = await handle.listen();
   return { url: `http://localhost:${port}`, handle };

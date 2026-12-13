@@ -1,4 +1,4 @@
-import { MAX_PLAYERS, type LobbySeat, type RoomView } from '@secret-hitler/core';
+import { MAX_PLAYERS, type LobbySeat, type PeekResult, type RoomView } from '@secret-hitler/core';
 import type { Occupant } from '@/shared/components/art';
 
 /** Benches besides yours: every other seat a full room holds. */
@@ -10,14 +10,25 @@ export function benchSeats(room: RoomView | null): LobbySeat[] {
 }
 
 /**
- * Everyone but you, in the order they joined, then empty benches up to a full room. Before the
- * room arrives (`null`) every bench is empty.
+ * Everyone but you, in the order they joined with the host marked, then empty benches up to a
+ * full room. Before the room arrives (`null`) the benches hold the join screen's `preview`, so
+ * they don't empty and refill as you sit; with no preview every bench is empty.
  */
-export function lobbyBenches(room: RoomView | null): (Occupant | null)[] {
-  const others = benchSeats(room).map((seat): Occupant => ({
-    avatar: seat.avatar,
-    name: seat.name,
-    away: !seat.connected,
-  }));
+export function lobbyBenches(
+  room: RoomView | null,
+  preview: PeekResult | null = null,
+): (Occupant | null)[] {
+  const others: Occupant[] = room
+    ? benchSeats(room).map((seat) => ({
+        avatar: seat.avatar,
+        name: seat.name,
+        away: !seat.connected,
+        host: seat.id === room.hostId,
+      }))
+    : (preview?.seats ?? []).map((seat) => ({
+        avatar: seat.avatar,
+        name: seat.name,
+        host: seat.host,
+      }));
   return Array.from({ length: BENCHES }, (_, i) => others[i] ?? null);
 }

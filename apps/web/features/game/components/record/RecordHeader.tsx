@@ -1,5 +1,5 @@
-import { Character, PolicyFaceSvg } from '@/shared/components/art';
-import { Badge, OfficeTag, RoleCard } from '@/shared/components/ui';
+import { PolicyFaceSvg } from '@/shared/components/art';
+import { Badge, OfficeTag, PortraitMedallion, RoleCard } from '@/shared/components/ui';
 import { ROLE_META } from '@/shared/constants/game';
 import { cn } from '@/shared/utils/cn';
 import type { RecordHeader as Head } from '../../utils/recordCards';
@@ -19,30 +19,18 @@ const PIN =
 /** The portrait in a brass medallion; executed, it greys under a red rubber stamp. */
 function Medallion({ avatar, executed }: { avatar: number; executed: boolean }) {
   return (
-    <span
-      aria-hidden
-      className="relative block shrink-0 rounded-full p-0.75 shadow-card foil-surface"
-    >
-      <span className="relative block size-18 overflow-hidden rounded-full bg-radial-[at_50%_30%] from-ink-700 to-ink-950 ring-1 ring-ink-950 sm:size-32">
-        <Character
-          avatar={avatar}
-          className={cn('absolute inset-0 size-full', executed && 'opacity-55 grayscale')}
-        />
-        <span className="absolute inset-1 rounded-full border border-dotted border-brass/35" />
-      </span>
+    <PortraitMedallion avatar={avatar} dim={executed} className="size-18 sm:size-32">
       {executed && (
-        <span className="absolute inset-0 grid place-items-center">
-          <span
-            className={cn(
-              'stamp bg-ink-950/50 px-1 text-[0.625rem] text-fascist sm:px-1.5 sm:text-base',
-              LAND,
-            )}
-          >
-            Executed
-          </span>
+        <span
+          className={cn(
+            'stamp bg-ink-950/50 px-1 text-[0.625rem] text-fascist sm:px-1.5 sm:text-base',
+            LAND,
+          )}
+        >
+          Executed
         </span>
       )}
-    </span>
+    </PortraitMedallion>
   );
 }
 

@@ -2,20 +2,16 @@
 
 import { useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useParams, useRouter } from 'next/navigation';
-import type { RoomClosedReason } from '@secret-hitler/core';
-import { Button } from '@/shared/components/ui';
-import type { RequestErrorCode } from '@/shared/lib/socket';
-import { errorMessage } from '@/shared/utils/errorMessage';
-import { SESSION_CLOSE } from '@/shared/utils/viewTransitions';
+import { useParams } from 'next/navigation';
 import { useIdentity, useIdentityHydrated } from '@/features/identity';
 import { useRoomConnection } from '../hooks/useRoomConnection';
 import { useRoomStore } from '../stores/roomStore';
-import { isTransientJoinError } from '../utils/joinErrors';
+import { noticeChamber } from '../utils/noticeChamber';
 import { normalizeRoomCode } from '../utils/roomCode';
 import { JoinRoomForm } from './JoinRoomForm';
 import { Lobby } from './lobby/Lobby';
-import { RoomMessage } from './RoomMessage';
+import { RoomNotice } from './RoomNotice';
+import { JoinRefused, RoomClosed } from './RoomNotices';
 
 const loadGame = () => import('@/features/game');
 /** Not in the room page's first load: the lobby fetches it in the background (`ConnectedRoom`). */
@@ -34,7 +30,9 @@ export function Room() {
   // Leaving for "/" renders once more with no code; the exit transition has its snapshot by then.
   if (code === null) return null;
 
-  if (!hydrated) return <RoomMessage title={`Room ${code}`} body="Connecting…" busy />;
+  if (!hydrated) {
+    return <RoomNotice code={code} chamber={noticeChamber({ kind: 'connecting' }, null)} />;
+  }
 
   // A returning player (seat token) or one who just typed their name goes straight in.
   const ready = confirmed || code in useIdentity.getState().seats;
@@ -61,8 +59,8 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
   // Ready before the host taps Start, so the game never opens on a blank screen.
   useEffect(() => void loadGame(), []);
 
-  if (closed) return <Closed code={code} reason={closed} onRetry={onRetry} />;
-  if (joinError) return <JoinFailed code={code} error={joinError} {...{ onRetry, onRename }} />;
+  if (closed) return <RoomClosed code={code} reason={closed} room={view} onRetry={onRetry} />;
+  if (joinError) return <JoinRefused code={code} error={joinError} {...{ onRetry, onRename }} />;
 
   // While connecting the lobby is already up, so it stays mounted when the view arrives.
   return (
@@ -92,65 +90,5 @@ function ConnectedRoom({ code, onRetry, onRename }: ConnectedProps) {
         <Lobby code={code} room={view} reassigned={reassigned} />
       )}
     </>
-  );
-}
-
-function useGoHome(code: string) {
-  const router = useRouter();
-  // Replace, so Back from home never lands in a room you left and quietly rejoins it.
-  return () => {
-    useIdentity.getState().forgetSeat(code);
-    router.replace('/', { transitionTypes: SESSION_CLOSE });
-  };
-}
-
-const CLOSED_COPY: Record<RoomClosedReason, { title: string; body: string; retry?: string }> = {
-  kicked: { title: 'Removed', body: 'The host removed you from the room.' },
-  openedElsewhere: {
-    title: 'Open in another tab',
-    body: 'You opened this room somewhere else. Only one tab can hold your seat.',
-    retry: 'Play in this tab',
-  },
-  serverRestart: {
-    title: 'Server restarted',
-    body: 'The server restarted, so this room is gone. Start a new one from home.',
-  },
-};
-
-function Closed({
-  code,
-  reason,
-  onRetry,
-}: { code: string; reason: RoomClosedReason } & {
-  onRetry: () => void;
-}) {
-  const goHome = useGoHome(code);
-  const copy = CLOSED_COPY[reason];
-  return (
-    <RoomMessage title={copy.title} body={copy.body}>
-      {copy.retry && <Button onClick={onRetry}>{copy.retry}</Button>}
-      <Button variant={copy.retry ? 'ghost' : 'primary'} onClick={goHome}>
-        Back home
-      </Button>
-    </RoomMessage>
-  );
-}
-
-function JoinFailed({
-  code,
-  error,
-  onRetry,
-  onRename,
-}: { code: string; error: RequestErrorCode } & Omit<ConnectedProps, 'code'>) {
-  const goHome = useGoHome(code);
-  const retryable = isTransientJoinError(error);
-  return (
-    <RoomMessage title={`Can't join ${code}`} body={errorMessage(error)}>
-      {error === 'nameTaken' && <Button onClick={onRename}>Change name</Button>}
-      {retryable && <Button onClick={onRetry}>Try again</Button>}
-      <Button variant={error === 'nameTaken' || retryable ? 'ghost' : 'primary'} onClick={goHome}>
-        Back home
-      </Button>
-    </RoomMessage>
   );
 }

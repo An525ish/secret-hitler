@@ -58,14 +58,13 @@ export const boxOf = (s: Screen) => ({
 });
 
 /** What `Stage` hands the camera on this screen. */
-export const viewportOf = (s: Screen, cover: number, badges = false): Viewport => ({
+export const viewportOf = (s: Screen, cover: number): Viewport => ({
   orientation: s.orientation,
   cover,
   ...boxOf(s),
   above: s.top,
   left: s.rail,
   right: s.rail,
-  badges,
 });
 
 /**
@@ -105,7 +104,7 @@ export type PxBox = {
 
 const growthsOf = (shot: Shot) => (shot.drift ? [1, 1 + DRIFT] : [1]);
 
-/** Every bench's whole footprint (sign, ballot, plates, badge) on the screen in px, per growth. */
+/** Every bench's whole footprint (sign, ballot, plates) on the screen in px, per growth. */
 export function benchBoxes({ screen, shot, seats, viewport }: Case, f: Framing): PxBox[] {
   const box = boxOf(screen);
   const px = (x: number, y: number) => ({

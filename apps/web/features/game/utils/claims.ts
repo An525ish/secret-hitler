@@ -8,7 +8,7 @@ import {
 } from '@secret-hitler/core';
 import { nameOf } from './view.ts';
 
-export type ClaimAction = Extract<Action, { type: 'claim' }>;
+type ClaimAction = Extract<Action, { type: 'claim' }>;
 
 type ClaimEntry = Extract<LogEntry, { type: 'claim' }>;
 

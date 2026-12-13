@@ -73,6 +73,16 @@
 }
 
 /*
+ * The `Dialog`'s own panel, on a `record-sheet`: the crown widens toward the sheet's edges on a
+ * phone so a longer title still fits its plate. `:is(dialog)` outranks the sheet's own `--crown`.
+ */
+@utility dialog-sheet {
+  &:is(dialog) {
+    --crown: min(13rem, 100% - 6rem);
+  }
+}
+
+/*
  * The name engraved in a brass plate, a rivet at each end, like the bench plaques. Letters are
  * cut into the metal: dark ink with a light lower lip. Long names wrap, never truncate.
  */

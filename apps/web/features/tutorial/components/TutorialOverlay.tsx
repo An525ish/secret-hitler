@@ -48,11 +48,11 @@ export function TutorialOverlay({ open, onDone }: { open: boolean; onDone: () =>
       persistent
       title={title}
       description={body}
-      className="text-center [&>p]:min-h-28"
+      className="[&>p]:min-h-28"
       art={
         <span
           aria-hidden
-          className="glow-brass mx-auto mb-5 grid size-16 place-items-center rounded-pill bg-ink-950 text-brass"
+          className="glow-brass mx-auto mt-3 mb-2 grid size-16 shrink-0 place-items-center rounded-pill bg-ink-950 text-brass"
         >
           <Icon className="size-8 [stroke-width:1.75]" />
         </span>

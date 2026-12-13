@@ -85,7 +85,7 @@ export const SHORT_BOX = 360;
  * a policy card (`card`). Phones scale with the box; wider tiers sit at the CSS caps (12rem
  * ballots, 7.5rem-wide cards; the peek's are 7rem, the veto's backs 5.5rem).
  */
-export const TRAY_OBJECT = {
+const TRAY_OBJECT = {
   ballot: (h: number, tier: Tier) => (tier === 'compact' ? clamp(0.28 * h, 112, 168) : 192),
   card: (h: number, tier: Tier) => (tier === 'compact' ? clamp(0.27 * h, 112, 168) : 168),
 } as const;
@@ -125,9 +125,11 @@ const TRAY: Partial<Record<CloseUpKind, Content>> = {
 };
 
 /**
- * Game over always leaves room for the replay, even on the table, which never gets a close-up.
- * Every other tray is its content (`TRAY`, `stageHeight` the box's px), so the room keeps the
- * rest of the box, never past its share: the vote's or a turn's, or game over's on a short box.
+ * Game over always leaves room for the replay, even on the table, which never gets a close-up:
+ * its share, the most that keeps every bench and its role sign whole above it, or the whole of
+ * a short box, where the share is too low for a frame. Hidden, it keeps only its title row, and
+ * the room gets the rest. Every other tray is its content (`TRAY`, `stageHeight` the box's px),
+ * so the room keeps the rest of the box, never past its share: the vote's or a turn's.
  * Unmeasured, a tray takes its share.
  */
 export function coverFor(
@@ -135,9 +137,14 @@ export function coverFor(
   tier: Tier,
   phase: Phase,
   stageHeight = 0,
+  replayHidden = false,
 ): number {
   const cover = CLOSEUP_COVER[tier];
-  if (phase === 'gameOver') return cover.gameOver;
+  if (phase === 'gameOver') {
+    if (stageHeight <= 0) return cover.gameOver;
+    if (replayHidden) return Math.min(1, TRAY_FRAME / stageHeight);
+    return stageHeight < SHORT_BOX ? 1 : cover.gameOver;
+  }
   if (kind === null) return 0;
   const share = kind === 'vote' ? cover.vote : kind === 'claims' ? cover.claims : cover.turn;
   const content = TRAY[kind];

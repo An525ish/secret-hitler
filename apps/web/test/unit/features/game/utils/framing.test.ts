@@ -60,7 +60,7 @@ const ALL: Case[] = SCREENS.flatMap((screen) =>
       ),
     );
     const over = GAME_OVER.map((cover) =>
-      caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }), true),
+      caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] })),
     );
     return [...play, ...over];
   }),
@@ -83,7 +83,7 @@ test('framingFor: the bench the table waits on (the last kept; every one in a wi
   for (const c of ALL.filter((k) => roomy(k.screen))) {
     const f = frame(c);
     assert.ok(f.z > Z.fit, `${c.label}: pulled out to the floor, z=${f.z}`);
-    const all = c.shot.drift || c.viewport.badges || ['wide', 'crane'].includes(c.shot.target.kind);
+    const all = c.shot.drift || ['wide', 'crane'].includes(c.shot.target.kind);
     for (const b of benchBoxes(c, f).filter((k) => all || k.id === c.shot.keep.at(-1))) {
       assert.ok(
         inFrame(b, c.screen, c.viewport.cover),

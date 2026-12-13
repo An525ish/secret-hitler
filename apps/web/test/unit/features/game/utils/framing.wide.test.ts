@@ -77,14 +77,14 @@ test('framingFor: in a wide shot no bench nor its sign covers the rostrum', () =
   }
 });
 
-test('framingFor: game over shows every bench and its role badge whole above the replay', () => {
+test('framingFor: game over shows every bench and its role sign whole above the replay', () => {
   for (const screen of SCREENS.filter(roomy)) {
     for (const n of COUNTS) {
       for (const cover of GAME_OVER) {
-        const c = caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }), true);
+        const c = caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }));
         const f = frame(c);
         for (const b of benchBoxes(c, f)) {
-          assert.ok(inFrame(b, screen, cover), `${c.label}: ${b.id} or its badge is cut off`);
+          assert.ok(inFrame(b, screen, cover), `${c.label}: ${b.id} or its role sign is cut off`);
         }
       }
     }
@@ -95,7 +95,7 @@ test('framingFor: at game over the rostrum fades rather than sit under a bench',
   for (const screen of SCREENS.filter(roomy)) {
     for (const n of COUNTS) {
       for (const cover of GAME_OVER) {
-        const c = caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }), true);
+        const c = caseOf(screen, n, cover, shotOf(CRANE, Z.wide, { keep: ['a'] }));
         const f = frame(c);
         if (f.rostrumCut) continue;
         const [r] = rectBoxes(c, f, drawn(screen));

@@ -8,8 +8,7 @@ import { cn } from '@/shared/utils/cn';
 import { emptyLogLine, newLogLines } from '../../utils/log';
 import { LogList } from '../log/LogList';
 
-const SHEET =
-  'log-sheet record-sheet overflow-hidden flex-col open:flex backdrop:[backdrop-filter:none]';
+const SHEET = 'log-sheet record-sheet overflow-hidden flex-col open:flex';
 
 /**
  * The log button, a medallion under the Fascist rail, and the game log panel it opens from the

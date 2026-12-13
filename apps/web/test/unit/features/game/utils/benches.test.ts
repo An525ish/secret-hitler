@@ -173,6 +173,11 @@ test('deskOf: the President and the nominee carry their signs; a pick shows a gh
   assert.equal(signs, 2);
 });
 
+test('deskOf: at game over no desk keeps an office sign, so the role tag takes its place', () => {
+  const over = runUntil(fascistGame(), (s) => s.turn.phase === 'gameOver');
+  for (const desk of desksOf(view(over, 'a')).values()) assert.equal(desk.sign, null);
+});
+
 test('deskOf: every voter holds up a face-down ballot on their own desk, yours too', () => {
   const voting = nominateNext(newGame()).state;
   const cast = play(play(voting, { type: 'vote', actorId: 'a', vote: 'nein' }), {

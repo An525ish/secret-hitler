@@ -8,7 +8,7 @@ import { useRoomStore } from '../stores/roomStore';
 import type { Reassigned } from '../utils/characters';
 import { isTransientJoinError } from '../utils/joinErrors';
 
-export type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'unreachable';
+type ConnectionStatus = 'connecting' | 'connected' | 'reconnecting' | 'unreachable';
 
 const RETRY_DELAYS_MS = [500, 1_000, 2_000, 4_000];
 /** How long without a connection before the room says the server can't be reached. */

@@ -1,4 +1,4 @@
-import type { GameState, PlayerId, RoomClosedReason, Rng } from '@secret-hitler/core';
+import type { GameState, PlayerId, RoomClosedReason, Rng, WinReason } from '@secret-hitler/core';
 
 export interface Seat {
   id: PlayerId;
@@ -16,6 +16,7 @@ export interface Room {
   seats: Seat[];
   game: GameState | null;
   version: number;
+  createdAt: number;
   lastActivity: number;
   /** Pending disconnect grace timers, by seat. */
   graceTimers: Map<PlayerId, NodeJS.Timeout>;
@@ -41,6 +42,13 @@ export interface Notifier {
   connectionClosed(connectionId: string, reason: RoomClosedReason): void;
 }
 
+/** What services report for the admin panel's counters. Counts only: no codes, no names. */
+export interface MetricsRecorder {
+  roomCreated(): void;
+  gameStarted(): void;
+  gameFinished(reason: WinReason): void;
+}
+
 export interface Limits {
   maxRooms: number;
   /** How long a disconnected seat is held before removal (lobby) or host handover (game). */
@@ -51,6 +59,8 @@ export interface Limits {
   rate: Rate;
   /** Per-IP token bucket, only for create / join / peek. Sized for many tables behind one NAT. */
   ipRate: Rate;
+  /** Per-IP token bucket for the admin routes. A wrong token costs ten. */
+  adminRate: Rate;
 }
 
 export interface Rate {
@@ -61,6 +71,7 @@ export interface Rate {
 export interface Ctx {
   store: RoomStore;
   notify: Notifier;
+  metrics: MetricsRecorder;
   rng: Rng;
   limits: Limits;
 }

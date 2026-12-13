@@ -1,12 +1,33 @@
 import type { CSSProperties } from 'react';
+import { characterOf } from '../../utils/avatar';
 import { cn } from '../../utils/cn';
 import { Character } from './Character';
 import { Lamp } from './Lamp';
 
 type Placed = { style: CSSProperties };
 
-/** Who sits on a bench: their character, and optionally a name plate and a dimmed "away" look. */
-export type Occupant = { avatar: number; name?: string; away?: boolean };
+/**
+ * Who sits on a bench: their character, and optionally a name plate, a dimmed "away" look and
+ * the Host band.
+ */
+export type Occupant = { avatar: number; name?: string; away?: boolean; host?: boolean };
+
+/**
+ * The brass band just over the host's hat, in a box laid over the character's drawing. Art like
+ * the rest: say "Host" in text nearby too.
+ */
+function HostBand({ avatar }: { avatar: number }) {
+  return (
+    <span className="absolute top-0 left-[11%] aspect-square w-[78%]">
+      <span
+        style={{ bottom: `calc(${(1 - characterOf(avatar).crown) * 100}% + 3% + 0.2rem)` }}
+        className="absolute left-1/2 -translate-x-1/2 rounded-sm px-1.5 py-px font-display text-[0.625rem] leading-tight font-bold tracking-[0.16em] text-ink-950 uppercase shadow-card foil-surface"
+      >
+        Host
+      </span>
+    </span>
+  );
+}
 
 /**
  * A bench: a desk whose vote lamp turns on in `order` once someone sits. Keyed by occupant, so
@@ -16,6 +37,7 @@ export function Bench({ seat, order, style }: { seat: Occupant | null; order: nu
   const who = seat && `${seat.avatar}:${seat.name ?? ''}`;
   return (
     <div className="chamber-bench" style={{ ...style, '--i': order } as CSSProperties}>
+      {seat?.host && <HostBand avatar={seat.avatar} />}
       {seat ? (
         <Character
           key={who}
@@ -40,11 +62,13 @@ export function Bench({ seat, order, style }: { seat: Occupant | null; order: nu
 export function YourSeat({
   avatar,
   name,
+  host = false,
   style,
-}: { avatar: number | null; name: string } & Placed) {
+}: { avatar: number | null; name: string; host?: boolean } & Placed) {
   return (
     <div className="chamber-bench" style={style}>
       <div className="chamber-spot top-[80%] left-1/2 h-[420%] w-[300%]" />
+      {host && avatar !== null && <HostBand avatar={avatar} />}
       {avatar === null ? (
         <div className="aspect-square w-[78%]" />
       ) : (

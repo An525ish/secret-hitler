@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  MOMENT_MS,
   MOMENT_STAGE,
   momentCue,
   momentsSince,
@@ -14,6 +15,14 @@ import {
   view,
   voteAll,
 } from '../../../../helpers/views.ts';
+
+test('MOMENT_MS: beats end on their own after 4 to 5 s; the win stays until someone continues', () => {
+  for (const kind of ['vote', 'enact', 'execution'] as const) {
+    const ms = MOMENT_MS[kind];
+    assert.ok(ms !== null && ms >= 4000 && ms <= 5000, kind);
+  }
+  assert.equal(MOMENT_MS.win, null);
+});
 
 test('momentsSince: nothing big at the start of a game', () => {
   assert.deepEqual(momentsSince(view(newGame(), 'a').log, 0), []);

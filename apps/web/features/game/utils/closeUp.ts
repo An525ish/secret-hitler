@@ -6,7 +6,7 @@ import { turnActions } from './view.ts';
 export type CloseUpKind =
   'investigation' | 'vote' | 'discard' | 'enact' | 'veto' | 'peek' | 'claims' | 'gameOver';
 
-export type CloseUpInput = {
+type CloseUpInput = {
   game: PlayerView;
   /** Log index of the newest investigation result this viewer has closed, -1 for none. */
   seenInvestigation: number;

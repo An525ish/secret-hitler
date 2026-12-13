@@ -218,3 +218,17 @@ The detail behind these is [architecture/client.md](architecture/client.md).
 - **Over:** Jest or Vitest with React Testing Library and jsdom.
 - **Why:** jsdom has no layout, no `<dialog>` top layer and no view transitions, which is exactly what this UI depends on, so component tests there would pass on things that break in a phone. Keeping logic pure makes it testable without rendering at all. One test runner across the repo (`node:test`). _Recorded in `product-and-cost.mdc`._
 - **Revisit when:** hooks with real logic stay untested because neither layer fits (review W14). Then test them through a tiny pure reducer, still without jsdom.
+
+## Operations
+
+### D30. An admin panel with no database
+
+- **Chose:** the game server keeps one sample a minute (players, rooms, games, memory, load) in a 7-day rolling window, plus how each game ended, and saves it to one JSON file (`STATS_FILE`) every 5 minutes and on shutdown. Four token-protected routes on the existing `node:http` server serve it. The panel is a `/admin` page on the web app with hand-drawn SVG charts. It can close a room.
+- **Over:** a database or Redis for history; a hosted analytics or monitoring service (Grafana Cloud, Datadog, PostHog); a chart library (Recharts, Chart.js); a separate admin app; logging in with accounts.
+- **Why:**
+  - **Size is fixed.** A rolling window can't grow: 7 days of minute samples is about 1.2 MB, and older samples drop out as new ones arrive. A file on the VM's disk is free and survives restarts; nothing else is needed.
+  - **$0.** No paid service, no new dependency. A few line charts don't justify a chart library in the bundle (D28).
+  - **Same look, same deploy.** A route on the web app reuses the design system and ships with the rest. It's never linked, kept out of search, and only its own route loads its code.
+  - **One secret.** There's one operator, so a long random `ADMIN_TOKEN` (32 characters or more, compared in constant time, rate limited) is enough. Unset means the routes don't exist.
+  - **Names are shown live, never stored.** The history file holds counts only. Player names and room codes are visible only on the panel, behind the token.
+- **Revisit when:** more than one person needs access (then real accounts), history beyond 7 days matters (then hourly points for older data), or the server runs as several instances (then each reports and the panel adds them up).

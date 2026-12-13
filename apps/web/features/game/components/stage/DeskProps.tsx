@@ -1,8 +1,9 @@
 import type { CSSProperties } from 'react';
 import { Check, Search, X } from 'lucide-react';
-import type { Vote } from '@secret-hitler/core';
+import type { Role, Vote } from '@secret-hitler/core';
 import { Arms } from '@/shared/components/art';
 import { OfficeTag } from '@/shared/components/ui';
+import { ROLE_META } from '@/shared/constants/game';
 import { cn } from '@/shared/utils/cn';
 import type { Desk } from '../../utils/benches';
 
@@ -34,6 +35,27 @@ export function DeskSign({
       style={{ '--rest-x': '-50%', '--rest-y': '-100%', ...from } as CSSProperties}
       className="absolute top-[0.9em] left-1/2 z-1 desk-travel text-[max(calc(0.4em/var(--you,1)),0.5rem)]"
     />
+  );
+}
+
+/**
+ * At game over, the bench's role on a sign in its faction's fill, where the office sign stands:
+ * same size and foot, so `benchBox.ts` already keeps it whole (CHANCELLOR is wider).
+ */
+export function RoleSign({ role }: { role: Role }) {
+  const { label, icon: Icon, surface } = ROLE_META[role];
+  return (
+    <span
+      aria-hidden
+      data-role-sign
+      className={cn(
+        'absolute top-[0.9em] left-1/2 -translate-x-1/2 -translate-y-full border text-[max(calc(0.4em/var(--you,1)),0.5rem)] text-paper desk-sign',
+        surface,
+      )}
+    >
+      <Icon className="size-[1em]" />
+      {label}
+    </span>
   );
 }
 
@@ -139,7 +161,7 @@ export function DeskDossier() {
 }
 
 /** Your sealed role on the front of your desk. The button over it is in `SeatLayer`. */
-export function RoleEnvelope() {
+export function DeskEnvelope() {
   return (
     <span
       aria-hidden

@@ -7,7 +7,7 @@ import { dragOffset, isSwipeUp } from '../utils/swipe';
 const HOLD_AFTER_MS = 200;
 const TAP_SLOP_PX = 8;
 
-export type CardGestureHandlers = {
+type CardGestureHandlers = {
   /** A tap, or Enter / Space on the focused element (its click). */
   onTap?: () => void;
   onHoldStart?: () => void;

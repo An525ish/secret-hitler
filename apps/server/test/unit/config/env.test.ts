@@ -29,6 +29,15 @@ describe('loadEnv', () => {
     });
   });
 
+  it('admin: a blank token means off, a short one refuses to start', () => {
+    const token = 'a'.repeat(32);
+    assert.equal(loadEnv({ ADMIN_TOKEN: '' }).ADMIN_TOKEN, undefined);
+    assert.equal(loadEnv({ ADMIN_TOKEN: token }).ADMIN_TOKEN, token);
+    assert.throws(() => loadEnv({ ADMIN_TOKEN: 'short' }));
+    assert.equal(loadEnv({ STATS_FILE: '/tmp/stats.json' }).STATS_FILE, '/tmp/stats.json');
+    assert.equal(loadEnv({ STATS_FILE: '' }).STATS_FILE, undefined);
+  });
+
   it('fails fast on bad config', () => {
     assert.throws(() => loadEnv({ PORT: 'abc' }));
     assert.throws(() => loadEnv({ PORT: '70000' }));

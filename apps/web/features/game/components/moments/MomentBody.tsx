@@ -1,10 +1,11 @@
-import type { PlayerView } from '@secret-hitler/core';
+import type { LobbySeat, PlayerId, PlayerView } from '@secret-hitler/core';
 import { Lamp } from '@/shared/components/art';
 import { FlipIn, VoteCard } from '@/shared/components/ui';
 import { ROLE_META } from '@/shared/constants/game';
 import { cn } from '@/shared/utils/cn';
 import type { Moment } from '../../utils/moments';
 import { WIN_REASON, nameOf } from '../../utils/view';
+import { TeamList } from '../replay/TeamList';
 import { Register } from './Register';
 
 const TITLE = 'font-display text-4xl leading-none font-black tracking-wide uppercase @3xl:text-7xl';
@@ -15,8 +16,10 @@ const AFTER_FLIP = 'transition-opacity duration-300 delay-700 starting:opacity-0
 const RISE =
   'transition-[opacity,translate] duration-700 ease-spring starting:translate-y-8 starting:opacity-0';
 
+type Props = { moment: Moment; game: PlayerView; roster?: readonly LobbySeat[] | undefined };
+
 /** What each beat shows. No headings, so it never competes with the page's own. */
-export function MomentBody({ moment, game }: { moment: Moment; game: PlayerView }) {
+export function MomentBody({ moment, game, roster = [] }: Props) {
   switch (moment.kind) {
     case 'vote': {
       const ballots = Object.entries(moment.votes);
@@ -61,26 +64,36 @@ export function MomentBody({ moment, game }: { moment: Moment; game: PlayerView 
       );
     case 'win': {
       const { icon: Icon, surface } = ROLE_META[moment.winner];
+      const who = (id: PlayerId) => ({
+        name: nameOf(game, id),
+        avatar: roster.find((s) => s.id === id)?.avatar ?? 0,
+      });
       return (
         <span
           className={cn(
-            'relative isolate flex w-full max-w-xl flex-col items-center gap-5 text-center',
+            'relative isolate flex w-full max-w-xl flex-col items-center gap-4 text-center @3xl:gap-5',
             RISE,
           )}
         >
-          <span aria-hidden className="absolute top-1/2 left-1/2 -z-10 sunburst [--u:0.5rem]" />
+          <span aria-hidden className="absolute top-24 left-1/2 -z-10 sunburst [--u:0.5rem]" />
           <span
             className={cn(
-              'grid size-28 place-items-center rounded-pill border-2 text-paper shadow-card outline-2 outline-offset-4 outline-brass/60 @3xl:size-40',
+              'grid size-20 shrink-0 place-items-center rounded-pill border-2 text-paper shadow-card outline-2 outline-offset-4 outline-brass/60 @3xl:size-32',
               surface,
             )}
           >
-            <Icon className="size-16 @3xl:size-24" />
+            <Icon className="size-11 @3xl:size-18" />
           </span>
           <span className={cn(HEADLINE, 'foil')}>
             {moment.winner === 'liberal' ? 'Liberals' : 'Fascists'} win
           </span>
           <span className="text-lg text-paper">{WIN_REASON[moment.reason]}</span>
+          <span aria-hidden className="h-px w-24 shrink-0 bg-brass/50" />
+          <TeamList
+            players={game.players}
+            who={who}
+            className="w-full grid-cols-2 gap-x-4 rounded-card bg-ink-900 p-4 text-left text-sm text-paper @3xl:gap-x-8 @3xl:p-6 @3xl:text-base"
+          />
         </span>
       );
     }

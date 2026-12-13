@@ -61,7 +61,7 @@ export function newLogLines(game: PlayerView, from: number): string[] {
   return game.log.slice(from).map((entry) => formatLogEntry(entry, game));
 }
 
-export type LogTone = 'liberal' | 'fascist' | null;
+type LogTone = 'liberal' | 'fascist' | null;
 
 /** Which side of the board an entry moved, for the stripe beside it. Public info only. */
 function toneOf(entry: LogEntry): LogTone {

@@ -2,7 +2,7 @@ import type { Phase, PlayerId, PlayerView } from '@secret-hitler/core';
 import { actorId, turnActions } from './view.ts';
 
 /** What the cue's paper shows besides the headline. */
-export type CueFacts = {
+type CueFacts = {
   /** The engraved title over the headline: the stage of the session. */
   title: string;
   /** Portraits on the medallion: who the table waits on, or both names up for the vote. */

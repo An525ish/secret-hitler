@@ -20,8 +20,12 @@ test('the host can kick a player, who is told why', async ({ browser }) => {
   await joinRoom(guest, url, 'Ben');
 
   await host.getByRole('button', { name: 'Kick Ben' }).click();
-  await host.getByRole('dialog').getByRole('button', { name: 'Kick', exact: true }).click();
+  await host
+    .getByRole('dialog', { name: 'Kick Ben?' })
+    .getByRole('button', { name: 'Kick Ben' })
+    .click();
   await expect(guest.getByRole('heading', { name: 'Removed' })).toBeVisible();
+  await expect(guest.getByText('Ada removed you.', { exact: false })).toBeVisible();
   await expect(host.getByRole('heading', { name: /Players/ })).toContainText('1/10');
 });
 

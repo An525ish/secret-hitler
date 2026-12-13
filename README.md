@@ -51,7 +51,11 @@ An Always Free ARM VM (it can share the box with another app). Always on, so no 
    TRUST_PROXY=1
    WEB_ORIGIN=https://<your-vercel-url>
    MAX_ROOMS=2000
+   ADMIN_TOKEN=<from the command below>
+   STATS_FILE=/var/lib/secret-hitler/stats.json
    ```
+
+   Make the admin token with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"`. Leave `ADMIN_TOKEN` out and the admin routes don't exist. `STATS_FILE` keeps the panel's 7-day charts across restarts (under 1 MB).
 
    `WEB_ORIGIN` is the **web** origin (Vercel or custom domain), exact match, no trailing slash. Not the game hostname. `HOST=127.0.0.1` keeps the port reachable only through Caddy. `TRUST_PROXY=1` lets the per-IP limit read the player's address from Caddy (use `2` if Cloudflare proxies in front of Caddy).
 
@@ -64,8 +68,9 @@ An Always Free ARM VM (it can share the box with another app). Always on, so no 
    }
    ```
 
-6. systemd unit `secret-hitler` running `node --env-file-if-exists=.env src/index.ts` as the deploy user from `apps/server`. `Restart=always`. Optional `MemoryMax=512M` on a shared box.
+6. systemd unit `secret-hitler` running `node --env-file-if-exists=.env src/index.ts` as the deploy user from `apps/server`. `Restart=always`, `StateDirectory=secret-hitler` (creates `/var/lib/secret-hitler` for `STATS_FILE`, owned by the service user). Optional `MemoryMax=512M` on a shared box.
 7. Check: `curl -s https://secrethitler.example.com/healthz` → `{"ok":true,"rooms":0}`.
+8. Admin panel: open `https://<your-vercel-url>/admin` and paste `ADMIN_TOKEN`. It shows who's online, rooms with player names, 24h and 7d charts, and can close a room. It's not linked anywhere and search engines are told to skip it.
 
 ### Web on Vercel
 
@@ -91,7 +96,7 @@ Vercel preview URLs are not in `WEB_ORIGIN` by default, so previews cannot talk 
 
 ### SEO (web)
 
-Public pages (`/`, `/how-to-play`) ship full meta, Open Graph, Twitter cards, JSON-LD, `sitemap.xml`, `robots.txt`, and `/llms.txt`. Room routes (`/r/*`) and `/dev/*` are `noindex`. Copy and schema live in `apps/web/shared/constants/seo.ts`. Set `NEXT_PUBLIC_SITE_URL` in Vercel so canonicals and the sitemap use your real host.
+Public pages (`/`, `/how-to-play`) ship full meta, Open Graph, Twitter cards, JSON-LD, `sitemap.xml`, `robots.txt`, and `/llms.txt`. Room routes (`/r/*`), `/dev/*` and `/admin` are `noindex`. Copy and schema live in `apps/web/shared/constants/seo.ts`. Set `NEXT_PUBLIC_SITE_URL` in Vercel so canonicals and the sitemap use your real host.
 
 ### If something's off
 

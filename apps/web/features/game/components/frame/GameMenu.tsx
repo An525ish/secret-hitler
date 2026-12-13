@@ -23,8 +23,7 @@ type Props = {
 export const ICON_BUTTON =
   'grid size-11 shrink-0 place-items-center rounded-pill transition-[scale] duration-150 hover:bg-ink-800 active:scale-97';
 
-const SHEET =
-  'menu-sheet record-sheet overflow-hidden flex-col open:flex backdrop:[backdrop-filter:none]';
+const SHEET = 'menu-sheet record-sheet overflow-hidden flex-col open:flex';
 
 /** A lacquer well holding a group of rows, or the room code. */
 const WELL = 'rounded-card border border-brass/20 bg-ink-950/55';

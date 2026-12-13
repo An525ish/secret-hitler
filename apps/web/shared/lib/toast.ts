@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
-export type ToastTone = 'info' | 'error';
-export type ToastItem = { id: number; message: string; tone: ToastTone };
+type ToastTone = 'info' | 'error';
+type ToastItem = { id: number; message: string; tone: ToastTone };
 
 const TOAST_MS = 4000;
 const MAX_TOASTS = 3;

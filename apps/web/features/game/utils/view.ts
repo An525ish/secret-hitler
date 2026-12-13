@@ -33,7 +33,7 @@ export function nameOf(game: PlayerView, id: PlayerId | null): string {
   return game.players.find((p) => p.id === id)?.name ?? 'Someone';
 }
 
-export function votesIn(game: PlayerView): { cast: number; total: number } {
+function votesIn(game: PlayerView): { cast: number; total: number } {
   const alive = game.players.filter((p) => p.alive);
   return { cast: alive.filter((p) => p.hasVoted).length, total: alive.length };
 }
@@ -67,7 +67,7 @@ export function spotlightIds(game: PlayerView): PlayerId[] {
 type Election = Extract<LogEntry, { type: 'election' }>;
 
 /** The most recent election, shown until the next vote opens. */
-export function lastElection(game: PlayerView): Election | null {
+function lastElection(game: PlayerView): Election | null {
   if (game.phase === 'voting') return null;
   for (let i = game.log.length - 1; i >= 0; i--) {
     const entry = game.log[i];

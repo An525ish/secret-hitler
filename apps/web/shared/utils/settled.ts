@@ -8,7 +8,7 @@ export function settle(settled: number, count: number): number {
 }
 
 /** A count and how many times it has changed since it appeared on screen. */
-export type Ticks = { count: number; ticks: number };
+type Ticks = { count: number; ticks: number };
 
 /** `state` after the count becomes `count`: one more tick when it changed, else the same state. */
 export function ticked(state: Ticks, count: number): Ticks {

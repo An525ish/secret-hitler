@@ -7,6 +7,7 @@ import { Button, ErrorScreen, HOME_LINK } from '@/shared/components/ui';
 export default function Error({ retry }: { error: unknown; retry: () => void }) {
   return (
     <ErrorScreen
+      kicker="Error"
       title="Something broke"
       body="Try again. Your seat is saved, so you can rejoin the room."
     >

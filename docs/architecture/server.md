@@ -48,8 +48,9 @@ That's the whole server. Everything below is detail.
 ```
 apps/server/src/
   index.ts             boot: read env, start, graceful shutdown, crash logging
-  server.ts            createServer(env, limits): http server + Socket.IO + ctx + sweeper + stats
+  server.ts            createServer(env, limits): http server (/healthz, /admin) + Socket.IO + ctx + sweeper + sampler + stats
   config/env.ts        loadEnv(): the only code that reads process.env (zod, fails fast)
+  http/admin.ts        /admin/* routes: origin, rate limit, token, then one service call each
   socket/
     index.ts           Socket.IO options (CORS, origin check, 4 KB cap), per-connection setup
     client.ts          originAllowed() and clientIp() (behind TRUST_PROXY proxies)
@@ -65,7 +66,10 @@ apps/server/src/
     characters.ts      one character per seat
     presence.ts        disconnect, grace timers, host handover, idle sweep, shutdown notice
     game.ts            start, play an action, end
+    admin.ts           live counts, the rooms list, close a room
+    metrics.ts         counters, a sample a minute, 7-day rolling window, chart buckets
   store/roomStore.ts   in-memory room store (a Map)
+  store/statsFile.ts   load and save the metrics window (STATS_FILE)
   types/index.ts       Room, Seat, Identity, Ctx, Notifier, Limits, RoomStore
   utils/               ids.ts (codes, tokens), errors.ts (ServiceError), logger.ts, safely.ts
 ```
@@ -93,6 +97,7 @@ Services never import globals. They get one object:
 interface Ctx {
   store: RoomStore; // where rooms live
   notify: Notifier; // how to tell players something changed
+  metrics: MetricsRecorder; // counts rooms made, games started and finished
   rng: Rng; // crypto randomness (seeded in tests)
   limits: Limits; // grace, idle, rate limit, max rooms
 }
@@ -183,7 +188,7 @@ Size: a 10-player room near the end of a game is about **24 KB** in memory (meas
 
 ### Look before you sit
 
-`room:peek { code }` returns `{ code, seats: [{ name, avatar }] }`: who's already in, so the join form can show taken names and characters before you pick. No seat is taken, and nothing secret is returned (no ids, tokens or connection state). It costs as much as a join, because it also tells you whether a code exists.
+`room:peek { code }` returns `{ code, playing, seats: [{ name, avatar, host }] }`: who's already in and who hosts, so the join screen can seat them in its chamber and show taken names and characters before you pick; `playing` is true while a game is running, when new players can't join. No seat is taken, and nothing secret is returned (no ids, tokens or connection state). It costs as much as a join, because it also tells you whether a code exists.
 
 ### Join, or come back
 
@@ -233,7 +238,7 @@ stateDiagram-v2
 
 ### Server shutdown
 
-On `SIGTERM` (a `systemctl restart` or a VM reboot) or `SIGINT`: stop the sweeper and stats intervals, clear every grace timer, send every connected seat `room:closed { reason: 'serverRestart' }`, close Socket.IO (which closes the HTTP server), exit. A 10 s deadline forces exit if something hangs. Because rooms live in memory, **a restart ends every room**; the notice means phones say "Server restarted" instead of "Room not found" on their next rejoin. See [scaling.md](../scaling.md) for keeping rooms across a restart, and when.
+On `SIGTERM` (a `systemctl restart` or a VM reboot) or `SIGINT`: stop the sweeper, sampler and stats intervals, take a last metrics sample and save `STATS_FILE`, clear every grace timer, send every connected seat `room:closed { reason: 'serverRestart' }`, close Socket.IO (which closes the HTTP server), exit. A 10 s deadline forces exit if something hangs. Because rooms live in memory, **a restart ends every room**; the notice means phones say "Server restarted" instead of "Room not found" on their next rejoin. See [scaling.md](../scaling.md) for keeping rooms across a restart, and when.
 
 ### Timers
 
@@ -249,19 +254,20 @@ This is a real design rule, not a happy accident. If a service ever needs to `aw
 
 The threat is a player with a modified client or a script, trying to cheat or to spoil games for others. There are no accounts, payments, or personal data to steal.
 
-| We protect                   | How                                                                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Secret roles and cards       | The server never sends raw state. `project()` builds each view from an allowlist. Seat tokens and connection ids are never in a view (tested).          |
-| Acting as someone else       | The actor is always the sender's seat. A spoofed `actorId` is dropped by zod and replaced by the server (tested).                                       |
-| Illegal moves                | The engine checks every move against `legalActions()`.                                                                                                  |
-| Stealing a seat              | Seat tokens are 128-bit random (server-made for the host, browser-made for joiners), compared in constant time, never logged, never in a view.          |
-| Reading the lobby            | `room:peek` shows only names and characters, and only to someone who has the code.                                                                      |
-| Malformed input              | zod on every payload; names are trimmed, invisible and control characters stripped, 1 to 16 chars, rendered as plain text.                              |
-| Flooding                     | Per-connection token bucket; Socket.IO drops any message over 4 KB and closes that connection only.                                                     |
-| Running out of rooms         | `MAX_ROOMS` cap (default 2,000), idle sweep, one seat per connection (moving rooms releases the old one), per-IP limit on create.                       |
-| Guessing room codes          | Joins and peeks cost 5x a move, per connection and per IP: about 2 guesses a second per address after a burst. 24^4 = 331,776 codes.                    |
-| Other websites               | Origin allowlist (`WEB_ORIGIN`), checked on every connection in `allowRequest`. Socket.IO's own `cors` option only covers HTTP polling, not WebSockets. |
-| Crashes from one bad message | Every handler runs in try/catch and always acks. Timer callbacks go through `safely()`.                                                                 |
+| We protect                   | How                                                                                                                                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Secret roles and cards       | The server never sends raw state. `project()` builds each view from an allowlist. Seat tokens and connection ids are never in a view (tested).                                                                               |
+| Acting as someone else       | The actor is always the sender's seat. A spoofed `actorId` is dropped by zod and replaced by the server (tested).                                                                                                            |
+| Illegal moves                | The engine checks every move against `legalActions()`.                                                                                                                                                                       |
+| Stealing a seat              | Seat tokens are 128-bit random (server-made for the host, browser-made for joiners), compared in constant time, never logged, never in a view.                                                                               |
+| Reading the lobby            | `room:peek` shows only names, characters, the host and whether a game is running, and only to someone who has the code.                                                                                                      |
+| Malformed input              | zod on every payload; names are trimmed, invisible and control characters stripped, 1 to 16 chars, rendered as plain text.                                                                                                   |
+| Flooding                     | Per-connection token bucket; Socket.IO drops any message over 4 KB and closes that connection only.                                                                                                                          |
+| Running out of rooms         | `MAX_ROOMS` cap (default 2,000), idle sweep, one seat per connection (moving rooms releases the old one), per-IP limit on create.                                                                                            |
+| Guessing room codes          | Joins and peeks cost 5x a move, per connection and per IP: about 2 guesses a second per address after a burst. 24^4 = 331,776 codes.                                                                                         |
+| Other websites               | Origin allowlist (`WEB_ORIGIN`), checked on every connection in `allowRequest`. Socket.IO's own `cors` option only covers HTTP polling, not WebSockets.                                                                      |
+| Crashes from one bad message | Every handler runs in try/catch and always acks. Timer callbacks go through `safely()`.                                                                                                                                      |
+| The admin panel              | Off unless `ADMIN_TOKEN` (32+ chars) is set. Bearer token compared in constant time; a wrong one costs 10x on a per-IP bucket; CORS for `WEB_ORIGIN` only; `no-store`. Never returns seat tokens or connection ids (tested). |
 
 The client IP for the per-IP limit is the socket address, or with `TRUST_PROXY=n` the address the nearest of `n` proxies wrote into `x-forwarded-for`. Entries further left are ignored, because a client can put anything there. A request with no `Origin` header (a script, not a browser) passes the origin check: CORS only ever protects browsers, and the rate limits still apply.
 
@@ -271,13 +277,15 @@ The December 2026 review found three gaps here (origin check missing on WebSocke
 
 Env vars, read only in `config/env.ts`, validated with zod at boot (the process refuses to start on bad config):
 
-| Var           | Default                 | Meaning                                                                |
-| ------------- | ----------------------- | ---------------------------------------------------------------------- |
-| `PORT`        | `4000`                  | HTTP and WebSocket port. `0` picks a free port (tests).                |
-| `HOST`        | unset (every interface) | Bind address. `127.0.0.1` on the VM, so only Caddy can reach the port. |
-| `WEB_ORIGIN`  | `http://localhost:3000` | Comma-separated sites allowed to connect.                              |
-| `MAX_ROOMS`   | `2000`                  | Room cap.                                                              |
-| `TRUST_PROXY` | `0`                     | Reverse proxies in front (0 to 5). `1` behind Caddy.                   |
+| Var           | Default                        | Meaning                                                                |
+| ------------- | ------------------------------ | ---------------------------------------------------------------------- |
+| `PORT`        | `4000`                         | HTTP and WebSocket port. `0` picks a free port (tests).                |
+| `HOST`        | unset (every interface)        | Bind address. `127.0.0.1` on the VM, so only Caddy can reach the port. |
+| `WEB_ORIGIN`  | `http://localhost:3000`        | Comma-separated sites allowed to connect.                              |
+| `MAX_ROOMS`   | `2000`                         | Room cap.                                                              |
+| `TRUST_PROXY` | `0`                            | Reverse proxies in front (0 to 5). `1` behind Caddy.                   |
+| `ADMIN_TOKEN` | unset (admin off)              | 32+ characters. Turns on `/admin/*`. Blank counts as unset.            |
+| `STATS_FILE`  | unset (history in memory only) | Where the 7-day metrics window is saved, so charts survive a restart.  |
 
 Limits in code (`DEFAULT_LIMITS` in `server.ts`, overridable in tests):
 
@@ -288,6 +296,8 @@ Limits in code (`DEFAULT_LIMITS` in `server.ts`, overridable in tests):
 | Sweep interval   | 60 s                                                            |
 | Rate limit       | 20 token burst, 5 tokens/s refill; create, join or peek costs 5 |
 | Per-IP limit     | 600 token burst, 10 tokens/s refill; only create, join, peek    |
+| Admin limit      | 60 token burst, 1 token/s per IP; a wrong token costs 10        |
+| Metrics sample   | every 60 s, kept 7 days; saved every 5 min and on shutdown      |
 | Stats log line   | every 5 min                                                     |
 | Max message size | 4 KB                                                            |
 | Seats per room   | 10 (12 characters)                                              |
@@ -300,12 +310,28 @@ Limits in code (`DEFAULT_LIMITS` in `server.ts`, overridable in tests):
 - Every 5 minutes a `stats` line: `rooms`, `connections`, `ipBuckets` (distinct client IPs seen recently), `heapMb`, and `eventLoopP99Ms` (how late the event loop ran, worst 1%). It's the free way to see load coming. If `ipBuckets` stays at 1 while many people play, the server is seeing the proxy's address instead of players': fix `TRUST_PROXY`.
 - Never logged: names, seat tokens, roles, hands. Room codes and counts only.
 
+### The admin panel's data
+
+The web app's `/admin` page reads four routes, all behind `Authorization: Bearer <ADMIN_TOKEN>` (decision [D30](../decisions.md#d30-an-admin-panel-with-no-database)):
+
+| Route                              | Returns                                                                                        |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `GET /admin/overview`              | Live counts (sockets, seats, connected seats, rooms, games), last-24h totals, heap, event loop |
+| `GET /admin/history?range=24h\|7d` | Chart buckets (5 min for 24h, 30 min for 7d) and how games ended                               |
+| `GET /admin/rooms`                 | Every room: code, phase, policies, players (name, character, connected, host), times           |
+| `POST /admin/rooms/:code/close`    | Tells each phone `room:closed { reason: 'closedByAdmin' }`, then removes the room              |
+
+- **Where the numbers come from.** Services count three events through `ctx.metrics` (room made, game started, game finished with its reason). Once a minute `server.ts` adds a sample with the live counts. Samples older than 7 days are dropped on every sample, so the window can't grow: at most 10,080 rows.
+- **The file.** With `STATS_FILE` set, the window is written as compact number rows (temp file, then rename) every 5 minutes and on shutdown, and read back at boot. A full week is about 400 KB; the test for the worst case keeps it under 1 MB. A missing or broken file means an empty start, never a crash.
+- **What it never holds.** Player names are only read live from the rooms; the file has counts and win reasons, nothing else.
+- **Cost.** One small object a minute and four counters. No database, no extra process, no paid service.
+
 ## 12. Tests
 
-Run with `npm test -w apps/server` (`node:test`, no Jest or Vitest). Today: 104 tests, all passing, under 1 s. Lint with `npm run lint -w apps/server`.
+Run with `npm test -w apps/server` (`node:test`, no Jest or Vitest). Today: 130 tests, all passing. Lint with `npm run lint -w apps/server`.
 
 - `test/unit/`: one module at a time with an in-memory store and a fake notifier. Covers create, peek, join, reclaim, name and character clashes, kick rules, host handover, grace expiry (with `mock.timers`), idle sweep, start/play/end permissions, view redaction, rate limit, ids, env parsing.
-- `test/integration/`: boots the real server on a free port and drives it with real `socket.io-client` sockets. A full 5-player game asserting no socket ever receives another player's role; reconnect mid-game with the token; a join whose reply was lost, retried into the same seat; second-tab takeover; peek before join; bad payloads; spoofed actor; rate limiting per connection and per IP; oversized messages; foreign `Origin` refused; moving rooms frees the old seat; a failed join keeps yours; the restart notice; graceful shutdown of the real process.
+- `test/integration/`: boots the real server on a free port and drives it with real `socket.io-client` sockets. A full 5-player game asserting no socket ever receives another player's role; reconnect mid-game with the token; a join whose reply was lost, retried into the same seat; second-tab takeover; peek before join; bad payloads; spoofed actor; rate limiting per connection and per IP; oversized messages; foreign `Origin` refused; moving rooms frees the old seat; a failed join keeps yours; the restart notice; graceful shutdown of the real process; the admin routes (off without a token, 401 and 429 for guesses, CORS, counts and rooms without seat tokens, closing a room, history surviving a restart through `STATS_FILE`).
 - `test/helpers/`: `startServer()`, `connectPlayer()`, `seatPlayers(n)`, `request()`, and a fake `Ctx`.
 
 ## 13. Running and deploying

@@ -3,7 +3,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { LobbySeat, PlayerId, PlayerView, PublicPlayer } from '@secret-hitler/core';
 import { SeatedDefs } from '@/shared/components/art';
-import { Badge } from '@/shared/components/ui';
 import { cn } from '@/shared/utils/cn';
 import {
   benchLamp,
@@ -17,6 +16,7 @@ import { BALLOT_LABEL } from '../../utils/primary';
 import { PILES, seatGap, type Orientation, type Point } from '../../utils/seats';
 import { both, offset } from '../../utils/stagePoints';
 import { lastVotes } from '../../utils/view';
+import { RoleSign } from './DeskProps';
 import { PlayerRecord } from './PlayerRecord';
 import { BENCH_H, Seat, type Bench } from './Seat';
 import { pointVars, travelVars } from './TableObjects';
@@ -51,7 +51,7 @@ function voteFact(player: PublicPlayer, game: PlayerView): string | null {
   return vote ? `voted ${BALLOT_LABEL[vote]}` : null;
 }
 
-/** Public facts only. Roles appear only at game over, as a visible badge. */
+/** Public facts only. Roles appear only at game over, as a visible sign. */
 function factsFor(player: PublicPlayer, game: PlayerView, away: boolean, termLimited: boolean) {
   return [
     player.id === game.presidentId && 'President',
@@ -98,8 +98,8 @@ function tileVars(seats: Seats, id: PlayerId) {
  * The label layer's benches, in clockwise DOM order from the viewer. Each `li` follows the camera
  * through `cam-label`, so the bench inside owns every other transition. Yours is the big one.
  * Over them, outside the "Players" list, sit the taps that aren't picks: another bench opens
- * that player's public record, your envelope opens your role, and the game-over role badges, so
- * a nearer bench never covers one. Lamps, drapes, ballots and props animate only for what
+ * that player's public record, your envelope opens your role, and the game-over role signs over
+ * the heads, so a nearer bench never covers one. Lamps, drapes, ballots and props animate only for what
  * happens after mount.
  */
 export function SeatLayer({ game, seats, roster, picking = null, cut = [], onRole }: Props) {
@@ -171,8 +171,8 @@ export function SeatLayer({ game, seats, roster, picking = null, cut = [], onRol
       {benches.map((bench) => {
         const record = !picks && !bench.isYou && !bench.cut;
         const role = bench.isYou && !bench.cut && onRole;
-        const badge = !bench.cut && bench.role;
-        if (!record && !role && !badge) return null;
+        const tag = !bench.cut && bench.role;
+        if (!record && !role && !tag) return null;
         return (
           <div
             key={bench.id}
@@ -200,14 +200,7 @@ export function SeatLayer({ game, seats, roster, picking = null, cut = [], onRol
                 <span className="sr-only">Your role</span>
               </button>
             )}
-            {badge && (
-              <span
-                aria-hidden
-                className="absolute top-[calc(100%+0.3em)] left-1/2 -translate-x-1/2"
-              >
-                <Badge kind={badge} className="w-max max-w-none shadow-card" />
-              </span>
-            )}
+            {tag && <RoleSign role={tag} />}
           </div>
         );
       })}

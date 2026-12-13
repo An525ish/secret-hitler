@@ -15,7 +15,7 @@ import {
 /**
  * Vote reveals, enactments, executions and wins from the server's log, one at a time. Only
  * entries that arrive while mounted play: a refresh never replays history. Each one cues once,
- * ends on its own after `MOMENT_MS`, and Escape or `skip` ends it early. `cover` says where it
+ * ends on its own after `MOMENT_MS` (the win only on `skip`), and Escape or `skip` ends it early. `cover` says where it
  * draws: `full` in `MomentHost`, `caption` in the turn banner.
  */
 export function useMomentQueue(game: PlayerView): {
@@ -36,7 +36,8 @@ export function useMomentQueue(game: PlayerView): {
     // An open sheet takes Escape for itself.
     const onKey = (e: KeyboardEvent) =>
       e.key === 'Escape' && !document.querySelector('dialog[open]') && done();
-    const timer = setTimeout(done, MOMENT_MS[kind]);
+    const ms = MOMENT_MS[kind];
+    const timer = ms === null ? undefined : setTimeout(done, ms);
     window.addEventListener('keydown', onKey);
     return () => {
       clearTimeout(timer);

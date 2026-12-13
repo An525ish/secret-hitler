@@ -123,6 +123,34 @@ test('coverFor: every tray is its content on every tier, never past its share', 
   assert.equal(coverFor('vote', 'medium', 'voting', 240), CLOSEUP_COVER.medium.gameOver, '915');
 });
 
+test('coverFor at game over: the replay gets its share, the whole box on a short one, its title row when hidden', () => {
+  // Pixel 7, an iPad on its side, 1440 × 900, 1280 × 720, a phone on its side.
+  const boxes = [
+    [711, 'compact'],
+    [596, 'medium'],
+    [744, 'wide'],
+    [564, 'wide'],
+    [218, 'medium'],
+  ] as const;
+  for (const [h, tier] of boxes) {
+    const open = coverFor('gameOver', tier, 'gameOver', h) * h;
+    const hidden = coverFor('gameOver', tier, 'gameOver', h, true) * h;
+    if (h < SHORT_BOX) {
+      assert.equal(open, h, `${h}: a short box gives the replay all of it`);
+    } else {
+      assert.ok(
+        Math.abs(open - CLOSEUP_COVER[tier].gameOver * h) < 1e-9,
+        `${h}: its share, so every bench and role sign stays whole above it`,
+      );
+    }
+    assert.ok(Math.abs(hidden - TRAY_FRAME) < 1e-9, `${h}: hidden, only the title row`);
+  }
+  assert.equal(
+    coverFor('gameOver', 'compact', 'gameOver', 0, true),
+    CLOSEUP_COVER.compact.gameOver,
+  );
+});
+
 test('shotFor: the President nominates from the wide shot; the rest wait on them', () => {
   const state = newGame();
   const president = presidentOf(state);
