@@ -49,7 +49,8 @@ export function RoleSign({ role }: { role: Role }) {
       aria-hidden
       data-role-sign
       className={cn(
-        'absolute top-[0.9em] left-1/2 -translate-x-1/2 -translate-y-full border text-[max(calc(0.4em/var(--you,1)),0.5rem)] text-paper desk-sign',
+        // Fixed layout height so Big Shoulders swapping in cannot grow past what `benchBox` frames.
+        'absolute top-[0.9em] left-1/2 box-border h-[calc(1.22em+2px)] -translate-x-1/2 -translate-y-full overflow-hidden border text-[max(calc(0.4em/var(--you,1)),0.5rem)] text-paper desk-sign',
         surface,
       )}
     >

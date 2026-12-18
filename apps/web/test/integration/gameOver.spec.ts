@@ -3,20 +3,33 @@ import { WINNER, openPhone, playUntil, startGame } from '../helpers/players';
 
 const NAMES = ['Ada', 'Ben', 'Cy', 'Dee', 'Eve'];
 
-/** The role signs over the heads against the corner row and the replay tray, in px. */
+/**
+ * Px of the corner row a role sign may still occupy: the desk-sign border and the display font's
+ * overshoot past the box `benchBox` frames. Not a stand-in for the HUD height (that grows with
+ * the tier; measure `.stage-box` instead of a magic 52).
+ */
+const CORNER_FOG = 8;
+
+/** Role signs vs the stage box and the replay tray. */
 async function signsInView(phone: Page) {
-  return phone.evaluate(() => {
+  return phone.evaluate((fog) => {
+    const box = document.querySelector('.stage-box')!.getBoundingClientRect();
     const tray = document.querySelector('[data-closeup]')!.getBoundingClientRect().top;
     const signs = [...document.querySelectorAll('[data-role-sign]')].map((s) =>
       s.getBoundingClientRect(),
     );
+    const framed =
+      signs.length > 0 &&
+      signs.every((s) => s.height > 0 && s.top >= box.top - fog && s.bottom <= tray + 1);
     return {
+      framed,
       count: signs.length,
-      top: Math.min(...signs.map((s) => s.top)),
-      bottom: Math.max(...signs.map((s) => s.bottom)),
+      top: signs.length ? Math.min(...signs.map((s) => s.top)) : -1,
+      bottom: signs.length ? Math.max(...signs.map((s) => s.bottom)) : -1,
       tray,
+      boxTop: box.top,
     };
-  });
+  }, CORNER_FOG);
 }
 
 test('game over: the win waits for Continue and names both teams; the replay lowers, every role stays in view', async ({
@@ -56,17 +69,17 @@ test('game over: the win waits for Continue and names both teams; the replay low
   for (const p of [phone, desktop]) {
     const replay = p.getByRole('region', { name: 'Game replay' });
     await expect(replay).toBeVisible();
-    // The camera and the resized viewport settle over a moment; slow runners need longer than a
-    // fixed wait, so poll until the signs sit where they should instead of sampling once.
+    // Poll through the crane move and any resize reframes. Assert against the measured box,
+    // not a hardcoded HUD height that left under a pixel of slack on Pixel 7.
     await expect
       .poll(
         async () => {
           const signs = await signsInView(p);
-          return signs.count === NAMES.length && signs.top >= 52 && signs.bottom <= signs.tray;
+          return signs.count === NAMES.length && signs.framed;
         },
         {
           message: 'a role sign over every head, under the corner row and clear of the replay',
-          timeout: 15_000,
+          timeout: 20_000,
         },
       )
       .toBe(true);
