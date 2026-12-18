@@ -94,7 +94,7 @@ export function HowToPlay() {
           >
             CC BY-NC-SA 4.0
           </a>
-          . Music from the official Secret Hitler trailer. This app is free and non-commercial. No
+          . Fan-made theme song. This app is free and non-commercial. No
           ads, ever.
         </p>
       </Section>

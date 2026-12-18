@@ -143,7 +143,7 @@ The revamp lands screen by screen (landing, lobby, then the game). Screens not y
 - Factions are never color-only: Liberal = dove + stripe pattern, Fascist = lizard + dot pattern, Hitler = lizard with a small crown. Original marks, no real symbols. Works for colorblind players.
 - Type: `Big Shoulders` (the wordmark, headlines and names in tracked capitals, buttons, cards, numerals, split-flap characters) + `Geist` (UI text, and semibold for sentence lines such as "Zoe must investigate a player") via `next/font`.
 - Motion: physical. Cards flip, slide, and stack with spring physics. Big moments (enactment, execution, win) get a 1-2 s staged sequence; everything else under 250 ms. All of it respects `prefers-reduced-motion`.
-- Haptics via `navigator.vibrate` where supported (Android). Optional sound, off by default, behind one Sound button in the landing, lobby and game headers: effects in the game, and a looping theme on the landing and lobby that fades out when the game starts (loaded only once sound is on). The track is the official Secret Hitler trailer music, credited in the footer and How to play; its licence is unconfirmed, so permission from Goat, Wolf & Cabbage is pending and the track is replaced if they decline.
+- Haptics via `navigator.vibrate` where supported (Android). Optional sound, off by default, behind one Sound button in the landing, lobby and game headers: effects in the game, and a looping theme on the landing and lobby that fades out when the game starts (loaded only once sound is on). The track is a fan-made theme, credited in the footer and How to play.
 
 ### Layout: one full-screen stage
 

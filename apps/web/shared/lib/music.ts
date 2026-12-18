@@ -1,9 +1,6 @@
 import { canPlaySound } from '../utils/sound.ts';
 
-/**
- * Music from the official Secret Hitler trailer, credited in the footer and How to play. Its
- * licence is unconfirmed until Goat, Wolf & Cabbage reply; swap the track if they say no.
- */
+/** Fan-made theme, credited in the footer and How to play. */
 const SRC = '/music/theme.mp3';
 const VOLUME = 0.35;
 const FADE_IN_S = 2.5;
