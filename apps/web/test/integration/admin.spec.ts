@@ -1,10 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { ADMIN_TOKEN } from '../helpers/admin';
 import { createRoom, hold, openPhone } from '../helpers/players';
 
 /** The password field itself: not the Reveal toggle beside it. */
-const password = (page: import('@playwright/test').Page) =>
-  page.getByRole('textbox', { name: 'Password' });
+const password = (page: Page) => page.getByRole('textbox', { name: 'Password' });
 
 test('a wrong token is turned away and asked for again', async ({ page }) => {
   await page.goto('/admin-panel');
