@@ -11,7 +11,7 @@ import { boxOf, viewportOf, type Case, type Screen } from './screens.ts';
 import { tableOf } from './shots.ts';
 
 export const COUNTS = [5, 6, 7, 8, 9, 10];
-export const GAME_OVER = Object.values(CLOSEUP_COVER).map((c) => c.gameOver);
+export const GAME_OVER = Object.values(CLOSEUP_COVER).map((c) => c.replay);
 /** A landscape phone's 240 px box can't keep `keep` whole and the corner row clear: fog wins. */
 const FOG_BOUND = new Set(['915 × 412']);
 export const roomy = (s: Screen) => !FOG_BOUND.has(s.label);

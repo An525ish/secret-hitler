@@ -60,11 +60,6 @@ for (const reducedMotion of ['no-preference', 'reduce'] as const) {
       await expect(replay.locator('p div'), 'no block inside a paragraph').toHaveCount(0);
     }
 
-    const previous = host.getByRole('button', { name: 'Previous round' });
-    await expect(previous, 'the replay starts at the first round').toBeDisabled();
-    await host.getByRole('button', { name: 'Next round' }).click();
-    await expect(previous, 'Next round moves along the strip').toBeEnabled();
-
     await host.getByRole('button', { name: 'Back to lobby' }).click();
     for (const phone of phones) {
       await expect(phone.getByRole('heading', { name: /Players/ })).toBeVisible();

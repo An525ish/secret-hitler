@@ -5,12 +5,17 @@ import { cn } from '../../utils/cn';
 
 /** The desk signs' looks: brass for the President, ivory for the Chancellor. */
 const TAG: Record<Office, { label: string; icon: typeof Landmark; look: string; sign: string }> = {
-  president: { label: 'President', icon: Landmark, look: 'bg-brass', sign: 'bg-brass' },
+  president: {
+    label: 'President',
+    icon: Landmark,
+    look: 'foil-surface',
+    sign: 'desk-sign-president',
+  },
   chancellor: {
     label: 'Chancellor',
     icon: Gavel,
     look: 'bg-paper ring-1 ring-ink-950/25',
-    sign: 'surface-paper',
+    sign: 'desk-sign-chancellor',
   },
 };
 

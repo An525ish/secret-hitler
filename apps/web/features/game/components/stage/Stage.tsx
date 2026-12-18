@@ -94,6 +94,7 @@ export function Stage({
               roster={roster}
               picking={picking}
               cut={camera.framing.cut}
+              momentPlaying={shot.fromMoment}
               onRole={onRole}
             />
           </div>

@@ -75,9 +75,9 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
   });
   assert.equal(DRIFT, 0.04);
   assert.deepEqual(CLOSEUP_COVER, {
-    compact: { turn: 0.5, vote: 0.4, claims: 0.3, gameOver: 0.55 },
-    medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55 },
-    wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5 },
+    compact: { turn: 0.5, vote: 0.4, claims: 0.3, gameOver: 0.55, replay: 0.38 },
+    medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55, replay: 0.36 },
+    wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5, replay: 0.32 },
   });
   for (const tier of ['compact', 'medium', 'wide'] as const) {
     const cover = CLOSEUP_COVER[tier];
@@ -88,7 +88,7 @@ test('Z, DRIFT and coverFor: the zoom ladder, the drift, the cover per tier and 
       assert.equal(coverFor(kind, tier, 'voting'), cover.turn, `${tier} ${kind}`);
     }
     for (const kind of [null, 'gameOver', 'investigation', 'claims'] as const) {
-      assert.equal(coverFor(kind, tier, 'gameOver'), cover.gameOver, `${tier} ${kind}`);
+      assert.equal(coverFor(kind, tier, 'gameOver'), cover.replay, `${tier} ${kind}`);
     }
   }
 });
@@ -139,16 +139,13 @@ test('coverFor at game over: the replay gets its share, the whole box on a short
       assert.equal(open, h, `${h}: a short box gives the replay all of it`);
     } else {
       assert.ok(
-        Math.abs(open - CLOSEUP_COVER[tier].gameOver * h) < 1e-9,
+        Math.abs(open - CLOSEUP_COVER[tier].replay * h) < 1e-9,
         `${h}: its share, so every bench and role sign stays whole above it`,
       );
     }
     assert.ok(Math.abs(hidden - TRAY_FRAME) < 1e-9, `${h}: hidden, only the title row`);
   }
-  assert.equal(
-    coverFor('gameOver', 'compact', 'gameOver', 0, true),
-    CLOSEUP_COVER.compact.gameOver,
-  );
+  assert.equal(coverFor('gameOver', 'compact', 'gameOver', 0, true), CLOSEUP_COVER.compact.replay);
 });
 
 test('shotFor: the President nominates from the wide shot; the rest wait on them', () => {
@@ -290,12 +287,12 @@ test('shotFor: a claim landing keeps the shot key, so a waiting drift never rest
   }
 });
 
-test('shotFor: game over cranes out to the whole room for every seat', () => {
+test('shotFor: game over frames the whole room, rostrum included, for every seat', () => {
   const state = newGame();
   for (const id of watchers(state)) {
     const game = { ...view(state, id), phase: 'gameOver' as const, actions: [] };
     const result = shotFor({ game, viewer: id, moment: null });
-    assert.deepEqual(framed(result), still(CRANE, Z.wide), id);
+    assert.deepEqual(framed(result), still(WIDE, Z.wide), id);
   }
 });
 

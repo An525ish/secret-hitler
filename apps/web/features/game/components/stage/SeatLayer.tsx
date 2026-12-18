@@ -39,6 +39,8 @@ type Props = {
     | null;
   /** Benches the camera fades out of shot, from `Framing.cut`. */
   cut?: readonly PlayerId[] | undefined;
+  /** A big moment is on screen: counted ballots stay up until it ends. */
+  momentPlaying?: boolean;
   /** Opens your role: the sealed envelope on your desk. */
   onRole?: (() => void) | undefined;
 };
@@ -102,7 +104,15 @@ function tileVars(seats: Seats, id: PlayerId) {
  * the heads, so a nearer bench never covers one. Lamps, drapes, ballots and props animate only for what
  * happens after mount.
  */
-export function SeatLayer({ game, seats, roster, picking = null, cut = [], onRole }: Props) {
+export function SeatLayer({
+  game,
+  seats,
+  roster,
+  picking = null,
+  cut = [],
+  momentPlaying = false,
+  onRole,
+}: Props) {
   const [mounted] = useState({ at: game.log.length, phase: game.phase });
   const live = game.log.length > mounted.at || game.phase !== mounted.phase;
   const [recordId, setRecordId] = useState<PlayerId | null>(null);
@@ -127,7 +137,7 @@ export function SeatLayer({ game, seats, roster, picking = null, cut = [], onRol
     const seat = roster.find((s) => s.id === id);
     const away = !seat?.connected;
     const termLimited = showsTermLimit(game, player);
-    const desk = deskOf(game, player, ghost, mounted.at);
+    const desk = deskOf(game, player, ghost, mounted.at, momentPlaying);
     return [
       {
         id,

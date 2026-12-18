@@ -146,8 +146,12 @@ test('benchLamp: game over brings up the living benches, flaring only if it ends
   }
 });
 
-const desksOf = (game: PlayerView, mountedAt = 0, ghost: Ghost | null = null) =>
-  new Map(game.players.map((p) => [p.id, deskOf(game, p, ghost, mountedAt)]));
+const desksOf = (
+  game: PlayerView,
+  mountedAt = 0,
+  ghost: Ghost | null = null,
+  momentPlaying = false,
+) => new Map(game.players.map((p) => [p.id, deskOf(game, p, ghost, mountedAt, momentPlaying)]));
 
 test('deskOf: the President and the nominee carry their signs; a pick shows a ghost sign', () => {
   const start = newGame();
@@ -198,12 +202,24 @@ test('deskOf: the division turns ballots face up, held up only when the table wa
   const voting = nominateNext(newGame()).state;
   const mountedAt = voting.log.length;
   const game = view(voteAll(voting, 'nein'), 'b');
-  for (const desk of desksOf(game, mountedAt).values()) {
+  // A failed vote opens the next nomination at once; its poster is the moment that holds them.
+  for (const desk of desksOf(game, mountedAt, null, true).values()) {
     assert.deepEqual(desk.ballot, { vote: 'nein', reveal: true });
   }
-  for (const desk of desksOf(game, game.log.length).values()) {
+  for (const desk of desksOf(game, game.log.length, null, true).values()) {
     assert.deepEqual(desk.ballot, { vote: 'nein', reveal: false });
   }
+});
+
+test('deskOf: counted ballots go down once the President is choosing and no moment is playing', () => {
+  const voting = nominateNext(newGame()).state;
+  const failed = view(voteAll(voting, 'nein'), 'b');
+  assert.equal(failed.phase, 'nominating');
+  for (const desk of desksOf(failed).values()) assert.equal(desk.ballot, null);
+
+  const elected = view(voteAll(voting), 'b');
+  assert.notEqual(elected.phase, 'nominating');
+  for (const desk of desksOf(elected).values()) assert.equal(desk.ballot?.vote, 'ja');
 });
 
 test('deskOf: the box comes off the deck to the President, then on to the Chancellor', () => {

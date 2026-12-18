@@ -103,7 +103,7 @@ function trayFor(
     case 'gameOver':
       return {
         title: 'Replay',
-        body: <GameOverCloseUp room={room} game={game} tier={tier} short={short} />,
+        body: <GameOverCloseUp room={room} game={game} tier={tier} />,
         lower: { ...props.replay, label: 'replay' },
       };
     default: {

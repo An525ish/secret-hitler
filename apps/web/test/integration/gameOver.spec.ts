@@ -98,10 +98,7 @@ test('game over: the win waits for Continue and names both teams; the replay low
   const strip = landscape.getByRole('region', { name: 'Game replay' });
   await expect(strip).toBeVisible();
   const height = await strip.evaluate((el) => el.getBoundingClientRect().height);
-  expect(
-    height,
-    'on its side the round buttons flank the strip, so frames keep the box',
-  ).toBeGreaterThan(160);
+  expect(height, 'on its side the strip keeps the box for its frames').toBeGreaterThan(160);
   await strip.focus();
   await landscape.keyboard.press('End');
   const names = landscape.getByRole('list', { name: 'Fascists' }).last();

@@ -41,7 +41,7 @@ export type Span = { left: number; right: number; top: number; bottom: number };
  * The parts of a bench another must not cover, from `Seat`, `DeskProps` and `table.css`, in px
  * from its tile's centre. The office sign (`DeskSign`): its foot 0.9em down the tile, centred,
  * its text 0.4em of an unscaled bench and at least 0.5rem, CHANCELLOR the widest. The raised
- * ballot (`held-ballot`): 3.74em from the left, 1em down, tilted a little. The nameplate: a
+ * ballot (`held-ballot`, then the larger `counted-ballot`; the box covers both): 3.55em from the left, 1.4em down, tilted a little. The nameplate: a
  * typical name at the larger, desktop minimum, at most 150 % of the tile.
  */
 export function benchParts(
@@ -61,12 +61,12 @@ export function benchParts(
     top: foot - 1.22 * font,
     bottom: foot,
   };
-  const w = Math.max(1.5 * em, 14);
+  const w = Math.max(1.75 * em, 16);
   const ballot: Span = {
-    left: 1.24 * em,
-    right: 1.34 * em + w,
-    top: top + em,
-    bottom: top + em + 1.4 * w,
+    left: 0.85 * em,
+    right: 1.25 * em + w,
+    top: top + 1.4 * em,
+    bottom: top + 1.4 * em + 1.4 * w,
   };
   const plateFont = bench.you ? Math.max(0.95 * em, 14) : Math.max(0.62 * em, 13);
   const half = Math.min(3.75 * em, bench.you ? 2.4 * plateFont + 0.5 * em : 3 * plateFont);

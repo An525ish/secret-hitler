@@ -121,15 +121,80 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
+  /* `--sign-ring`: the face's inset edge and highlight, from desk-sign-president / -chancellor. */
   box-shadow:
+    var(--sign-ring, 0 0 #0000),
     0 0.14em 0 var(--color-ink-950),
     0 0.3em 0.35em -0.1em color-mix(in oklch, var(--color-ink-950) 85%, transparent);
 }
 
 /*
+ * The office signs' faces, on top of `desk-sign` (same size and foot, so `benchBox.ts` still
+ * holds): the President's brass foil and the Chancellor's ivory card, each in a fine brass edge,
+ * their letters engraved, and a small pointer under the plate that sits on the hat toward the
+ * head. `--sign-edge` is the edge and the pointer's colour.
+ */
+@utility desk-sign-president {
+  --sign-edge: var(--color-brass-strong);
+  background-color: var(--color-brass);
+  background-image: linear-gradient(
+    180deg,
+    color-mix(in oklch, var(--color-brass), var(--color-paper) 40%),
+    var(--color-brass) 48%,
+    var(--color-brass-strong)
+  );
+  text-shadow: 0 0.05em 0 color-mix(in oklch, var(--color-paper) 55%, transparent);
+  --sign-ring:
+    inset 0 0 0 0.05em color-mix(in oklch, var(--sign-edge) 75%, var(--color-ink-950)),
+    inset 0 0.08em 0 color-mix(in oklch, var(--color-paper) 70%, transparent);
+
+  /* A downward nub in the edge colour: outside the sign's box, so nothing is measured or moved. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 0.55em;
+    height: 0.24em;
+    translate: -50% 0;
+    background: var(--sign-edge);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    pointer-events: none;
+  }
+}
+
+@utility desk-sign-chancellor {
+  --sign-edge: var(--color-brass);
+  background-color: var(--color-paper);
+  background-image: linear-gradient(
+    180deg,
+    var(--color-paper),
+    color-mix(in oklch, var(--color-paper), var(--color-kraft) 22%)
+  );
+  text-shadow: 0 0.05em 0 color-mix(in oklch, var(--color-paper) 80%, transparent);
+  --sign-ring:
+    inset 0 0 0 0.05em var(--sign-edge),
+    inset 0 0.08em 0 color-mix(in oklch, var(--color-paper) 90%, transparent);
+
+  /* A downward nub in the edge colour: outside the sign's box, so nothing is measured or moved. */
+  &::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 0.55em;
+    height: 0.24em;
+    translate: -50% 0;
+    background: var(--sign-edge);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    pointer-events: none;
+  }
+}
+
+/*
  * A ballot in a voter's raised hand, beside their head and under the office sign, sized by the
- * bench (`em`). It rises off the desk once cast; `ballot-counted` stands it at the desk's right
- * end, clear of the hands, once the votes are counted.
+ * bench (`em`). While the table votes it is small and face down; it rises off the desk when cast.
+ * `benchBox.ts` measures the larger `counted-ballot`, which covers this one.
  */
 @utility held-ballot {
   --ballot-w: max(1.5em, 0.875rem);
@@ -152,11 +217,31 @@
   }
 }
 
-/* Centred 4.6em across, its foot on the desk top at 3.85em: moves the held centre there. */
-@utility ballot-counted {
-  translate: calc(0.86em - var(--ballot-w) * 0.5) calc(2.85em - var(--ballot-w) * 1.064);
-  rotate: 3deg;
-  scale: 0.52;
+/*
+ * The counted ballot in the same raised hand: larger, face up in the printed `BallotFace`, so the
+ * table can read it. Its right edge is where the small one's was; it reaches further left.
+ * A size container, for the printed face.
+ */
+@utility counted-ballot {
+  --ballot-w: max(1.75em, 1rem);
+  position: absolute;
+  left: 3.55em;
+  top: 1.4em;
+  width: var(--ballot-w);
+  height: calc(var(--ballot-w) * 1.4);
+  rotate: 11deg;
+  container-type: size;
+  border-radius: 0.14em;
+  box-shadow: 0 0.1em 0.25em oklch(0 0 0 / 0.55);
+}
+
+/* A ballot going down when the next nomination starts: sinks and fades, as the arms lower. */
+@utility ballot-leaving {
+  translate: 0 1.2em;
+  opacity: 0;
+  transition:
+    translate 300ms ease-in,
+    opacity 250ms ease-in;
 }
 
 /* The ballot's face turning up at the division: one flip, on the face only. */
@@ -167,7 +252,6 @@
 @keyframes ballot-flip {
   from {
     scale: 0 1;
-    translate: 0 -0.5em;
   }
 }
 

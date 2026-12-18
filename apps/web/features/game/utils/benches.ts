@@ -55,8 +55,8 @@ export type Ghost = { id: PlayerId; office: Office };
  * What lies on a bench's desk, from public facts only, so every seat sees the same desks.
  * `sign`: the brass office sign (`nominee` while the table votes on them, `ghost` for the
  * viewer's pick). `ballot`: held up face down once its player has voted (never how), then face up
- * from the division to the next vote; `reveal` when the table watched it turn, else it lies on the
- * desk. `box`: cards in the sealed dispatch box here, `from` the deck or the President's desk.
+ * from the division until the next nomination, which clears it once no big moment is playing (a
+ * failed vote's poster still shows it); `reveal` when the table watched it turn. `box`: cards in the sealed dispatch box here, `from` the deck or the President's desk.
  * `dossier`: the President is investigating. `envelope`: your sealed role, on your desk only.
  */
 export type Desk = {
@@ -74,9 +74,16 @@ function signOf(game: PlayerView, id: PlayerId, ghost: Ghost | null): Desk['sign
   return { office: 'chancellor', nominee: game.phase === 'voting', ghost: false };
 }
 
-function ballotOf(game: PlayerView, player: PublicPlayer, mountedAt: number): Desk['ballot'] {
+function ballotOf(
+  game: PlayerView,
+  player: PublicPlayer,
+  mountedAt: number,
+  momentPlaying: boolean,
+): Desk['ballot'] {
   if (game.phase === 'voting') return player.hasVoted ? { vote: null, reveal: false } : null;
   if (game.phase === 'gameOver') return null;
+  // The President is choosing a Chancellor: last round's ballots are down, after any moment.
+  if (game.phase === 'nominating' && !momentPlaying) return null;
   const vote = lastVotes(game)?.[player.id];
   if (!vote) return null;
   return { vote, reveal: game.log.findLastIndex((e) => e.type === 'election') >= mountedAt };
@@ -87,6 +94,7 @@ export function deskOf(
   player: PublicPlayer,
   ghost: Ghost | null,
   mountedAt: number,
+  momentPlaying = false,
 ): Desk {
   const { id } = player;
   const envelope = id === game.viewerId;
@@ -95,7 +103,7 @@ export function deskOf(
   const handed = game.phase !== 'legislativePresident' && game.presidentId;
   return {
     sign: signOf(game, id, ghost),
-    ballot: ballotOf(game, player, mountedAt),
+    ballot: ballotOf(game, player, mountedAt, momentPlaying),
     box: box?.id === id ? { cards: box.cards, from: handed || 'deck' } : null,
     dossier: game.phase === 'executive' && game.power === 'investigate' && id === game.presidentId,
     envelope,

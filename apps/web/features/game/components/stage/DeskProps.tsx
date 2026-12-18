@@ -1,11 +1,12 @@
-import type { CSSProperties } from 'react';
-import { Check, Search, X } from 'lucide-react';
-import type { Role, Vote } from '@secret-hitler/core';
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Search } from 'lucide-react';
+import type { Role } from '@secret-hitler/core';
 import { Arms } from '@/shared/components/art';
 import { OfficeTag } from '@/shared/components/ui';
 import { ROLE_META } from '@/shared/constants/game';
 import { cn } from '@/shared/utils/cn';
 import type { Desk } from '../../utils/benches';
+import { BallotFace } from '../closeups/Ballot';
 
 /*
  * The props on a bench's desk, all art (the bench's screen-reader line says what they mean),
@@ -75,28 +76,21 @@ function BallotBack({ className }: { className?: string }) {
   );
 }
 
-function BallotFace({ vote, className }: { vote: Vote; className?: string }) {
-  const ja = vote === 'ja';
-  const Icon = ja ? Check : X;
-  return (
-    <span
-      className={cn(
-        'absolute inset-0 flex flex-col items-center justify-center gap-[6%] rounded-[0.12em] border font-display leading-none font-black',
-        ja ? 'ballot-ja text-ink-950' : 'ballot-nein text-brass',
-        className,
-      )}
-    >
-      <Icon strokeWidth={3.5} className="size-[45%]" />
-      <span className="text-[0.42em]">{ja ? 'JA!' : 'NEIN'}</span>
-    </span>
-  );
-}
+const ARMS = 'absolute top-[0.6em] left-0 w-full transition-opacity duration-300';
+
+/** How long a ballot takes to go down (`ballot-leaving`), then it is unmounted. */
+const LEAVE_MS = 350;
+
+type Ballot = NonNullable<Desk['ballot']>;
 
 /**
- * A voter's ballot and arms. Cast: held up face down beside the head, elbow on the desk. At a
- * division the table watched: it comes down to stand at the desk's right end, past the elbow,
- * and flips face up, once, and the arms rest. Already counted when the bench appeared: it just
- * stands there face up.
+ * A voter's ballot and arms. Cast: a small face-down ballot in the raised hand beside the head,
+ * elbow on the desk. Once everyone has voted it is replaced by the larger `counted-ballot`, face
+ * up (the Ja! or Nein ballot of the voter's own tray), turning once when the table watched the
+ * division; already counted when the bench appeared, it is just face up. When `ballotOf` takes it
+ * away (the next nomination) it goes down and fades while the arms lower, both over a moment,
+ * never a cut. The small card sits behind the hand; the large one is over the arm, so the arm
+ * never hides its word.
  */
 export function DeskBallot({
   ballot,
@@ -107,26 +101,56 @@ export function DeskBallot({
   avatar: number;
   hidden: boolean;
 }) {
-  const arms = cn('absolute top-[0.6em] left-0 w-full', hidden && 'opacity-0');
-  if (!ballot) return <Arms avatar={avatar} className={arms} />;
-  const { vote, reveal } = ballot;
+  // The last ballot, kept while it goes down. Adjusted during render, only when its fields change.
+  const [last, setLast] = useState<Ballot | null>(ballot);
+  if (ballot && (last?.vote !== ballot.vote || last.reveal !== ballot.reveal)) setLast(ballot);
+  const leaving = !ballot && last !== null;
+  useEffect(() => {
+    if (!leaving) return;
+    const done = setTimeout(() => setLast(null), LEAVE_MS);
+    return () => clearTimeout(done);
+  }, [leaving]);
+
+  const shown = ballot ?? last;
+  if (!shown) return <Arms avatar={avatar} className={cn(ARMS, hidden && 'opacity-0')} />;
+
+  // Rest and raised arms cross-fade, so lowering the hand is as smooth as the card going.
+  const holding = !leaving;
+  const arms = (
+    <>
+      <Arms avatar={avatar} className={cn(ARMS, (holding || hidden) && 'opacity-0')} />
+      <Arms
+        avatar={avatar}
+        raised
+        className={cn(ARMS, 'starting:opacity-0', (!holding || hidden) && 'opacity-0')}
+      />
+    </>
+  );
+  const away = leaving && 'ballot-leaving';
+  // `[&>span]`: the printed face's corners are the tray's 0.75rem, too round for a card this small.
+  if (shown.vote === null) {
+    return (
+      <>
+        <span aria-hidden className={cn('held-ballot', away)}>
+          <BallotBack />
+        </span>
+        {arms}
+      </>
+    );
+  }
   return (
     <>
-      <span
-        aria-hidden
-        className={cn(
-          'held-ballot',
-          vote !== null && 'ballot-counted',
-          vote !== null && !reveal && 'transition-none',
-        )}
-      >
-        {vote === null ? (
-          <BallotBack />
-        ) : (
-          <BallotFace vote={vote} className={cn(reveal && 'ballot-flip')} />
-        )}
+      {arms}
+      <span aria-hidden className={cn('counted-ballot', away)}>
+        <span
+          className={cn(
+            'absolute inset-0 [&>span]:rounded-[0.14em]',
+            shown.reveal && 'ballot-flip',
+          )}
+        >
+          <BallotFace vote={shown.vote} />
+        </span>
       </span>
-      <Arms avatar={avatar} raised={vote === null} className={arms} />
     </>
   );
 }

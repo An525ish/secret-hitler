@@ -58,15 +58,16 @@ export const DRIFT = 0.04;
 
 /**
  * Fraction of the camera box (the stage between the corner row, the rails and the caption) a close-up hides,
- * one source for the tray and the framing.
+ * one source for the tray and the framing. `gameOver` caps a move's tray on a short box; `replay`
+ * is the replay's share, small enough that the rostrum and every bench stay whole above it.
  */
 export const CLOSEUP_COVER: Record<
   Tier,
-  { turn: number; vote: number; claims: number; gameOver: number }
+  { turn: number; vote: number; claims: number; gameOver: number; replay: number }
 > = {
-  compact: { turn: 0.5, vote: 0.4, claims: 0.3, gameOver: 0.55 },
-  medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55 },
-  wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5 },
+  compact: { turn: 0.5, vote: 0.4, claims: 0.3, gameOver: 0.55, replay: 0.38 },
+  medium: { turn: 0.42, vote: 0.42, claims: 0.24, gameOver: 0.55, replay: 0.36 },
+  wide: { turn: 0.38, vote: 0.38, claims: 0.22, gameOver: 0.5, replay: 0.32 },
 };
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
@@ -141,9 +142,9 @@ export function coverFor(
 ): number {
   const cover = CLOSEUP_COVER[tier];
   if (phase === 'gameOver') {
-    if (stageHeight <= 0) return cover.gameOver;
+    if (stageHeight <= 0) return cover.replay;
     if (replayHidden) return Math.min(1, TRAY_FRAME / stageHeight);
-    return stageHeight < SHORT_BOX ? 1 : cover.gameOver;
+    return stageHeight < SHORT_BOX ? 1 : cover.replay;
   }
   if (kind === null) return 0;
   const share = kind === 'vote' ? cover.vote : kind === 'claims' ? cover.claims : cover.turn;
@@ -208,7 +209,7 @@ function viewShot(game: PlayerView, viewer: PlayerId): Framed {
     case 'executive':
       return executiveShot(game, acting);
     case 'gameOver':
-      return still({ kind: 'crane' }, Z.wide);
+      return still(WIDE, Z.wide);
     default: {
       const unreachable: never = game.phase;
       return unreachable;
