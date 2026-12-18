@@ -94,8 +94,7 @@ export function HowToPlay() {
           >
             CC BY-NC-SA 4.0
           </a>
-          . Fan-made theme song. This app is free and non-commercial. No
-          ads, ever.
+          . Fan-made theme song. This app is free and non-commercial. No ads, ever.
         </p>
       </Section>
     </div>

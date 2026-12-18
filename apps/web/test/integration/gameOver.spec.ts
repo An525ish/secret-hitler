@@ -56,11 +56,20 @@ test('game over: the win waits for Continue and names both teams; the replay low
   for (const p of [phone, desktop]) {
     const replay = p.getByRole('region', { name: 'Game replay' });
     await expect(replay).toBeVisible();
-    await p.waitForTimeout(1_500);
-    const signs = await signsInView(p);
-    expect(signs.count, 'a role sign over every head').toBe(NAMES.length);
-    expect(signs.top, 'under the corner row').toBeGreaterThanOrEqual(52);
-    expect(signs.bottom, 'clear of the replay').toBeLessThanOrEqual(signs.tray);
+    // The camera and the resized viewport settle over a moment; slow runners need longer than a
+    // fixed wait, so poll until the signs sit where they should instead of sampling once.
+    await expect
+      .poll(
+        async () => {
+          const signs = await signsInView(p);
+          return signs.count === NAMES.length && signs.top >= 52 && signs.bottom <= signs.tray;
+        },
+        {
+          message: 'a role sign over every head, under the corner row and clear of the replay',
+          timeout: 15_000,
+        },
+      )
+      .toBe(true);
 
     const hide = p.getByRole('button', { name: 'Hide replay' });
     await expect(hide).toHaveAttribute('aria-expanded', 'true');

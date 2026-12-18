@@ -49,7 +49,7 @@ export function TokenForm({ error, onSubmit }: Props) {
           />
           <button
             type="button"
-            aria-label={shown ? 'Hide password' : 'Show password'}
+            aria-label={shown ? 'Conceal' : 'Reveal'}
             aria-pressed={shown}
             onClick={() => setShown((v) => !v)}
             className="absolute inset-y-0 right-0 grid w-12 cursor-pointer place-items-center text-paper-muted hover:text-paper"
