@@ -29,7 +29,7 @@ apps/web/
     room/       socket connection lifecycle, room store, join/leave, lobby UI
     game/       stage (chamber + camera), frame (policy rails, menu, caption fade), close-ups, moments, claims, log
     tutorial/   how-to-play content, first-game overlay
-    admin/      /admin operator panel: token gate, live counts, SVG charts, rooms table (never linked, noindex)
+    admin/      /admin-panel operator panel: token gate, live counts, SVG charts, rooms table (never linked, noindex)
     design-gallery/  every component in every state for /dev/ui (dev only, 404 in production, never linked)
       <feature>/
         components/   hooks/   stores/   utils/

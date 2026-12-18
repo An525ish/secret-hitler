@@ -13,7 +13,7 @@ Mobile-first, realtime, browser-only. No install, no account. Open a link, pick 
 - **Game log + end-of-game replay**: every government, vote, claim, power, then all roles revealed.
 - Optional **voice call link**: the host can add a Google Meet link in the lobby (`meet.new` opens a fresh one, the host pastes it back) and everyone sees "Join the call". No Google API, no accounts. A bad link never blocks the room.
 - How-to-play page and a 60-second interactive tutorial overlay on first game.
-- **Admin panel** for whoever runs the server, at `/admin`, behind `ADMIN_TOKEN`: players online and rooms right now, 24-hour and 7-day charts, how games ended, every open room with its players, and closing a room. Operator tooling, not a player feature; never linked from the game. See [D30](decisions.md#d30-an-admin-panel-with-no-database).
+- **Admin panel** for whoever runs the server, at `/admin-panel`, behind `ADMIN_TOKEN`: players online and rooms right now, 24-hour and 7-day charts, how games ended, every open room with its players, and closing a room. Operator tooling, not a player feature; never linked from the game. See [D30](decisions.md#d30-an-admin-panel-with-no-database).
 
 ### Later (not v1)
 

@@ -106,7 +106,7 @@ export default function Home() {
           href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
           className="underline underline-offset-2"
         >
-          CC BY-NC-SA 4.0 {' '}
+          CC BY-NC-SA 4.0{' '}
         </a>
         | Fan-made theme song | Free, no ads.
       </footer>

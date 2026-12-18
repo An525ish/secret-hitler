@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 import { ADMIN_TOKEN } from '../helpers/admin';
 import { createRoom, hold, openPhone } from '../helpers/players';
 
-const TOKEN_FIELD = 'Paste the ADMIN_TOKEN from the server.';
+const TOKEN_FIELD = 'Password';
 
 test('a wrong token is turned away and asked for again', async ({ page }) => {
-  await page.goto('/admin');
+  await page.goto('/admin-panel');
   await page.getByLabel(TOKEN_FIELD).fill('not-the-token-not-the-token-not-it');
   await page.getByRole('button', { name: 'Open panel' }).click();
-  await expect(page.getByText(/That token doesn't work/)).toBeVisible();
+  await expect(page.getByText(/Incorrect password/)).toBeVisible();
   await expect(page.getByLabel(TOKEN_FIELD)).toBeVisible();
 });
 
@@ -19,7 +19,7 @@ test('the panel shows a live room with its players, and closing it tells the pho
   const phone = await openPhone(browser);
   const code = (await createRoom(phone, 'Ada')).slice(-4);
 
-  await page.goto('/admin');
+  await page.goto('/admin-panel');
   await page.getByLabel(TOKEN_FIELD).fill(ADMIN_TOKEN);
   await page.getByRole('button', { name: 'Open panel' }).click();
 

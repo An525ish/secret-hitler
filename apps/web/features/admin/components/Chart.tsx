@@ -1,6 +1,7 @@
 import { useState, type PointerEvent, type ReactNode } from 'react';
 import { cn } from '@/shared/utils/cn';
 import { nearest, timeTicks, type Frame } from '../utils/chart';
+import { CARD } from './Section';
 
 export const CHART_W = 600;
 export const CHART_H = 160;
@@ -54,12 +55,15 @@ export function Chart<K extends string>({
   const at = hover ? pct(hover.t + bucketMs / 2) : 0;
 
   return (
-    <figure className="flex flex-col gap-3 rounded-card bg-ink-900 p-4 ring-1 ring-brass/15 ring-inset">
+    <figure className={cn(CARD, 'flex flex-col gap-3 p-4')}>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h3 className="font-display text-lg font-bold tracking-wide uppercase">{title}</h3>
-        <ul className="flex gap-3 text-xs text-paper-muted">
+        <h3 className="text-base font-semibold">{title}</h3>
+        <ul className="flex flex-wrap gap-1.5 text-xs text-paper-muted">
           {series.map((s) => (
-            <li key={s.key} className="flex items-center gap-1.5">
+            <li
+              key={s.key}
+              className="flex items-center gap-1.5 rounded-pill bg-ink-800 px-2.5 py-1 ring-1 ring-ink-700 ring-inset"
+            >
               <span aria-hidden className={cn('size-2.5 rounded-pill bg-current', s.tone)} />
               {s.label}
             </li>

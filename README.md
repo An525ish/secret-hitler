@@ -70,7 +70,7 @@ An Always Free ARM VM (it can share the box with another app). Always on, so no 
 
 6. systemd unit `secret-hitler` running `node --env-file-if-exists=.env src/index.ts` as the deploy user from `apps/server`. `Restart=always`, `StateDirectory=secret-hitler` (creates `/var/lib/secret-hitler` for `STATS_FILE`, owned by the service user). Optional `MemoryMax=512M` on a shared box.
 7. Check: `curl -s https://secrethitler.example.com/healthz` → `{"ok":true,"rooms":0}`.
-8. Admin panel: open `https://<your-vercel-url>/admin` and paste `ADMIN_TOKEN`. It shows who's online, rooms with player names, 24h and 7d charts, and can close a room. It's not linked anywhere and search engines are told to skip it.
+8. Admin panel: open `https://<your-vercel-url>/admin-panel` and paste `ADMIN_TOKEN`. It shows who's online, rooms with player names, 24h and 7d charts, and can close a room. It's not linked anywhere and search engines are told to skip it.
 
 ### Web on Vercel
 
@@ -96,7 +96,7 @@ Vercel preview URLs are not in `WEB_ORIGIN` by default, so previews cannot talk 
 
 ### SEO (web)
 
-Public pages (`/`, `/how-to-play`) ship full meta, Open Graph, Twitter cards, JSON-LD, `sitemap.xml`, `robots.txt`, and `/llms.txt`. Room routes (`/r/*`), `/dev/*` and `/admin` are `noindex`. Copy and schema live in `apps/web/shared/constants/seo.ts`. Set `NEXT_PUBLIC_SITE_URL` in Vercel so canonicals and the sitemap use your real host.
+Public pages (`/`, `/how-to-play`) ship full meta, Open Graph, Twitter cards, JSON-LD, `sitemap.xml`, `robots.txt`, and `/llms.txt`. Room routes (`/r/*`), `/dev/*` and `/admin-panel` are `noindex`. Copy and schema live in `apps/web/shared/constants/seo.ts`. Set `NEXT_PUBLIC_SITE_URL` in Vercel so canonicals and the sitemap use your real host.
 
 ### If something's off
 

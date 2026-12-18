@@ -312,7 +312,7 @@ Limits in code (`DEFAULT_LIMITS` in `server.ts`, overridable in tests):
 
 ### The admin panel's data
 
-The web app's `/admin` page reads four routes, all behind `Authorization: Bearer <ADMIN_TOKEN>` (decision [D30](../decisions.md#d30-an-admin-panel-with-no-database)):
+The web app's `/admin-panel` page reads four routes, all behind `Authorization: Bearer <ADMIN_TOKEN>` (decision [D30](../decisions.md#d30-an-admin-panel-with-no-database)):
 
 | Route                              | Returns                                                                                        |
 | ---------------------------------- | ---------------------------------------------------------------------------------------------- |

@@ -2,10 +2,9 @@ export type AdminError = 'badToken' | 'rateLimited' | 'blocked' | 'offline' | 'f
 export type AdminResult<T> = { ok: true; data: T } | { ok: false; error: AdminError };
 
 export const ADMIN_ERROR_COPY: Record<AdminError, string> = {
-  badToken: "That token doesn't work. Check ADMIN_TOKEN on the server.",
+  badToken: 'Incorrect password. Try again.',
   rateLimited: 'Too many tries. Wait a minute, then try again.',
-  blocked:
-    "Admin is off or this site isn't allowed. Check ADMIN_TOKEN and WEB_ORIGIN on the server.",
+  blocked: 'Admin is unavailable from here.',
   offline: "Can't reach the server. Check it's running.",
   failed: 'The server hit a problem. Try again.',
 };

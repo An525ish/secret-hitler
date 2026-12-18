@@ -100,10 +100,10 @@ Imports only flow down: `app → features → shared → core`. Inside a feature
 | `/how-to-play` | Static                                           | No                               |
 | `/r/[code]`    | Static shell, client room                        | Yes, one socket                  |
 | `/dev/ui`      | Dev only, `notFound()` in prod                   | No                               |
-| `/admin`       | Static shell, client panel; noindex, not linked  | Yes, HTTP polling with the token |
+| `/admin-panel` | Static shell, client panel; noindex, not linked  | Yes, HTTP polling with the token |
 | Errors, 404    | `error.tsx`, `global-error.tsx`, `not-found.tsx` | No                               |
 
-**The admin panel** ([D30](../decisions.md#d30-an-admin-panel-with-no-database)) asks for the server's `ADMIN_TOKEN` and keeps it in `sessionStorage`, so it goes when the tab closes. It polls `/admin/overview` and `/admin/rooms` every 10 s and `/admin/history` every 60 s, and stops while the tab is hidden. Charts are plain SVG drawn from pure functions in `features/admin/utils/chart.ts` (no chart library): lines for live counts with a gap wherever the server was down, bars for counters, and a tap or hover readout. Closing a room is a `HoldButton`, like every other step you can't undo. A rejected token sends you back to the token form.
+**The admin panel** (`/admin-panel`) ([D30](../decisions.md#d30-an-admin-panel-with-no-database)) asks for the server's `ADMIN_TOKEN` and keeps it in `sessionStorage`, so it goes when the tab closes. It polls `/admin/overview` and `/admin/rooms` every 10 s and `/admin/history` every 60 s, and stops while the tab is hidden. Charts are plain SVG drawn from pure functions in `features/admin/utils/chart.ts` (no chart library): lines for live counts with a gap wherever the server was down, bars for counters, and a tap or hover readout. Closing a room is a `HoldButton`, like every other step you can't undo. A rejected token sends you back to the token form.
 
 `next.config.ts` turns on `cacheComponents` and `partialPrefetching`: pages are prerendered, and only the parts that need the browser hydrate. The room route's shell is static; the room itself is a client component that reads the code from the URL.
 

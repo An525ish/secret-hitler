@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type {
   AdminHistory,
   AdminOverview,
@@ -17,9 +17,10 @@ const base = () => serverUrl(process.env.NEXT_PUBLIC_SERVER_URL, location);
 
 type Tick = (alive: () => boolean) => Promise<void>;
 
-/** Runs `tick` now and every `everyMs` while the tab is visible, and again when it comes back. */
-function usePolling(tick: Tick, everyMs: number) {
+/** Runs `tick` now and every `everyMs` while `enabled` and the tab is visible; again on return. */
+function usePolling(tick: Tick, everyMs: number, enabled: boolean) {
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
     const run = () => void tick(() => alive);
@@ -37,21 +38,36 @@ function usePolling(tick: Tick, everyMs: number) {
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [tick, everyMs]);
+  }, [tick, everyMs, enabled]);
 }
 
-/** Polls the admin routes. A bad token goes to `onBadToken`; other errors stay on screen. */
-export function useAdminData(token: string, range: AdminRange, onBadToken: () => void) {
+/** A sync shows its spinner at least this long, so a fast reply still reads as "it ran". */
+const SYNC_MIN_MS = 1_200;
+
+/**
+ * Polls the admin routes while `auto` is on (a paused panel makes no requests until Sync). A bad
+ * token goes to `onBadToken`; other errors stay on screen.
+ */
+export function useAdminData(
+  token: string,
+  range: AdminRange,
+  auto: boolean,
+  onBadToken: () => void,
+) {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
   const [rooms, setRooms] = useState<AdminRoom[] | null>(null);
   const [history, setHistory] = useState<AdminHistory | null>(null);
   const [error, setError] = useState<AdminError | null>(null);
+  const [isSyncing, setSyncing] = useState(false);
+  const [syncedAt, setSyncedAt] = useState<number | null>(null);
+  const syncing = useRef(false);
 
   const settle = useCallback(
     <T>(result: AdminResult<T>, apply: (data: T) => void) => {
       if (result.ok) {
         apply(result.data);
         setError(null);
+        setSyncedAt(Date.now());
       } else if (result.error === 'badToken') onBadToken();
       else setError(result.error);
     },
@@ -83,8 +99,22 @@ export function useAdminData(token: string, range: AdminRange, onBadToken: () =>
     [token, range, settle],
   );
 
-  usePolling(refreshLive, LIVE_EVERY_MS);
-  usePolling(refreshHistory, HISTORY_EVERY_MS);
+  usePolling(refreshLive, LIVE_EVERY_MS, auto);
+  usePolling(refreshHistory, HISTORY_EVERY_MS, auto);
+
+  /** Pulls live and history now, whether or not auto-refresh is on. Disabled while it runs. */
+  const sync = useCallback(async () => {
+    if (syncing.current) return;
+    syncing.current = true;
+    setSyncing(true);
+    await Promise.all([
+      refreshLive(() => true),
+      refreshHistory(() => true),
+      new Promise((done) => setTimeout(done, SYNC_MIN_MS)),
+    ]);
+    syncing.current = false;
+    setSyncing(false);
+  }, [refreshLive, refreshHistory]);
 
   const closeRoom = useCallback(
     async (code: string) => {
@@ -98,5 +128,5 @@ export function useAdminData(token: string, range: AdminRange, onBadToken: () =>
     [token, settle, refreshLive],
   );
 
-  return { overview, rooms, history, error, closeRoom };
+  return { overview, rooms, history, error, syncing: isSyncing, syncedAt, sync, closeRoom };
 }
