@@ -170,6 +170,7 @@ Each entry follows the same shape: **Chose**, **Over**, **Why**, **Revisit when*
 - **Chose:** after a session, the President and Chancellor tap what they claim they saw. Claims go in the game log. No free-text chat.
 - **Over:** a chat box.
 - **Why:** chat needs moderation (cost and risk), and people play over voice or in the same room anyway. Claims capture the one thing the table needs on record. _Recorded in `PLAN.md` § 1._
+- **Revisit:** text chat for the lobby and games is now on the roadmap (December 2026), with moderation tools as a precondition. Claims stay.
 
 ### D23. Scope cuts
 

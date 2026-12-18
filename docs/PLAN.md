@@ -17,11 +17,11 @@ Mobile-first, realtime, browser-only. No install, no account. Open a link, pick 
 
 ### Later (not v1)
 
-Accounts, stats, public matchmaking, custom roles/variants, AI bots, i18n, native apps, text chat, table mode (a big-screen public board for a TV or laptop), a private case board (mark who you suspect while you wait, kept on your phone only, shown against the truth in the replay), a ballot urn vote ceremony. Each needs a reason before it gets built.
+Accounts, stats, public matchmaking, a room browser (a list of open rooms to join), custom roles/variants, AI bots, i18n, native apps, text chat in the lobby and in games, table mode (a big-screen public board for a TV or laptop), a private case board (mark who you suspect while you wait, kept on your phone only, shown against the truth in the replay), a ballot urn vote ceremony. Each needs a reason before it gets built.
 
 ### Not doing
 
-Free-text chat (moderation cost; people play over voice or in person), monetization (license is non-commercial).
+Monetization (license is non-commercial). Free-text chat was here; it moved to "Later" in December 2026 (see `roadmap.md` and D22).
 
 ## 2. License (read before shipping)
 
