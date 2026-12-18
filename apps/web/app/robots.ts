@@ -8,42 +8,42 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: ['/', '/how-to-play', '/llms.txt', '/opengraph-image'],
-        disallow: ['/r/', '/dev/', '/admin-panel', '/api/'],
+        disallow: ['/r/', '/dev/', '/api/'],
       },
       {
         userAgent: 'GPTBot',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'ChatGPT-User',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'ClaudeBot',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'Anthropic-AI',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'PerplexityBot',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'Google-Extended',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'Applebot-Extended',
         allow: ['/', '/how-to-play', '/llms.txt'],
-        disallow: ['/r/', '/dev/', '/admin-panel'],
+        disallow: ['/r/', '/dev/'],
       },
       {
         userAgent: 'Bytespider',

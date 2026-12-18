@@ -128,8 +128,6 @@ export const organizationJsonLd = (): Record<string, unknown> => ({
   url: absoluteUrl('/'),
   logo: absoluteUrl('/icon.svg'),
   description: SITE_DESCRIPTION,
-  email: 'talkto.anish.singh@gmail.com',
-  sameAs: ['https://www.secrethitler.com'],
 });
 
 export const websiteJsonLd = (): Record<string, unknown> => ({

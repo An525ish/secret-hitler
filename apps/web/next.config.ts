@@ -42,7 +42,11 @@ const nextConfig: NextConfig = {
     agentFeedback: true,
   },
   poweredByHeader: false,
-  headers: async () => [{ source: '/:path*', headers: securityHeaders }],
+  headers: async () => [
+    { source: '/:path*', headers: securityHeaders },
+    // Kept out of robots.txt on purpose (it would advertise the path); noindex does the job.
+    { source: '/admin-panel', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] },
+  ],
   transpilePackages: ['@secret-hitler/core'],
   cacheComponents: true,
   partialPrefetching: true,
