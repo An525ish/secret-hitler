@@ -13,7 +13,7 @@ export function TokenForm({ error, onSubmit }: Props) {
   };
 
   return (
-    <form onSubmit={submit} className="mx-auto flex w-full max-w-sm flex-col gap-4 pt-[18dvh]">
+    <form onSubmit={submit} className="mx-auto flex w-full max-w-sm flex-col gap-4 pt-[18svh]">
       <h1 className="font-display text-5xl leading-none font-black tracking-tight uppercase">
         Admin
       </h1>

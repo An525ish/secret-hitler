@@ -46,7 +46,7 @@ function Facts() {
 
 export default function Home() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
+    <div className="mx-auto flex min-h-svh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:overflow-hidden">
       <JsonLd
         data={[organizationJsonLd(), websiteJsonLd(), webAppJsonLd(), siteNavigationJsonLd()]}
       />
@@ -70,7 +70,7 @@ export default function Home() {
         className="flex flex-col lg:col-span-2 lg:grid lg:min-h-0 lg:grid-cols-subgrid"
       >
         <section aria-labelledby="wordmark" className="flex flex-col lg:min-h-0">
-          <LandingChamber className="-mt-4 h-[42dvh] max-h-[26rem] min-h-64 w-full sm:h-[46dvh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1" />
+          <LandingChamber className="-mt-4 h-[42svh] max-h-[26rem] min-h-64 w-full sm:h-[46svh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1" />
           <div
             style={sessionPart('landing-title', 'above')}
             className="flex flex-col items-center gap-4 px-5 pt-2 text-center lg:order-first lg:pt-2"

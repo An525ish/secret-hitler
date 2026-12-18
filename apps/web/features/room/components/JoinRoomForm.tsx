@@ -80,7 +80,7 @@ export function JoinRoomForm({ code }: { code: string }) {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
+    <div className="mx-auto flex min-h-svh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
       <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
         <SuspectMark className="size-10" />
         <div className="flex items-center gap-2">
@@ -109,7 +109,7 @@ export function JoinRoomForm({ code }: { code: string }) {
             benches={lobbyBenches(null, peek)}
             seat={{ avatar, name: name.trim() || EMPTY_PLATE }}
             lit={!!peek && peek.seats.length + 1 >= MIN_PLAYERS}
-            className="-mt-2 h-[38dvh] max-h-[26rem] min-h-56 w-full sm:h-[44dvh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1"
+            className="-mt-2 h-[38svh] max-h-[26rem] min-h-56 w-full sm:h-[44svh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1"
           />
         </div>
 

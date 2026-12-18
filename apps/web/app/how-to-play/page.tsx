@@ -11,7 +11,7 @@ export const metadata: Metadata = metadataFor(page);
 
 export default function HowToPlayPage() {
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col gap-8 px-6 pt-safe pb-safe">
+    <div className="mx-auto flex min-h-svh max-w-xl flex-col gap-8 px-6 pt-safe pb-safe">
       <JsonLd
         data={[
           breadcrumbJsonLd([

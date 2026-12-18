@@ -124,7 +124,7 @@ export function Lobby({ code, room, reassigned }: Props) {
   const notice = room && reassignedNotice(room, reassigned);
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:max-w-none lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
+    <div className="mx-auto flex min-h-svh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:max-w-none lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
       <ViewTransition {...HEADER_TRANSITION}>
         <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:px-10 lg:pt-6">
           <SuspectMark className="size-10" />
@@ -168,7 +168,7 @@ export function Lobby({ code, room, reassigned }: Props) {
                     }
                   : undefined
               }
-              className="-mt-2 h-[38dvh] max-h-[26rem] min-h-56 w-full sm:h-[44dvh] sm:max-h-[32rem] lg:col-start-1 lg:row-start-1 lg:mt-0 lg:mb-28 lg:h-auto lg:max-h-none lg:min-h-0"
+              className="-mt-2 h-[38svh] max-h-[26rem] min-h-56 w-full sm:h-[44svh] sm:max-h-[32rem] lg:col-start-1 lg:row-start-1 lg:mt-0 lg:mb-28 lg:h-auto lg:max-h-none lg:min-h-0"
             />
           </ViewTransition>
         </div>

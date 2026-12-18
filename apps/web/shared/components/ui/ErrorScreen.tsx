@@ -26,7 +26,7 @@ export function ErrorScreen({
   const cut = title.lastIndexOf(' ') + 1;
   return (
     <div className="overflow-clip">
-      <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-6 pt-safe pb-safe lg:px-10">
+      <div className="mx-auto flex min-h-svh max-w-2xl flex-col px-6 pt-safe pb-safe lg:px-10">
         <header className="flex items-center justify-between pb-2 lg:pt-6">
           <SuspectMark className="size-10" />
           <Link

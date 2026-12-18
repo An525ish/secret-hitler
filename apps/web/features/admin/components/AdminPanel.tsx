@@ -19,7 +19,7 @@ export function AdminPanel() {
   return (
     <main
       id="main"
-      className="mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 pt-safe pb-safe sm:px-6"
+      className="mx-auto flex min-h-svh w-full max-w-6xl flex-col px-4 pt-safe pb-safe sm:px-6"
     >
       {token === undefined ? null : token ? (
         <Dashboard token={token} onLock={() => setAdminToken(null)} onBadToken={onBadToken} />

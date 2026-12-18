@@ -99,11 +99,13 @@
     --grain-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 4 -0.9'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
     color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
+    /* Stops rubber-band overscroll from tugging the whole page on phones. */
+    overscroll-behavior-y: none;
   }
 
   /* Obsidian room with faint lapis and oxblood in the top corners: a tint, never a faction split. */
   body {
-    min-height: 100dvh;
+    min-height: 100svh;
     background-color: var(--color-ink-950);
     background-image:
       radial-gradient(
@@ -117,9 +119,14 @@
         transparent
       ),
       radial-gradient(120% 80% at 50% 0%, var(--color-ink-900), var(--color-ink-950) 70%);
-    background-attachment: fixed;
+    background-attachment: scroll;
     color: var(--color-paper);
     font-family: var(--font-sans);
+  }
+  @media (min-width: 64rem) {
+    body {
+      background-attachment: fixed;
+    }
   }
 
   /* Paper grain: a tiny inline SVG noise, blended over everything, never interactive. */

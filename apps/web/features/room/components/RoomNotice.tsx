@@ -25,7 +25,7 @@ type Props = {
 export function RoomNotice({ code, chamber, title, body, children }: Props) {
   const busy = title === undefined;
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
+    <div className="mx-auto flex min-h-svh max-w-[100rem] flex-col overflow-x-clip lg:grid lg:h-dvh lg:grid-cols-[minmax(0,1.35fr)_minmax(26rem,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:overflow-hidden">
       <header className="relative z-10 flex items-center justify-between px-5 pt-safe pb-2 lg:col-span-2 lg:px-10 lg:pt-6">
         <SuspectMark className="size-10" />
         <div className="flex items-center gap-2">
@@ -55,11 +55,11 @@ export function RoomNotice({ code, chamber, title, body, children }: Props) {
           <Chamber
             {...chamber}
             className={cn(
-              '-mt-2 w-full sm:h-[44dvh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1',
+              '-mt-2 w-full sm:h-[44svh] sm:max-h-[32rem] lg:mt-0 lg:h-auto lg:max-h-none lg:min-h-0 lg:flex-1',
               // A phone keeps the card's way out on screen: the chamber takes what's left.
               busy
-                ? 'h-[38dvh] max-h-[26rem] min-h-56'
-                : 'h-[clamp(9rem,100dvh_-_28rem,26rem)] opacity-55',
+                ? 'h-[38svh] max-h-[26rem] min-h-56'
+                : 'h-[clamp(9rem,100svh_-_28rem,26rem)] opacity-55',
             )}
           />
         </div>

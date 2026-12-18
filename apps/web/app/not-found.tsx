@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <div className="overflow-clip">
-      <div className="mx-auto flex min-h-dvh max-w-2xl flex-col px-6 pt-safe pb-safe lg:grid lg:h-dvh lg:max-w-[100rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:px-10 lg:pb-0">
+      <div className="mx-auto flex min-h-svh max-w-2xl flex-col px-6 pt-safe pb-safe lg:grid lg:h-dvh lg:max-w-[100rem] lg:grid-rows-[auto_minmax(0,1fr)] lg:px-10 lg:pb-0">
         <header className="flex items-center justify-between pb-2 lg:pt-6">
           <SuspectMark className="size-10" />
           <Link
