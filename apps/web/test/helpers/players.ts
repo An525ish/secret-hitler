@@ -21,6 +21,11 @@ export async function createRoom(page: Page, name: string): Promise<string> {
   await page.getByLabel('Your name').fill(name);
   await page.getByRole('button', { name: 'Create room' }).click();
   await page.waitForURL(/\/r\/[A-Z]{4}$/);
+  // The host is asked about a call link on arrival, and the sheet makes the room inert.
+  await page
+    .getByRole('dialog', { name: 'Talk while you play?' })
+    .getByRole('button', { name: 'Skip' })
+    .click();
   return page.url();
 }
 

@@ -34,6 +34,7 @@ export function createRoom(ctx: Ctx, payload: RoomCreatePayload, connectionId: s
   const room: Room = {
     code: uniqueCode(ctx),
     hostId: seat.id,
+    callUrl: null,
     seats: [seat],
     game: null,
     version: 0,

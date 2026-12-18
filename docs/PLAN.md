@@ -11,6 +11,7 @@ Mobile-first, realtime, browser-only. No install, no account. Open a link, pick 
 - Reconnect after refresh, lock screen, or network drop.
 - Structured **claims**: after a session, President and Chancellor tap what they say they saw ("3 Fascist", "2F 1L"...). Claims show in the game log. Replaces free-text chat.
 - **Game log + end-of-game replay**: every government, vote, claim, power, then all roles revealed.
+- Optional **voice call link**: the host can add a Google Meet link in the lobby (`meet.new` opens a fresh one, the host pastes it back) and everyone sees "Join the call". No Google API, no accounts. A bad link never blocks the room.
 - How-to-play page and a 60-second interactive tutorial overlay on first game.
 - **Admin panel** for whoever runs the server, at `/admin`, behind `ADMIN_TOKEN`: players online and rooms right now, 24-hour and 7-day charts, how games ended, every open room with its players, and closing a room. Operator tooling, not a player feature; never linked from the game. See [D30](decisions.md#d30-an-admin-panel-with-no-database).
 
@@ -103,17 +104,18 @@ client store ◀──socket── `room:view` snapshot (versioned) ◀┘
 
 Client → server (all with ack):
 
-| Event          | Payload                                                                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `room:create`  | `{ name, avatar }` → `{ code, playerId, seatToken, avatar }`                                                                                                                                     |
-| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ code, playerId, seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own.                |
-| `room:peek`    | `{ code }` → `{ code, playing, seats: { name, avatar, host }[] }`. Public lobby roster for the join screen before you sit: who's in, who hosts, whether a game is running. No tokens or secrets. |
-| `room:leave`   | `{}`                                                                                                                                                                                             |
-| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                                                          |
-| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                                                            |
-| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                                                        |
-| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`.                              |
-| `game:end`     | `{}` (host)                                                                                                                                                                                      |
+| Event          | Payload                                                                                                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `room:create`  | `{ name, avatar }` → `{ code, playerId, seatToken, avatar }`                                                                                                                                         |
+| `room:join`    | `{ code, name, avatar, seatToken? }` → `{ code, playerId, seatToken, avatar }`. A character another seat holds is swapped for the first free one; a returning seat keeps its own.                    |
+| `room:peek`    | `{ code }` → `{ code, playing, seats: { name, avatar, host }[] }`. Public lobby roster for the join screen before you sit: who's in, who hosts, whether a game is running. No tokens or secrets.     |
+| `room:leave`   | `{}`                                                                                                                                                                                                 |
+| `lobby:avatar` | `{ avatar }`: change your character in the lobby. One another seat holds is refused with `avatarTaken`.                                                                                              |
+| `lobby:call`   | `{ url }` (host): the room's voice call link, a `https://meet.google.com/abc-defg-hij` URL, or `null` to remove it. Shown to everyone as `callUrl` on the room view. A bad link is `invalidPayload`. |
+| `lobby:kick`   | `{ playerId }` (host)                                                                                                                                                                                |
+| `game:start`   | `{}` (host, 5–10 players)                                                                                                                                                                            |
+| `game:action`  | an engine action minus `actorId`: `nominate`, `vote`, `discard`, `proposeVeto`, `respondVeto`, `usePower`, `claim`. The server adds the sender's seat as `actorId`.                                  |
+| `game:end`     | `{}` (host)                                                                                                                                                                                          |
 
 Server → client: `room:view` (`RoomView` snapshot, game under `game`), `room:closed` (`{ reason }`: `kicked`, `openedElsewhere`, `serverRestart`, `closedByAdmin`).
 

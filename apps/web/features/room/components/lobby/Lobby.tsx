@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ViewTransition } from 'react';
+import { useEffect, useState, ViewTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CLIENT_EVENTS,
@@ -23,6 +23,8 @@ import { useRoomStore } from '../../stores/roomStore';
 import { reassignedNotice, type Reassigned } from '../../utils/characters';
 import { benchSeats, lobbyBenches } from '../../utils/lobbyBenches';
 import { BenchTag } from './BenchTag';
+import { CallDialog } from './CallDialog';
+import { CallLink } from './CallLink';
 import { CharacterDialog } from './CharacterDialog';
 import { InviteActions } from './InviteActions';
 import { KickDialog } from './KickDialog';
@@ -48,6 +50,9 @@ export function Lobby({ code, room, reassigned }: Props) {
   const router = useRouter();
   const [kicking, setKicking] = useState<LobbySeat | null>(null);
   const [picking, setPicking] = useState(false);
+  const [calling, setCalling] = useState(false);
+  const [declined, setDeclined] = useState(false);
+  const [lobbyReady, setLobbyReady] = useState(false);
   const { send, pending } = useIntent();
   const name = useIdentity((s) => s.name);
   const avatar = useIdentity((s) => s.avatar);
@@ -69,6 +74,42 @@ export function Lobby({ code, room, reassigned }: Props) {
   };
 
   const isHost = !!room && room.youId === room.hostId;
+  const hasCall = !!room?.callUrl;
+
+  // Wait for the seat and the landing→lobby morph before the call sheet, so it fades in on a
+  // settled lobby instead of fighting the chamber glide.
+  const seated = !!room;
+  useEffect(() => {
+    if (!seated) return;
+    let cancelled = false;
+    const settle = async () => {
+      const vt = (document as Document & { activeViewTransition?: { finished: Promise<unknown> } })
+        .activeViewTransition;
+      if (vt) {
+        try {
+          await vt.finished;
+        } catch {
+          /* aborted */
+        }
+      }
+      await new Promise((r) => setTimeout(r, 200));
+      if (!cancelled) setLobbyReady(true);
+    };
+    void settle();
+    return () => {
+      cancelled = true;
+    };
+  }, [seated, code]);
+
+  // The host is asked once per room in this tab, after the lobby has settled.
+  const askKey = `call-asked:${code}`;
+  const ask =
+    isHost && lobbyReady && !hasCall && !declined && sessionStorage.getItem(askKey) === null;
+  const closeCall = () => {
+    sessionStorage.setItem(askKey, '1');
+    setDeclined(true);
+    setCalling(false);
+  };
   const pick = () => setPicking(true);
   const tag = (seat: LobbySeat) => (
     <BenchTag
@@ -148,10 +189,20 @@ export function Lobby({ code, room, reassigned }: Props) {
                 {notice}
               </p>
             )}
-            <InviteActions
-              code={code}
-              className="lg:pointer-events-auto lg:w-[25rem] lg:self-end lg:pt-2 lg:pr-10 xl:w-[29rem]"
-            />
+            <div className="flex flex-col gap-2.5 lg:gap-2.5">
+              <InviteActions
+                code={code}
+                className="lg:pointer-events-auto lg:w-[25rem] lg:self-end lg:pt-2 lg:pr-10 xl:w-[29rem]"
+              />
+              {room && (
+                <CallLink
+                  url={room.callUrl}
+                  isHost={isHost}
+                  onEdit={() => setCalling(true)}
+                  className="lg:pointer-events-auto lg:w-[25rem] lg:self-end lg:pr-10 xl:w-[29rem]"
+                />
+              )}
+            </div>
             {room ? (
               <>
                 <RollCall room={room} onKick={setKicking} onPick={pick} />
@@ -172,6 +223,9 @@ export function Lobby({ code, room, reassigned }: Props) {
       </main>
 
       <KickDialog seat={kicking} onKick={kick} onClose={() => setKicking(null)} />
+      {room && isHost && (
+        <CallDialog current={room.callUrl} open={calling || ask} onClose={closeCall} />
+      )}
       {room && <CharacterDialog room={room} open={picking} onClose={() => setPicking(false)} />}
     </div>
   );

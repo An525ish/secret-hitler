@@ -4,6 +4,7 @@ import type {
   emptySchema,
   gameActionSchema,
   lobbyAvatarSchema,
+  lobbyCallSchema,
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
@@ -17,6 +18,7 @@ export const CLIENT_EVENTS = {
   roomPeek: 'room:peek',
   roomLeave: 'room:leave',
   lobbyAvatar: 'lobby:avatar',
+  lobbyCall: 'lobby:call',
   lobbyKick: 'lobby:kick',
   gameStart: 'game:start',
   gameAction: 'game:action',
@@ -81,6 +83,7 @@ export interface ClientToServerEvents {
   [CLIENT_EVENTS.roomPeek]: Intent<typeof roomPeekSchema, PeekResult>;
   [CLIENT_EVENTS.roomLeave]: Intent<typeof emptySchema>;
   [CLIENT_EVENTS.lobbyAvatar]: Intent<typeof lobbyAvatarSchema>;
+  [CLIENT_EVENTS.lobbyCall]: Intent<typeof lobbyCallSchema>;
   [CLIENT_EVENTS.lobbyKick]: Intent<typeof lobbyKickSchema>;
   [CLIENT_EVENTS.gameStart]: Intent<typeof emptySchema>;
   [CLIENT_EVENTS.gameAction]: Intent<typeof gameActionSchema>;

@@ -57,5 +57,14 @@ export function legislate(state: GameState, chancellorId: string): GameState {
 export const view = (state: GameState, viewer: string): PlayerView => project(state, viewer);
 
 export function roomView(overrides: Partial<RoomView> = {}): RoomView {
-  return { code: 'ABCD', version: 1, youId: 'a', hostId: 'a', seats: [], game: null, ...overrides };
+  return {
+    code: 'ABCD',
+    version: 1,
+    youId: 'a',
+    hostId: 'a',
+    callUrl: null,
+    seats: [],
+    game: null,
+    ...overrides,
+  };
 }

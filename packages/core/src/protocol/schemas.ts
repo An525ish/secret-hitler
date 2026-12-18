@@ -35,6 +35,27 @@ export const roomJoinSchema = z.object({
 });
 /** Public lobby roster for the join form, before you take a seat. */
 export const roomPeekSchema = z.object({ code: roomCodeSchema });
+/**
+ * A Google Meet link, as a host pastes it: any query or hash is dropped, so what the room keeps
+ * is always `https://meet.google.com/abc-defg-hij` and nothing else.
+ */
+export const CALL_URL_PATTERN = /^https:\/\/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}$/;
+export const callUrlSchema = z
+  .string()
+  .trim()
+  .max(200)
+  .transform((s) => {
+    try {
+      const u = new URL(s);
+      return u.protocol === 'https:' && !u.username && !u.password
+        ? `https://${u.hostname}${u.pathname}`
+        : s;
+    } catch {
+      return s;
+    }
+  })
+  .pipe(z.string().regex(CALL_URL_PATTERN));
+export const lobbyCallSchema = z.object({ url: callUrlSchema.nullable() });
 export const lobbyAvatarSchema = z.object({ avatar: avatarSchema });
 export const lobbyKickSchema = z.object({ playerId: playerIdSchema });
 export const emptySchema = z.object({});
@@ -60,6 +81,7 @@ export type RoomCreatePayload = z.infer<typeof roomCreateSchema>;
 export type RoomJoinPayload = z.infer<typeof roomJoinSchema>;
 export type RoomPeekPayload = z.infer<typeof roomPeekSchema>;
 export type LobbyAvatarPayload = z.infer<typeof lobbyAvatarSchema>;
+export type LobbyCallPayload = z.infer<typeof lobbyCallSchema>;
 export type LobbyKickPayload = z.infer<typeof lobbyKickSchema>;
 export type GameActionPayload = z.infer<typeof gameActionSchema>;
 

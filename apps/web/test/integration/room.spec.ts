@@ -159,3 +159,45 @@ test('an empty name is caught before anything is sent', async ({ browser }) => {
   await expect(phone.getByText('Add your name first.')).toBeVisible();
   await expect(phone).toHaveURL(/\/$/);
 });
+
+test('the host is offered a call link; a bad paste never blocks the room', async ({ browser }) => {
+  const [host, guest] = await Promise.all([openPhone(browser), openPhone(browser)]);
+  await host.goto('/');
+  await host.getByLabel('Your name').fill('Ada');
+  await host.getByRole('button', { name: 'Create room' }).click();
+  await host.waitForURL(/\/r\/[A-Z]{4}$/);
+
+  const dialog = host.getByRole('dialog', { name: 'Talk while you play?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByLabel('Meet link').fill('https://example.com/nope');
+  await dialog.getByRole('button', { name: 'Save link' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('not a Meet link');
+
+  await dialog.getByLabel('Meet link').fill('https://meet.google.com/abc-defg-hij?authuser=0');
+  await dialog.getByRole('button', { name: 'Save link' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(host.getByRole('link', { name: 'Join the call' })).toHaveAttribute(
+    'href',
+    'https://meet.google.com/abc-defg-hij',
+  );
+
+  await host.getByRole('button', { name: 'Change call link' }).click();
+  await expect(dialog.getByLabel('Meet link'), 'Edit shows the saved link').toHaveValue(
+    'https://meet.google.com/abc-defg-hij',
+  );
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  await expect(dialog).toBeHidden();
+
+  await joinRoom(guest, host.url(), 'Ben');
+  await expect(guest.getByRole('link', { name: 'Join the call' })).toHaveAttribute(
+    'href',
+    'https://meet.google.com/abc-defg-hij',
+  );
+  await expect(guest.getByRole('button', { name: 'Change call link' })).toHaveCount(0);
+
+  await host.reload();
+  await expect(
+    host.getByRole('dialog', { name: 'Talk while you play?' }),
+    'asked once',
+  ).toBeHidden();
+});

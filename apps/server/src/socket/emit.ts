@@ -9,6 +9,7 @@ export function buildRoomView(room: Room, seat: Seat): RoomView {
     version: room.version,
     youId: seat.id,
     hostId: room.hostId,
+    callUrl: room.callUrl,
     seats: room.seats.map((s) => ({
       id: s.id,
       name: s.name,

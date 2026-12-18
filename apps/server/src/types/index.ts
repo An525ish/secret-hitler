@@ -12,6 +12,8 @@ export interface Seat {
 export interface Room {
   code: string;
   hostId: PlayerId;
+  /** A Google Meet link the host added, shown in the lobby. */
+  callUrl: string | null;
   /** Join order = table order once the game starts. */
   seats: Seat[];
   game: GameState | null;

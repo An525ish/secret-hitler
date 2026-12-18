@@ -3,7 +3,9 @@ import { describe, it } from 'node:test';
 import {
   AVATAR_COUNT,
   gameActionSchema,
+  callUrlSchema,
   lobbyAvatarSchema,
+  lobbyCallSchema,
   MAX_PLAYERS,
   nameSchema,
   roomCodeSchema,
@@ -122,5 +124,40 @@ describe('gameActionSchema', () => {
     ];
     for (const a of invalid)
       assert.equal(gameActionSchema.safeParse(a).success, false, JSON.stringify(a));
+  });
+});
+
+describe('call link', () => {
+  it('keeps only the Meet room: query, hash and padding are dropped', () => {
+    assert.equal(
+      callUrlSchema.parse('  https://meet.google.com/abc-defg-hij?authuser=1#x '),
+      'https://meet.google.com/abc-defg-hij',
+    );
+  });
+
+  it('refuses anything that is not a Meet room', () => {
+    for (const bad of [
+      '',
+      'meet.google.com/abc-defg-hij',
+      'http://meet.google.com/abc-defg-hij',
+      'https://evil.com/abc-defg-hij',
+      'https://meet.google.com.evil.com/abc-defg-hij',
+      'https://user:pw@meet.google.com/abc-defg-hij',
+      'https://meet.google.com/abc-defg-hij/extra',
+      'https://meet.google.com/landing',
+      'javascript:alert(1)',
+      42,
+    ]) {
+      assert.equal(callUrlSchema.safeParse(bad).success, false, String(bad));
+    }
+  });
+
+  it('lobby:call takes a link or null to remove it', () => {
+    assert.equal(lobbyCallSchema.safeParse({ url: null }).success, true);
+    assert.equal(
+      lobbyCallSchema.safeParse({ url: 'https://meet.google.com/abc-defg-hij' }).success,
+      true,
+    );
+    assert.equal(lobbyCallSchema.safeParse({}).success, false);
   });
 });

@@ -2,12 +2,14 @@ import {
   CLIENT_EVENTS,
   emptySchema,
   lobbyAvatarSchema,
+  lobbyCallSchema,
   lobbyKickSchema,
   roomCreateSchema,
   roomJoinSchema,
   roomPeekSchema,
   type JoinResult,
 } from '@secret-hitler/core';
+import { setCallUrl } from '../../services/call.ts';
 import { changeAvatar } from '../../services/characters.ts';
 import {
   createRoom,
@@ -53,6 +55,10 @@ export function registerRoomHandlers(ctx: Ctx, socket: GameSocket): void {
 
   onIntent(socket, CLIENT_EVENTS.lobbyAvatar, lobbyAvatarSchema, PLAY, ({ avatar }) =>
     changeAvatar(ctx, identityOf(socket), avatar),
+  );
+
+  onIntent(socket, CLIENT_EVENTS.lobbyCall, lobbyCallSchema, PLAY, ({ url }) =>
+    setCallUrl(ctx, identityOf(socket), url),
   );
 
   onIntent(socket, CLIENT_EVENTS.lobbyKick, lobbyKickSchema, PLAY, ({ playerId }) =>

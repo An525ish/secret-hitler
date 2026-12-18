@@ -58,6 +58,8 @@ export interface RoomView {
   version: number;
   youId: PlayerId;
   hostId: PlayerId;
+  /** The host's voice call link (a Google Meet URL), or null. Public to everyone in the room. */
+  callUrl: string | null;
   seats: LobbySeat[];
   game: PlayerView | null;
 }
